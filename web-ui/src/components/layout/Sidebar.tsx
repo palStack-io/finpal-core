@@ -568,7 +568,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
 
         {/* finPal Branding */}
         <div className="logo-footer">
-          <img src="/finPal.png" alt="finPal" style={{ height: '28px', width: 'auto' }} />
+          <img src="/finPal.png?v=2611" alt="finPal" style={{ height: '28px', width: 'auto' }} />
           <div className="logo-text">finPal</div>
         </div>
       </div>

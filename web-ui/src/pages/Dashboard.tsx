@@ -1098,7 +1098,7 @@ export const Dashboard = () => {
 
       {/* Footer */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '32px', borderTop: '1px solid var(--border-light)', marginTop: '40px' }}>
-        <img src="/palStack.png" alt="palStack" style={{ height: '24px', width: 'auto', opacity: 0.7 }} />
+        <img src="/palStack.png?v=2611" alt="palStack" style={{ height: '24px', width: 'auto', opacity: 0.7 }} />
         <p className="fp-meta">Part of the {branding.parentBrand} ecosystem</p>
       </div>
     </>
