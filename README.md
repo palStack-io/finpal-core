@@ -1,22 +1,37 @@
-<div align="center">
-  <img width="200" height="200" alt="finPal" src="https://github.com/user-attachments/assets/c6a95689-a223-4f68-8d4e-549fadbcbf53" />
-  <h1>finPal</h1>
-  <h3>Learn money by managing yours</h3>
+<p align="center">
+  <img src="docs/brand/finpal-mark.png" width="112" alt="The finPal mark">
+</p>
 
-  <p>
-    <a href="https://findemo.palstack.io"><strong>Try the demo →</strong></a> |
-    <a href="docs/install.md">Install</a> |
-    <a href="https://palstack.io/finpal/docs">Documentation</a> |
-    <a href="https://discord.gg/mcgcp7RdYs">Discord</a>
-  </p>
+<h1 align="center">finPal</h1>
 
-  <p>
-    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-AGPL--3.0-blue"></a>
-    <a href="https://github.com/orgs/palStack-io/packages"><img alt="GHCR" src="https://img.shields.io/badge/GHCR-Containers-2496ED"></a>
-  </p>
-</div>
+<p align="center">
+  <strong>Learn money by managing yours.</strong><br>
+  Budgets, goals, debt and shared costs on your own server, and lessons drawn from your own figures.
+</p>
 
----
+<p align="center">
+  <a href="LICENSE"><img alt="license: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-458C38"></a>
+  <a href="docs/install.md"><img alt="self-hosted: Docker" src="https://img.shields.io/badge/self--hosted-Docker-555"></a>
+  <a href="https://github.com/orgs/palStack-io/packages"><img alt="images: ghcr.io" src="https://img.shields.io/badge/images-ghcr.io-555"></a>
+  <a href="https://discord.gg/mcgcp7RdYs"><img alt="chat: Discord" src="https://img.shields.io/badge/chat-Discord-555"></a>
+</p>
+
+<p align="center">
+  <a href="https://findemo.palstack.io"><img alt="Try the demo" src="https://img.shields.io/badge/Try%20the%20demo-findemo-458C38?style=for-the-badge"></a>
+  &nbsp;
+  <a href="docs/install.md"><img alt="Self-host it" src="https://img.shields.io/badge/Self--host%20it-Docker-458C38?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="https://palstack.io/finpal/docs">Documentation</a> &middot;
+  <a href="https://palstack.io/finpal">Website</a> &middot;
+  <a href="https://palstack.io">palStack.io</a>
+</p>
+
+<p align="center">
+  <img src="docs/brand/your-range.png" alt="Your range: each goal is a mountain, climbed as you save" width="900">
+</p>
 
 finPal is a budgeting app you run on your own server. It tracks what comes in and goes out, keeps your budgets and
 goals honest, splits shared costs, and teaches money from your own figures while you use it. No analytics, no
