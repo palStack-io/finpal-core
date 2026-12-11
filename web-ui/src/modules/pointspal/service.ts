@@ -63,6 +63,11 @@ export interface WalletCard {
   last_four: string;
   points: number;
   est_value_usd: number;
+  /** The same value in the reader's currency (`value_currency`), from the server; absent on an older server. */
+  est_value?: number;
+  /** Cash value in the reader's currency (2026-11-22): what the home and All cards show. */
+  cash_value?: number;
+  value_currency?: string;
   annual_fee: number;
   avg_rate_ytd: number;
   verified_at: string;
@@ -225,6 +230,48 @@ export interface RedemptionOverview {
 
 const BASE = '/api/v1/pointspal';
 
+// ── Redesign 2026-11-22: the home and a card's page (server-computed, reader's currency) ───────────────────────────
+export interface CapRow {
+  category: string; multiplier: number; fallback: number; cap_amount: number;
+  cap_period: 'monthly' | 'quarterly' | 'annual'; spent: number; pct: number; status: 'ok' | 'warning' | 'capped';
+  room_left: number; resets: string; card_id?: number; card_name?: string;
+}
+export interface PointsHome {
+  has_cards: boolean;
+  value_currency: string;
+  hero?: { value: number; partner_value: number; points: number; earned_month: number; missed_month: number;
+    caps_near_full: number; expiring: null };
+  use_now?: { category: string; card_id: number | null; card_name: string; multiplier: number; cap_near_full: boolean }[];
+  missed?: { points: number; value: number; category: string; card_name: string; better_card_name: string | null;
+    better_multiplier: number | null; cap_reached: boolean } | null;
+  use_points?: { cash: number; best: number;
+    best_move: { card_id: number; card_name: string; points: number; kind: 'partner' | 'valuation' | 'cash'; gain: number } | null };
+  caps_near_full?: CapRow[];
+  interest?: { account: string; apr: number; balance: number; monthly_interest: number; currency: string } | null;
+  cards?: WalletCard[];
+}
+export interface CardPageData {
+  card: WalletCard;
+  name: string;
+  value_currency: string;
+  points: number;
+  cash_value: number;
+  best_value: number;
+  rates_known: boolean;
+  best_for: string[];
+  use_other: { card_id: number | null; card_name: string; multiplier: number } | null;
+  earn: { category: string; multiplier: number; cap: CapRow | null }[];
+  ways: { kind: 'partner' | 'valuation' | 'cash'; name: string | null; cpp: number; value: number }[];
+  fee: { annual_fee_usd: number; annual_fee: number; earned_12m: number; earned_12m_best: number } | null;
+  recent: { id: number; date: string; description: string; amount: number; category: string; multiplier: number;
+    better: { card_name: string; multiplier: number } | null; est_points: number }[] | null;
+  /** The sum of `recent`'s `est_points` (an estimate from the rates entered); null without a linked account. */
+  recent_points_est?: number | null;
+  linked: boolean;
+  rates_status: 'checked' | 'stale';
+  checked_at: string | null;
+}
+
 export const pointspalService = {
   async getOverview(): Promise<Overview> {
     const response = await api.get<Overview>(`${BASE}/overview`);
@@ -238,6 +285,16 @@ export const pointspalService = {
 
   async getCapSummary(period = 'monthly'): Promise<CapSummary> {
     const response = await api.get<CapSummary>(`${BASE}/caps/summary?period=${period}`);
+    return response.data;
+  },
+
+  async getHome(): Promise<PointsHome> {
+    const response = await api.get<PointsHome>(`${BASE}/home`);
+    return response.data;
+  },
+
+  async getCardPage(id: number): Promise<CardPageData> {
+    const response = await api.get<CardPageData>(`${BASE}/cards/${id}/page`);
     return response.data;
   },
 

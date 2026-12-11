@@ -426,6 +426,22 @@ export const pointspalHandlers = [
 
   http.get(`${BASE}/api/v1/pointspal/alerts`, () => HttpResponse.json([])),
 
+  /* pointsPal home, All cards and a card page (2026-12 catch-up): a brand-new self-host with no cards by default, the
+     server's own empty answers. A card page answers a just-added card with every figure zero. */
+  http.get(`${BASE}/api/v1/pointspal/home`, () => HttpResponse.json({ has_cards: false, value_currency: 'USD' })),
+  http.get(`${BASE}/api/v1/pointspal/cards`, () => HttpResponse.json([])),
+  http.get(`${BASE}/api/v1/pointspal/cards/:id/page`, ({ params }) => HttpResponse.json({
+    card: { id: Number(params.id), card_name: 'New card', issuer: '', program: '', issuer_color: 'default', last_four: '',
+      points: 0, est_value_usd: 0, est_value: 0, cash_value: 0, value_currency: 'USD', annual_fee: 0, avg_rate_ytd: 0,
+      verified_at: '', stale_status: 'ok', expiry_alert: null, earn_caps: [], submitted_to_community: false,
+      community_pr_url: null },
+    name: 'New card', value_currency: 'USD', points: 0, cash_value: 0, best_value: 0, rates_known: false, best_for: [],
+    use_other: null, earn: [], ways: [{ kind: 'cash', name: null, cpp: 1, value: 0 }], fee: null, recent: null,
+    recent_points_est: null, linked: false, rates_status: 'checked', checked_at: null,
+  })),
+  http.get(`${BASE}/api/v1/pointspal/recommend`, ({ request }) => HttpResponse.json(
+    { message: `No cards cover ${new URL(request.url).searchParams.get('category')} yet.` }, { status: 404 })),
+
   http.get(`${BASE}/api/v1/pointspal/overview`, () =>
     HttpResponse.json({
       total_cards: 0,

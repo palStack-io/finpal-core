@@ -229,6 +229,7 @@ for (const CAPTURED of CAPTURES) {
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp-w34.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'core-legacy.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'pointspal.css')}">
 <style>body{background:var(--bg-primary);margin:0}</style>
 <body>${markup}</body>
 <script src="${join(HERE, 'walk.js')}"></script>`;
