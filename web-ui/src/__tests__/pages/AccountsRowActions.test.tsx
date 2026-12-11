@@ -18,6 +18,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { readFileSync } from 'fs';
@@ -30,9 +31,7 @@ import { ToastProvider } from '../../contexts/ToastContext';
 
 const BASE = '*';
 const THEME = readFileSync(
-  join(__dirname, '..', '..', 'styles', 'finpal-theme.css'), 'utf8')
-  // The ledger and row-action rules moved to core-legacy.css until this page is ported (2026-12 catch-up).
-  + readFileSync(join(__dirname, '..', '..', 'styles', 'core-legacy.css'), 'utf8');
+  join(__dirname, '..', '..', 'styles', 'finpal-theme.css'), 'utf8');
 
 beforeAll(() => { api.defaults.adapter = 'http'; });
 
@@ -69,7 +68,7 @@ async function renderPage() {
   const view = render(
     <MemoryRouter><ToastProvider><Accounts /></ToastProvider></MemoryRouter>
   );
-  await waitFor(() => expect(screen.getAllByLabelText('Delete account').length).toBeGreaterThan(0));
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /^Options for / }).length).toBeGreaterThan(0));
   return view;
 }
 
@@ -87,46 +86,29 @@ describe('O1 holds here too: no row is red at rest', () => {
   it('still offers a delete on every row, with its label intact', async () => {
     // Quieting a control must not remove it, and must not remove how a screen
     // reader finds it. U-04 territory.
+    // Wave 1 (2026-11-20): every row has one ⋯ holding Edit account and Delete account.
     seed(6);
     await renderPage();
-    expect(screen.getAllByLabelText('Delete account')).toHaveLength(6);
-    expect(screen.getAllByLabelText('Edit account')).toHaveLength(6);
+    const more = screen.getAllByRole('button', { name: /^Options for / });
+    expect(more).toHaveLength(6);
+    await userEvent.click(more[0]);
+    expect(screen.getByRole('button', { name: 'Edit account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete account' })).toBeInTheDocument();
   });
 
-  it('keeps a negative balance in ink: the minus sign carries it, not red (voice rule 1)', async () => {
-    // This test used to pin O1's red balance. Harun approved the calm-colour rule on
-    // 2026-11-20 (UX audit P1-4, voice rule 1 "No red first"): the figure is ink and
-    // its printed minus sign says which way it goes.
+  it('shows an owed balance in rust, the one colour kept for debt (not the generic red)', async () => {
+    // Was O1's "a negative balance stays red". Since 2026-11-20 (task item 12, voice rule 1 "no red first")
+    // figures are ink with their sign, and rust (--status-over, the clay) is kept only for debt, which an owed
+    // account balance is.
     const source = readFileSync(
       join(__dirname, '..', '..', 'pages', 'Accounts.tsx'), 'utf8');
-    expect(source).not.toMatch(/balance < 0 \? 'var\(--(accent-red|re-ink|status-over)\)'/);
+    expect(source).toMatch(/balance < 0 \? 'var\(--status-over\)'/);
+    expect(source).not.toMatch(/balance < 0 \? 'var\(--accent-red\)'/);
   });
 });
 
-describe('one definition of "row actions", shared by both pages', () => {
-  it('reveals on hover AND focus-within, keyed to a generic ancestor', () => {
-    // Keyed to `.fp-revealer` rather than to a row class, so a third list can
-    // adopt it without editing the rule — which is what would eventually produce
-    // the second copy that drifts.
-    expect(THEME).toMatch(/\.fp-revealer:hover \.fp-row-acts/);
-    expect(THEME).toMatch(/\.fp-revealer:focus-within \.fp-row-acts/);
-  });
-
-  it('stays visible where there is no hover at all', () => {
-    const coarse = THEME.match(/@media \(hover: none\) \{[^@]*?\.fp-row-acts \{[^}]*\}/s)?.[0] ?? '';
-    expect(coarse).toMatch(/opacity:\s*1/);
-  });
-
-  it('turns destructive red only on hover and focus', () => {
-    const rule = THEME.match(/\.fp-row-acts button\[data-destructive\][^{]*\{[^}]*\}/s)?.[0] ?? '';
-    expect(rule).toMatch(/--accent-red/);
-    expect(rule).toMatch(/:hover/);
-    expect(rule).toMatch(/:focus-visible/);
-  });
-
-  it('the accounts row opts into the shared reveal', async () => {
-    const { container } = await renderPage();
-    expect(container.querySelectorAll('.fp-revealer').length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('.fp-row-acts').length).toBeGreaterThan(0);
+describe('row actions live in the ⋯ (Wave 1, 2026-11-20)', () => {
+  it('turns destructive only inside the menu, never as a red control on the row', () => {
+    expect(THEME).toMatch(/\.fp-bc-menu-danger/);
   });
 });

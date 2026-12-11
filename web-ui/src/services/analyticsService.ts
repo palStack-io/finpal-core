@@ -126,7 +126,32 @@ export interface StatsData extends DashboardData {
   net_balance: number;
 }
 
+export type OverviewWindow = '30d' | '3m' | 'year';
+
+/** `GET /analytics/overview` (revamp Wave 2): every figure the Analytics page's Overview draws, for one named window. */
+export interface AnalyticsOverview {
+  window: { key: OverviewWindow; start: string; end: string; days: number };
+  currency: string;
+  came_in: number | null;
+  went_out: number;
+  kept: number | null;
+  kept_percent: number | null;
+  where_it_went: Array<{
+    name: string | null; amount: number; share_percent: number | null; icon_key: string | null; ids: number[];
+    unsorted: boolean; rest_count?: number;
+  }>;
+  in_and_out: { unit: 'week' | 'month'; buckets: Array<{ start: string; end: string; came_in: number; went_out: number }> };
+}
+
 export const analyticsService = {
+  /** The Analytics page's overview for one window, optionally one member's (revamp Wave 2). */
+  async getOverview(windowKey: OverviewWindow, memberId?: string | null): Promise<AnalyticsOverview> {
+    const response = await api.get<AnalyticsOverview & { success: boolean }>('/api/v1/analytics/overview', {
+      params: { window: windowKey, ...(memberId ? { member_id: memberId } : {}) },
+    });
+    return response.data;
+  },
+
   /**
    * Get dashboard overview data
    */

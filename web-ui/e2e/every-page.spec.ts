@@ -126,6 +126,7 @@ const NOT_WALKED: Record<string, string> = {
   '/profile': 'legacy bookmark redirects to /basecamp, which is walked',
   '/onboarding': 'redirects away once the demo user has completed it',
   '/groups/:id': 'a detail page; needs a live id, and groups.spec has no fixture yet',
+  '/learnpal/topic/:id': 'a pattern; its one real topic, /learnpal/topic/core, is walked in MODULE_HEADINGS',
   // pointsPal redesign (ported 2026-12): Caps, Best card and Redeem folded into the home, so their addresses redirect
   // to /pointspal, which is walked. A redirect lands elsewhere by design, which the module sweep reads as a broken guard.
   '/pointspal/caps': 'redirects to /pointspal (folded into the home), which is walked',
@@ -179,6 +180,8 @@ const MODULE_HEADINGS: Record<string, RegExp> = {
   // 2026-09-14 — so this expectation had never once been exercised.
   '/learnpal/range': /Your range/,
   '/learnpal/lessons': /Lesson/,
+  // Learn C's topic page; core serves one topic, Money basics (the route's pattern is listed in NOT_WALKED).
+  '/learnpal/topic/core': /^Money basics$/,
 };
 
 /**

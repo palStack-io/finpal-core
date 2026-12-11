@@ -70,6 +70,8 @@ export interface UnsortedSection {
   categories: Array<{ id: number; name: string; actual: number }>;
   budget_count: number;
   budgets: BudgetRow[];
+  /** Spending with no category this month; in `actual`, never a row in `categories` (review T-04). */
+  uncategorised_actual?: number;
 }
 
 /**
@@ -119,6 +121,14 @@ export interface BudgetOverview {
    * mistake D-102 records.
    */
   income_section?: IncomeSection;
+  /** Which month the figures are for (`YYYY-MM`), and whether it is the live one. */
+  month?: string;
+  is_current_month?: boolean;
+  /** Days still to spend in, TODAY INCLUDED (day 20 of 30 is 11, the last day is 1): the server's one rule
+   *  (`services/budget/pace.py` `days_left`). Null on a past month. */
+  days_left?: number | null;
+  /** `totals.remaining` over `days_left`, to the cent; null with no plan or nothing left. Printed as sent. */
+  per_day?: number | null;
 }
 
 export interface IncomeSection {
@@ -230,9 +240,10 @@ export const budgetService = {
   /**
    * Get budget overview for all budgets
    */
-  async getBudgetOverview(): Promise<BudgetOverview> {
+  /** `month` (`YYYY-MM`) picks a past calendar month (the page's month arrows); omit it for the live month. */
+  async getBudgetOverview(month?: string): Promise<BudgetOverview> {
     const response = await api.get<BudgetOverview & { success: boolean }>(
-      '/api/v1/budgets/overview');
+      '/api/v1/budgets/overview', month ? { params: { month } } : undefined);
     // *** RETURNED WHOLE, NOT FIELD BY FIELD. *** This used to rebuild the
     // object key by key, so every field the server added was silently dropped
     // here and the page could never see it however correct the payload was.

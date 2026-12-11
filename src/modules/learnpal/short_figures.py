@@ -227,24 +227,14 @@ def _month_income(user_id, start, end):
 
 
 def _fixed_share(user_id):
-    start, end, this_start = _month_bounds()
-    income = _month_income(user_id, start, end)
-    if income <= 0:
+    # ONE definition (src/services/budget/fixed_share.py), shared with the Recurring hero, so the page and this
+    # lesson print the same percent (premium fix round 2026-11-21, I2).
+    from src.services.budget.fixed_share import fixed_share
+    _start, end, this_start = _month_bounds()
+    share = fixed_share(user_id)
+    if share is None or share['ratio'] is None:
         return None
-    fixed = Decimal('0')
-    budgets = db.session.query(Budget, Category).join(
-        Category, Category.id == Budget.category_id).filter(
-        Budget.user_id == user_id, Budget.active.is_(True),
-        Category.spending_type == 'fixed').all()
-    for budget, _cat in budgets:
-        period = (budget.period or 'monthly').lower()
-        if period == 'weekly':
-            fixed += _d(budget.amount) * 52 / 12
-        else:
-            fixed += _d(monthly_set_aside(budget.amount, period))
-    if fixed <= 0:
-        return None
-    ratio = fixed / income
+    fixed, income, ratio = share['fixed'], share['income'], share['ratio']
     if ratio >= 1:  # "the rest is yours to choose" would not be true
         return None
     # `month` is the month being planned (the card: "Some of November is already decided");
@@ -258,7 +248,7 @@ def _fixed_share(user_id):
         'fixed_amount': _money(fixed, user_id),
         'income': _money(income, user_id),
         'try': {'kind': 'fixed_share', 'currency': _user_format(user_id)[0], 'income': _plain(income), 'fixed_amount': _plain(fixed),
-                'share_percent': f'{round(ratio * 100)}', 'month': month_name[end.month]},
+                'share_percent': f"{share['percent']}", 'month': month_name[end.month]},
     }
 
 

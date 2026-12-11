@@ -149,3 +149,25 @@ describe('SlidePanel — typing must not dismiss it', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('SlidePanel — placement', () => {
+  it('opens at the side by default', () => {
+    render(<SlidePanel isOpen onClose={vi.fn()} title="Side"><p>Body</p></SlidePanel>);
+    const panel = screen.getByRole('dialog', { name: 'Side' });
+    expect(panel.style.right).toBe('0px');
+    expect(panel.style.margin).toBe('');
+  });
+
+  it('opens centred for a lesson: fixed, auto margins, rounded, and still a dialog that closes', async () => {
+    const onClose = vi.fn();
+    render(<SlidePanel isOpen onClose={onClose} title="A lesson" placement="center" width="680px"><p>Body</p></SlidePanel>);
+    const panel = screen.getByRole('dialog', { name: 'A lesson' });
+    expect(panel.style.position).toBe('fixed');
+    expect(panel.style.margin).toBe('auto');
+    expect(panel.style.width).toBe('680px');
+    expect(panel.style.borderRadius).toBe('24px');
+    expect(panel.className).toContain('mk-rise');
+    await userEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

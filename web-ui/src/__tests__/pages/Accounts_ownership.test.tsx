@@ -17,7 +17,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
 import { api } from '../../services/api';
@@ -129,7 +129,9 @@ describe('Creating an account assigns it to a member', () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(screen.getByText('Alice Checking')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /add account/i }));
+    await user.click(screen.getByRole('button', { name: /add an account/i }));
+    // The chooser comes first: from a bank, or by hand.
+    await user.click(await screen.findByRole('button', { name: /add it manually/i }));
 
     await waitFor(() =>
       expect(screen.getByLabelText(/belongs to/i)).toBeInTheDocument());
@@ -159,7 +161,9 @@ describe('Creating an account assigns it to a member', () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(screen.getByText('Alice Checking')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /add account/i }));
+    await user.click(screen.getByRole('button', { name: /add an account/i }));
+    // The chooser comes first: from a bank, or by hand.
+    await user.click(await screen.findByRole('button', { name: /add it manually/i }));
     await waitFor(() =>
       expect(screen.getByPlaceholderText(/Main Checking Account/i)).toBeInTheDocument());
 
@@ -188,7 +192,9 @@ describe('A refused assignment tells the user why', () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(screen.getByText('Alice Checking')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /add account/i }));
+    await user.click(screen.getByRole('button', { name: /add an account/i }));
+    // The chooser comes first: from a bank, or by hand.
+    await user.click(await screen.findByRole('button', { name: /add it manually/i }));
     await waitFor(() =>
       expect(screen.getByPlaceholderText(/Main Checking Account/i)).toBeInTheDocument());
 
@@ -207,18 +213,50 @@ describe('A refused assignment tells the user why', () => {
   });
 });
 
+
+describe('Landing on Accounts from the end of onboarding', () => {
+  it('opens the add-account chooser for ?add=1, once, and clears the param', async () => {
+    mockAccounts(HOUSEHOLD_ACCOUNTS, [ALICE, BOB]);
+    let seen = '';
+    const Probe = () => {
+      seen = useLocation().search;
+      return null;
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/accounts?add=1']}>
+        <Accounts />
+        <Probe />
+      </MemoryRouter>,
+    );
+
+    // The chooser, not the manual form: from a bank, or by hand.
+    expect(await screen.findByRole('button', { name: /add it manually/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /connect your bank/i })).toBeInTheDocument();
+    // Cleared, so a refresh or a Back does not re-open it.
+    await waitFor(() => expect(seen).toBe(''));
+  });
+
+  it('does not open it without the param', async () => {
+    mockAccounts(HOUSEHOLD_ACCOUNTS, [ALICE, BOB]);
+    render(<MemoryRouter initialEntries={['/accounts']}><Accounts /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText('Alice Checking')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: /add it manually/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('accounts page — its guide', () => {
   const COPY = { heading: 'Accounts: where your money sits', lines: ['One.', 'Two.'], pose: 'map' as const };
   const prime = (dismissed: string[]) => useGuideStore.setState({
     status: 'ready', lang: 'en', pages: { accounts: COPY }, dismissed: dismissed as never, toured: [],
   });
 
-  it('mounts the guide card itself, and tags what its tour points at', async () => {
+  it('keeps the tips card for the "?" (Harun 2026-11-21: it pushed the list down), never opening it by itself', async () => {
     prime([]);
     mockAccounts(HOUSEHOLD_ACCOUNTS, [ALICE, BOB]);
     render(<MemoryRouter><Accounts /></MemoryRouter>);
-    expect(await screen.findByRole('region', { name: /accounts: where your money sits/i })).toBeInTheDocument();
     await screen.findByText('Alice Checking');
+    expect(screen.queryByRole('region', { name: /accounts: where your money sits/i })).not.toBeInTheDocument();
   });
 
   it('shows Nova\'s button in the header once the card is dismissed', async () => {

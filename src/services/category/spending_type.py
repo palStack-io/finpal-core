@@ -64,6 +64,26 @@ NON_MONTHLY = 'non_monthly'
 VALID_SPENDING_TYPES = (FIXED, FLEXIBLE, NON_MONTHLY)
 
 
+
+def effective_spending_type(category, by_id):
+    """A category's own group, or its parent's, or None ("not sorted yet", a real state).
+
+    *** ONE LEVEL AND NO MORE. *** The budget rollup reads `filter_by(parent_id=...)` with no recursion, so inheriting
+    across two levels would put a category in a group whose subtotal nothing computed. Premium keeps this rule as
+    `budget/overview._effective_spending_type`; core's Recurring and Categories pages read it from here. `by_id` maps
+    category id to category, so a parent is looked up without a query per row.
+    """
+    if category is None:
+        return None
+    if category.spending_type in VALID_SPENDING_TYPES:
+        return category.spending_type
+    if not category.parent_id or category.parent_id == category.id:
+        return None
+    parent = by_id.get(category.parent_id)
+    if parent is None:
+        return None
+    return parent.spending_type if parent.spending_type in VALID_SPENDING_TYPES else None
+
 def category_path(name, parent_name=None):
     """The map key for a category: 'Parent/Child', or the bare name at top level.
 

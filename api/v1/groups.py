@@ -10,6 +10,7 @@ from src.models.user import User
 from src.models.associations import group_users
 from src.extensions import db
 from src.services.group.service import GroupService
+from src.services.group.settlement import settlement_for
 
 import logging
 
@@ -346,6 +347,40 @@ class GroupDetail(Resource):
             raise
         except Exception:
             db.session.rollback()
+            logger.exception('Unhandled error')
+            return {'error': 'An internal error occurred'}, 500
+
+
+@ns.route('/settlement')
+class GroupSettlement(Resource):
+    @ns.doc('get_group_settlement', security='Bearer', params={'group_id': 'Only this group'})
+    @ns.response(200, 'What the caller owes and is owed, across their groups or in one')
+    @ns.response(404, 'No such group, or the caller is not a member')
+    @jwt_required()
+    def get(self):
+        """The caller's own totals, summed from each group's simplified debts.
+
+        Core has no row-level security and a household is everyone on the instance, so
+        membership is the only gate: `get_group` refuses a group the caller is not in
+        (404) and `get_all_groups` lists only the caller's own. No groups at all is
+        zeros, never a 404.
+        """
+        try:
+            identity = get_jwt_identity()
+            group_id = request.args.get('group_id', type=int)
+            if group_id is not None:
+                success, message, group = group_service.get_group(group_id, identity)
+                if not success:
+                    return {'error': message}, 404
+                groups = [group]
+            else:
+                groups = list(group_service.get_all_groups(identity))
+            lines = {(g.id, g.name): group_service.calculate_group_balances(g.id).get('simplified_debts', [])
+                     for g in groups}
+            return settlement_for(identity, lines), 200
+        except HTTPException:
+            raise
+        except Exception:
             logger.exception('Unhandled error')
             return {'error': 'An internal error occurred'}, 500
 
