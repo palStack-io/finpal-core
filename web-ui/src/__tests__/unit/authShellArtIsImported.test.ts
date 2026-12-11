@@ -201,7 +201,10 @@ describe('the auth palette is legible, computed rather than captured', () => {
     // reads as evidence. So the fixed border is asserted to be present, and the
     // failing values to be absent, in the code rather than in a comment.
     const all = AUTH_PAGES.concat(SHELL).map((p) => codeOnly(read(p))).join('\n');
-    expect(all).toContain('#517E60');
+    // Wave 4 (2026-11-20): the pages read the border through `--auth-line`, whose dark value is this border
+    // (`styles/revamp-w34.css`; the light value is computed in authPagesUseBrandColours.test.ts).
+    expect(all).toContain('var(--auth-line)');
+    expect(read('src/styles/revamp-w34.css')).toMatch(/\[data-theme="dark"\] \.fp-auth \{[^}]*--auth-line: #517E60;/);
     expect(all).not.toContain('#334155');
     expect(all).not.toContain('#64748b');
     expect(all).not.toMatch(/color: '#15803d'/);
