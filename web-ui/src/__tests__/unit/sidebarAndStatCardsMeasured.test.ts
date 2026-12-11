@@ -71,7 +71,8 @@ const PAGES_USING_STATCARD = [
   'src/pages/Transactions.tsx',
   'src/pages/BudgetsMinimal.tsx',
   'src/pages/Accounts.tsx',
-  'src/components/CategoryManagement.tsx',
+  // CategoryManagement.tsx left this list on 2026-12-11 (premium's Wave 2): its figures are the page's one answer in
+  // the shared PageHero (the fixed share and the split bar from GET /categories/summary), not a stat row.
   // TransactionRules.tsx left this list on 2026-12-11 (premium's Wave 3): its one answer is in the shared PageHero
   // (rules working this month, from GET /transaction-rules/activity), not a stat row.
 ];

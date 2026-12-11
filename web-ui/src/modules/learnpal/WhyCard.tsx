@@ -1,5 +1,5 @@
 /**
- * One quiet "Why?" card at the top of Budgets, Goals and Accounts (the debt screen in core).
+ * One quiet "Why?" card at the top of Budgets, Goals, Accounts (the debt screen in core), Categories and Recurring.
  *
  *   the sentence  ·  "Why it matters (1 min)" opens the lesson panel  ·  the action
  *
@@ -16,7 +16,7 @@ import { ShortLessonPanel } from './ShortLessonPanel';
 import type { WhyCard as WhyCardData } from '../../types/learnpal';
 
 export interface WhyCardProps {
-  screen: 'budgets' | 'goals' | 'debt';
+  screen: 'budgets' | 'goals' | 'debt' | 'categories' | 'recurring';
 }
 
 export const WhyCard: React.FC<WhyCardProps> = ({ screen }) => {

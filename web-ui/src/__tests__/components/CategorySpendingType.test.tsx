@@ -1,17 +1,18 @@
 /**
- * *** SPEC §1 DECISION 3: BOTH SCREENS, ONE VALUE. *** The budget page got its
- * control first and the category screen was missed, which mattered more than it
- * sounds: the budget page only lists categories that HAVE a budget, and the
- * Unsorted section only lists ones money left through THIS MONTH. So a category
- * with neither had no reassign path at all, and "the user can always change it"
- * -- the whole reason a default is not an inference (§4) -- was not true of it.
+ * Categories, Wave 2 (2026-11-20). The page is three columns (Fixed / Flexible / Non-monthly) and a Not sorted list,
+ * placed by the SERVER's kind for each category (its own, else its parent's: `GET /categories/summary`), each row
+ * carrying what went out in it this month (the server's figure).
  *
- * Asserts on rendered controls and on the request that leaves, never on a
- * status code.
+ * *** SPEC §1 DECISION 3 STILL HOLDS: EVERY CATEGORY CAN BE RE-SORTED HERE. *** A subcategory with no budget and no
+ * spending has no other reassign path, so the kind control is on every row, system ones included, and it never needs
+ * a mouse: it is a segmented control in the row's ⋯ (dragging onto a column is only a shortcut).
+ *
+ * Asserts on rendered controls and on the request that leaves, never on a status code.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
 import { api } from '../../services/api';
@@ -23,159 +24,170 @@ vi.mock('../../contexts/ToastContext', () => ({
 }));
 
 const CATEGORIES = [
-  {
-    id: 1, name: 'Housing', icon: '🏠', color: '#3498db',
-    parent_id: null, is_system: false, spending_type: 'fixed',
-  },
-  {
-    // A subcategory with NO budget and NO spending -- unreachable from the
-    // budget page by construction. This is the row the gap was about.
-    id: 2, name: 'Home maintenance and occasional repairs', icon: '🔧',
-    color: '#3498db', parent_id: 1, is_system: false, spending_type: null,
-  },
-  {
-    id: 3, name: 'Other', icon: '❓', color: '#95a5a6',
-    parent_id: null, is_system: true, spending_type: null,
-  },
+  { id: 1, name: 'Housing', icon: 'home', color: '#3498db', parent_id: null, is_system: false, spending_type: 'fixed' },
+  // A subcategory with NO budget and NO spending: unreachable from the budget page by construction.
+  { id: 2, name: 'Home repairs', icon: 'wrench', color: '#3498db', parent_id: 1, is_system: false, spending_type: null },
+  { id: 3, name: 'Other', icon: 'tag', color: '#95a5a6', parent_id: null, is_system: true, spending_type: null },
+  { id: 4, name: 'Groceries', icon: 'cart', color: '#2ecc71', parent_id: null, is_system: false, spending_type: 'flexible' },
+  { id: 5, name: 'Coffee', icon: 'coffee', color: '#8e6e53', parent_id: null, is_system: false, spending_type: 'flexible' },
+  { id: 9, name: 'Salary', icon: 'briefcase', color: '#2ecc71', parent_id: null, is_system: false, spending_type: null },
 ];
+
+const SUMMARY = {
+  success: true,
+  window: { key: 'month', start: '2026-11-01', end: '2026-11-20' },
+  currency: 'USD',
+  came_in: 5000,
+  groups: {
+    fixed: { amount: 1800, share_of_income: 36, share_of_spending: 80 },
+    flexible: { amount: 450, share_of_income: 9, share_of_spending: 20 },
+    non_monthly: { amount: 0, share_of_income: 0, share_of_spending: 0 },
+  },
+  not_sorted: { amount: 0, count: 1 },
+  categories: [
+    { id: 1, amount: 1800, kind: 'fixed', inherited: false },
+    { id: 2, amount: 0, kind: 'fixed', inherited: true },
+    { id: 3, amount: 0, kind: null, inherited: false },
+    { id: 4, amount: 400, kind: 'flexible', inherited: false },
+    { id: 5, amount: 50, kind: 'flexible', inherited: false },
+    // Salary is income: the server leaves it out, so the page does too.
+  ],
+};
 
 let puts: Array<{ id: string; body: any }> = [];
 
-const mount = () => {
+const mount = (summary: unknown = SUMMARY) => {
   puts = [];
   server.use(
     http.get('*/api/v1/categories', () => HttpResponse.json({ categories: CATEGORIES })),
-    http.get('*/api/v1/categories/', () => HttpResponse.json({ categories: CATEGORIES })),
+    http.get('*/api/v1/categories/summary', () => HttpResponse.json(summary)),
     http.put('*/api/v1/categories/:id', async ({ params, request }) => {
       puts.push({ id: String(params.id), body: await request.json() });
       return HttpResponse.json({ message: 'Category updated successfully' });
     }),
   );
-  return render(<CategoryManagement />);
+  return render(<MemoryRouter><CategoryManagement /></MemoryRouter>);
 };
 
 beforeAll(() => { api.defaults.adapter = 'http'; });
 beforeEach(() => { puts = []; });
 afterEach(() => { server.resetHandlers(); });
 
-describe('spending group on the category screen', () => {
-  it('offers a control on a parent AND on a subcategory', async () => {
+const column = async (id: string) => within(await screen.findByTestId(`categories-col-${id}`));
+
+describe('Categories, Wave 2: columns by kind', () => {
+  it("leads with the server's fixed share of what came in, and the split of what went out", async () => {
     mount();
-    const controls = await screen.findAllByLabelText('Spending group');
-    expect(controls.length).toBe(3);
+    expect(await screen.findByTestId('categories-fixed-share')).toHaveTextContent('36%');
+    expect(screen.getByTestId('categories-split')).toHaveTextContent('Fixed 80% · Flexible 20% · Non-monthly 0%');
   });
 
-  it('shows the group the category is actually in', async () => {
+  it('puts each category in the column of its kind, a subcategory with its parent, and leaves income out', async () => {
     mount();
-    await screen.findAllByLabelText('Spending group');
-    const [housing] = screen.getAllByLabelText('Spending group') as HTMLSelectElement[];
-    expect(housing.value).toBe('fixed');
+    const fixed = await column('fixed');
+    expect(fixed.getByText('Housing')).toBeInTheDocument();
+    expect((await column('flexible')).getByText('Groceries')).toBeInTheDocument();
+    expect((await column('none')).getByText('Other')).toBeInTheDocument();
+    expect(screen.queryByText('Salary')).not.toBeInTheDocument();
   });
 
-  it('shows an unclassified category as Unsorted, not as a blank', async () => {
+  it("puts the server's money on the row, biggest first, and folds the rest with a count", async () => {
     mount();
-    const controls = await screen.findAllByLabelText('Spending group') as HTMLSelectElement[];
-    // The subcategory, which has spending_type null.
-    expect(controls[1].value).toBe('');
-    expect([...controls[1].options].map((o) => o.text))
-      .toEqual(['Fixed', 'Flexible', 'Non-Monthly', 'Unsorted']);
+    const flexible = await column('flexible');
+    const rows = flexible.getAllByTestId('category-row').map((r) => r.textContent ?? '');
+    expect(rows[0]).toMatch(/Groceries.*\$400\.00/);
+    expect(rows[1]).toMatch(/Coffee.*\$50\.00/);
+    const fixed = await column('fixed');
+    expect(fixed.queryByText('Home repairs')).not.toBeInTheDocument();
+    const fold = fixed.getByTestId('category-fold');
+    expect(fold.textContent).toMatch(/1 more with nothing in November/);
+    await userEvent.click(fold);
+    expect(fixed.getByText('Home repairs')).toBeInTheDocument();
   });
 
-  it('WRITES THE CHANGE THROUGH to PUT /categories/<id>', async () => {
-    // *** THE ASSERTION THAT MATTERS. *** A control that renders and saves
-    // nothing is exactly the shape of D-182 -- an affordance without the
-    // capability behind it.
+  it('never folds a whole column away when nothing went out in it', async () => {
     mount();
-    const controls = await screen.findAllByLabelText('Spending group');
-    await userEvent.selectOptions(controls[1], 'non_monthly');
-
-    await waitFor(() => expect(puts.length).toBe(1));
-    expect(puts[0].id).toBe('2');
-    expect(puts[0].body).toEqual({ spending_type: 'non_monthly' });
-  });
-
-  it('can put a category BACK to unsorted, sending null not an empty string', async () => {
-    mount();
-    const controls = await screen.findAllByLabelText('Spending group');
-    await userEvent.selectOptions(controls[0], '');
-
-    await waitFor(() => expect(puts.length).toBe(1));
-    expect(puts[0].body).toEqual({ spending_type: null });
-  });
-
-  it('offers the control on a SYSTEM category too', async () => {
-    // 'Other' cannot be renamed, but it can be classified -- the server
-    // exemption is per-field. Hiding the control here would re-create the gap
-    // on the demo, where every category is a system category.
-    mount();
-
-    /* *** REACHED BY NAME, THROUGH THE FOLD. *** The list sorts by spending
-       now and folds categories nothing was spent in (owner, 2026-09-19: the
-       page should show where the money went). "Other" has no spend in the
-       shared fixture, so it sits behind the disclosure — and addressing it as
-       `controls[2]` silently selected a different category's control the
-       moment the order changed. The point of this test is that a SYSTEM
-       category can still be classified; where it sits is the page's business,
-       reaching it is the test's. */
-    await userEvent.click(await screen.findByTestId('unused-categories'));
-
-    const card = (await screen.findByText('Other')).closest('div[style]')!
-      .parentElement!.parentElement!.parentElement!;
-    const control = within(card as HTMLElement).getByLabelText('Spending group');
-    await userEvent.selectOptions(control, 'flexible');
-
-    await waitFor(() => expect(puts.length).toBe(1));
-    expect(puts[0].id).toBe('3');
+    // Not sorted has only "Other", with nothing spent: it shows, with no fold.
+    const none = await column('none');
+    expect(none.getByText('Other')).toBeInTheDocument();
+    expect(none.queryByTestId('category-fold')).not.toBeInTheDocument();
   });
 });
 
-describe('Categories answers where the money went', () => {
-  /* Owner, 2026-09-19: *"the header makes it loook like its for seeing where
-     money goes where as the categories page just has categories"*. The page
-     already FETCHED the per-category spend and used it only for the split in
-     the head — so the header talked about money and the list showed none. */
-
-  it('*** PUTS THE MONEY ON THE ROW, BIGGEST FIRST ***', async () => {
+describe('Categories, Wave 2: changing the kind from the keyboard', () => {
+  it('writes the new kind through to PUT /categories/<id> from the row menu', async () => {
     mount();
-    /* Housing is 1,800 in the shared fixture; Other has nothing. Scoped to
-       the ROW rather than the page, because the head's Fixed/Flexible split
-       prints the same figure — matching either would pass while the list
-       still showed no money, which is the defect. */
-    const heading = await screen.findByRole('heading', { name: 'Housing' });
-    /* *** WAITED FOR, NOT ASSERTED IMMEDIATELY. *** The categories arrive
-       first and the spend is a second request, so the row renders once
-       WITHOUT money and once with — asserting on the first paint fails
-       against correct code. */
-    await waitFor(() => expect(heading.parentElement!.textContent).toMatch(/1,800/));
-    expect(heading.parentElement!.textContent).toMatch(/% of the month/);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Options for Groceries' }));
+    const kinds = within(screen.getByRole('group', { name: 'Kind of spending for Groceries' }));
+    expect(kinds.getByRole('button', { name: 'Flexible' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(kinds.getByRole('button', { name: 'Fixed' }));
+    await vi.waitFor(() => expect(puts).toEqual([{ id: '4', body: { spending_type: 'fixed' } }]));
   });
 
-  it('folds what nothing was spent in, and SAYS HOW MANY', async () => {
-    /* Pruning an unused category is this page's other job and the only place
-       to do it, so they fold rather than disappear — and the count is on the
-       control, or the page silently omits part of the list. */
+  it('can put a category BACK to not sorted, sending null, and works on a system category too', async () => {
     mount();
-    const fold = await screen.findByTestId('unused-categories');
-    expect(fold.textContent).toMatch(/1 unused/);
-    expect(screen.queryByText('Other')).not.toBeInTheDocument();
-
-    await userEvent.click(fold);
-    expect(await screen.findByText('Other')).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Options for Housing' }));
+    await user.click(within(screen.getByRole('group', { name: 'Kind of spending for Housing' }))
+      .getByRole('button', { name: 'Unsorted' }));
+    await vi.waitFor(() => expect(puts[0]).toEqual({ id: '1', body: { spending_type: null } }));
+    await user.click(await screen.findByRole('button', { name: 'Options for Other' }));
+    await user.click(within(screen.getByRole('group', { name: 'Kind of spending for Other' }))
+      .getByRole('button', { name: 'Non-Monthly' }));
+    await vi.waitFor(() => expect(puts[1]).toEqual({ id: '3', body: { spending_type: 'non_monthly' } }));
   });
 
-  it('*** NEVER FOLDS THE WHOLE LIST AWAY WHEN NOTHING WAS SPENT ***', async () => {
-    /* A new instance, or one whose spend request failed, has no spenders at
-       all — so every category is "unused" and the page would hide its own
-       only controls behind a disclosure, on the very account that has nothing
-       else to look at. Two existing tests went red on exactly this. */
+  it('still lists and sorts on an older server with no summary', async () => {
+    server.use(http.get('*/api/v1/categories/summary', () => HttpResponse.json({ error: 'nope' }, { status: 404 })));
+    puts = [];
     server.use(
-      http.get('*/api/v1/analytics/categories/top', () =>
-        HttpResponse.json({ success: true, categories: [] })),
+      http.get('*/api/v1/categories', () => HttpResponse.json({ categories: CATEGORIES })),
+      http.put('*/api/v1/categories/:id', async ({ params, request }) => {
+        puts.push({ id: String(params.id), body: await request.json() });
+        return HttpResponse.json({ message: 'ok' });
+      }),
     );
-    mount();
+    render(<MemoryRouter><CategoryManagement /></MemoryRouter>);
+    expect((await column('fixed')).getByText('Housing')).toBeInTheDocument();
+    expect(screen.queryByTestId('categories-fixed-share')).not.toBeInTheDocument();
+  });
+});
 
-    expect(await screen.findByText('Housing')).toBeInTheDocument();
-    expect(screen.getByText('Other')).toBeInTheDocument();
-    expect(screen.queryByTestId('unused-categories')).not.toBeInTheDocument();
+describe('Categories filters and a category\'s transactions (Harun 2026-11-21)', () => {
+  it('filters by kind, by spending, and opens a category\'s transactions in a side panel from the server', async () => {
+    const asked: Array<Record<string, string>> = [];
+    mount();
+    server.use(http.get('*/api/v1/transactions/', ({ request }) => {
+      asked.push(Object.fromEntries(new URL(request.url).searchParams));
+      return HttpResponse.json({ success: true, transactions: [
+        { id: 70, description: 'Fresh market', amount: -400, date: '2026-11-12T09:00:00' }],
+      summary: { total_income: 0, total_expense: 400, net_balance: -400 }, pagination: { total: 1 } });
+    }));
+    await screen.findByTestId('categories-col-fixed');
+    const filters = screen.getByTestId('category-filters');
+    await userEvent.click(within(filters).getByRole('button', { name: 'Flexible' }));
+    expect(screen.queryByTestId('categories-col-fixed')).toBeNull();
+    expect(screen.getByTestId('categories-col-flexible')).toBeInTheDocument();
+    await userEvent.click(within(filters).getByRole('button', { name: 'Nothing yet' }));
+    expect(within(screen.getByTestId('categories-col-flexible')).queryByText('Groceries')).toBeNull();
+    await userEvent.click(within(filters).getByRole('button', { name: 'Any' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open the transactions in Groceries' }));
+    expect(await screen.findByText('Fresh market')).toBeInTheDocument();
+    expect(screen.getByTestId('category-panel-total')).toHaveTextContent('$400.00 went out in 1 transaction');
+    expect(asked.at(-1)).toMatchObject({ category_id: '4', start_date: '2026-11-01', end_date: '2026-11-20' });
+  });
+});
+
+describe('Categories, a brand-new self-host', () => {
+  it('renders its empty columns from the default (empty) handlers, with no broken figures', async () => {
+    server.use(http.get('*/api/v1/categories', () => HttpResponse.json({ success: true, categories: [] })));
+    render(<MemoryRouter><CategoryManagement /></MemoryRouter>);
+    const fixed = await column('fixed');
+    expect(fixed.getByText('No categories here yet.')).toBeInTheDocument();
+    expect(screen.getByTestId('categories-fixed-amount')).toHaveTextContent('$0.00');
+    expect(screen.getByTestId('categories-hero')).toHaveTextContent('Nothing has gone out in a sorted category yet this month.');
+    expect(screen.queryByTestId('categories-col-none')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/NaN|undefined|Infinity/);
   });
 });

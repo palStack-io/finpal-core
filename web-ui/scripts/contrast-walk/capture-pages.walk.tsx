@@ -954,6 +954,19 @@ beforeEach(() => {
      * icon buttons on one row, which is the narrowest thing on this page and
      * the first to overflow at 390.
      */
+    // The Categories page's figures: the server's shape (src/services/category/summary.py).
+    http.get('*/api/v1/categories/summary', () => HttpResponse.json({
+      success: true, window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, currency: 'USD', came_in: 5000,
+      groups: {
+        fixed: { amount: 1800, share_of_income: 36, share_of_spending: 70 },
+        flexible: { amount: 640, share_of_income: 13, share_of_spending: 25 },
+        non_monthly: { amount: 132, share_of_income: 3, share_of_spending: 5 },
+      },
+      not_sorted: { amount: 42, count: 1 },
+      categories: (WALK_CATEGORIES as Array<{ id: number; spending_type?: string | null }>).map((c, i) => ({
+        id: c.id, amount: i % 3 === 0 ? 0 : 100 + i * 37, kind: c.spending_type ?? null, inherited: false,
+      })),
+    })),
     http.get('*/api/v1/categories/', () => HttpResponse.json({ categories: WALK_CATEGORIES })),
     http.get('*/api/v1/categories', () => HttpResponse.json({ categories: WALK_CATEGORIES })),
     http.get('*/api/v1/budgets/overview', () => HttpResponse.json({
@@ -1643,14 +1656,15 @@ const cases: Case[] = [
       await screen.findByRole('heading', { level: 2, name: 'Non-Monthly' }));
   }],
   /**
-   * Captured with a spending-group control FOCUSED. A `<select>` inline beside
-   * a long category name and two icon buttons is the widest row this page can
-   * produce, and focus is the only state in which the control's own border and
-   * text are measurable against the card behind it.
+   * Captured with a row's menu OPEN and its kind control FOCUSED: the kind of
+   * spending moved into each row's ⋯ (premium Wave 2, ported 2026-12-11), and
+   * focus is the only state in which the control's own border and text are
+   * measurable against the menu behind it.
    */
   ['categories', CategoryManagement as React.FC, async () => {
-    const controls = await screen.findAllByLabelText('Spending group');
-    controls[0].focus();
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Options for / }))[0]);
+    const kinds = await screen.findByRole('group', { name: /^Kind of spending for / });
+    within(kinds).getAllByRole('button')[0].focus();
   }],
   // Accounts is walked at ONE realistic count. It was measured at 2/8/20 once,
   // to answer a density question; those captures then lingered in `captured/`
