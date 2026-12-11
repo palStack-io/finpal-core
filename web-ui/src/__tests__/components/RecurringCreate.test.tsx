@@ -64,7 +64,7 @@ const mountWithCapture = () => {
  */
 const openForm = async () => {
   const user = userEvent.setup();
-  await user.click(await screen.findByRole('button', { name: /New Recurring/i }));
+  await user.click(await screen.findByRole('button', { name: /Add a repeating payment/i }));
   const dialog = await screen.findByRole('dialog');
   return { user, form: within(dialog) };
 };
@@ -72,7 +72,7 @@ const openForm = async () => {
 describe('creating a recurring transaction', () => {
   it('OFFERS A WAY IN AT ALL — the defect was that it did not', async () => {
     mountWithCapture();
-    expect(await screen.findByRole('button', { name: /New Recurring/i })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Add a repeating payment/i })).toBeTruthy();
   });
 
   it('SENDS transaction_type INCOME when the user chooses money in', async () => {

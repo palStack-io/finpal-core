@@ -73,8 +73,10 @@ const PAGES_USING_STATCARD = [
   // BudgetsMinimal.tsx left this list on 2026-11-20: Budgets C (Harun's pick) puts its figures in the page's own
   // deep-green hero (components/budgets/BudgetsHero.tsx, CSS role classes `.fp-bc-*`), not a stat row.
   'src/pages/Accounts.tsx',
-  'src/components/CategoryManagement.tsx',
-  'src/components/TransactionRules.tsx',
+  // CategoryManagement.tsx left this list on 2026-12-11 (premium's Wave 2): its figures are the page's one answer in
+  // the shared PageHero (the fixed share and the split bar from GET /categories/summary), not a stat row.
+  // TransactionRules.tsx left this list on 2026-12-11 (premium's Wave 3): its one answer is in the shared PageHero
+  // (rules working this month, from GET /transaction-rules/activity), not a stat row.
 ];
 
 /** The `.sidebar-nav { … }` rule body. */

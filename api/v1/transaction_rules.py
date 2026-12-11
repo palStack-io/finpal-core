@@ -559,3 +559,25 @@ class RuleStats(Resource):
                 ]
             }
         }, 200
+
+
+@ns.route('/activity')
+class RuleActivity(Resource):
+    @ns.doc('get_rule_activity', security='Bearer')
+    @ns.response(200, "This month's matches per rule: working, waiting or paused")
+    @jwt_required()
+    def get(self):
+        """How each rule is doing on this month's transactions. Reads only: no counter moves."""
+        from src.models.user import User
+        from src.services.onboarding.hard_month import local_today
+        from src.services.transaction_rule.activity import rule_activity
+        try:
+            user = db.session.get(User, get_jwt_identity())
+            if user is None:
+                return {'error': 'User not found'}, 404
+            return rule_activity(user, local_today(user)), 200
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception('Unhandled error')
+            return {'error': 'An internal error occurred'}, 500

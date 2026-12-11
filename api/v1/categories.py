@@ -299,3 +299,25 @@ class CategoryDetail(Resource):
             db.session.rollback()
             logger.exception('Unhandled error')
             return {'error': 'An internal error occurred'}, 500
+
+
+@ns.route('/summary')
+class CategorySummary(Resource):
+    @ns.doc('category_summary', security='Bearer')
+    @jwt_required()
+    def get(self):
+        """This month so far, per category and per kind (fixed, flexible, non-monthly), and each kind's share.
+
+        The Categories page's figures, from one place (src/services/category/summary.py; premium revamp Wave 2).
+        """
+        from src.models.user import User
+        from src.services.category.summary import category_summary
+        from src.services.onboarding.hard_month import local_today
+
+        current_user_id = get_jwt_identity()
+        try:
+            today = local_today(db.session.get(User, current_user_id))
+            return {'success': True, **category_summary(current_user_id, today)}, 200
+        except Exception:
+            logger.exception('Failed to build the category summary')
+            return {'success': False, 'error': GENERIC_ERROR}, 500

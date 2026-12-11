@@ -593,7 +593,8 @@ beforeEach(() => {
           card_used: 'Primary Checking', split_method: 'none',
           paid_by: 'alice@test.com', user_id: 'alice@test.com',
           currency_code: 'GBP', original_amount: null,
-          category: null, account: null },
+          category: null, account: null,
+          monthly_amount: 1200, amount_display: 1200, next_date: '2026-11-15', section: 'out', spending_type: null },
         { id: 2, description: 'Annual professional indemnity insurance premium',
           amount: 462.5, frequency: 'yearly',
           start_date: '2026-01-04T09:00:00', end_date: null,
@@ -603,7 +604,8 @@ beforeEach(() => {
           card_used: 'John Lewis Partnership Mastercard', split_method: 'none',
           paid_by: 'alice@test.com', user_id: 'alice@test.com',
           currency_code: 'GBP', original_amount: null,
-          category: null, account: null },
+          category: null, account: null,
+          monthly_amount: 38.54, amount_display: 462.5, next_date: null, section: 'yearly', spending_type: null },
         // *** `weekly`, BECAUSE THE GROUND CONVERTS IT AT 52/12 AND NOT AT 4. ***
         // A weekly 60 is 260 a month, not 240, and this page is where a user
         // sees the frequency that figure comes from.
@@ -613,8 +615,13 @@ beforeEach(() => {
           transaction_type: 'expense', destination_account_id: null,
           card_used: null, split_method: 'none', paid_by: 'alice@test.com',
           user_id: 'alice@test.com', currency_code: 'GBP',
-          original_amount: null, category: null, account: null },
+          original_amount: null, category: null, account: null,
+          monthly_amount: 260, amount_display: 60, next_date: '2026-11-22', section: 'out', spending_type: null },
       ],
+      // `?summary=1` (src/services/recurring/summary.py): the hero's figures. The yearly row is paused, so not counted.
+      summary: { currency: 'GBP', going_out_monthly: 1460, coming_in_monthly: null, share_percent: null,
+        fixed_share: { percent: 38, fixed_monthly: 1425, income: 3800, income_month: '2026-10-01' },
+        counts: { out: 2, in: 0, yearly: 0 }, unconvertible: [], as_of: '2026-11-20' },
     })),
     http.get('*/api/v1/recurring/detect', () => HttpResponse.json({
       success: true,
@@ -660,7 +667,23 @@ beforeEach(() => {
           auto_notes: 'Set automatically by a rule', priority: 50,
           active: false, match_count: 0, last_matched: null,
           created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
+        { id: 3, name: 'Investment dividends and interest income', pattern: 'dividend',
+          pattern_field: 'description', is_regex: false, case_sensitive: false,
+          amount_min: null, amount_max: null, transaction_type_filter: 'income',
+          auto_category_id: 9, auto_category: 'Investment income',
+          auto_account_id: null, auto_account: null,
+          auto_transaction_type: 'income', auto_tags: [], auto_notes: null,
+          priority: 60, active: true, match_count: 12, last_matched: '2026-09-01T08:00:00',
+          created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
       ],
+    })),
+    // This month's matches per rule: the server's shape (src/services/transaction_rule/activity.py). The Rules hero
+    // and its Working / Paused lists read it.
+    http.get('*/api/v1/transaction-rules/activity', () => HttpResponse.json({
+      window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, matched_transactions: 44,
+      counts: { working: 2, waiting: 0, paused: 1 },
+      rules: [{ id: 1, matched: 41, state: 'working' }, { id: 3, matched: 3, state: 'working' },
+        { id: 2, matched: 0, state: 'paused' }],
     })),
     http.get('*/api/v1/transaction-rules/stats', () => HttpResponse.json({
       success: true,
@@ -947,6 +970,19 @@ beforeEach(() => {
      * icon buttons on one row, which is the narrowest thing on this page and
      * the first to overflow at 390.
      */
+    // The Categories page's figures: the server's shape (src/services/category/summary.py).
+    http.get('*/api/v1/categories/summary', () => HttpResponse.json({
+      success: true, window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, currency: 'USD', came_in: 5000,
+      groups: {
+        fixed: { amount: 1800, share_of_income: 36, share_of_spending: 70 },
+        flexible: { amount: 640, share_of_income: 13, share_of_spending: 25 },
+        non_monthly: { amount: 132, share_of_income: 3, share_of_spending: 5 },
+      },
+      not_sorted: { amount: 42, count: 1 },
+      categories: (WALK_CATEGORIES as Array<{ id: number; spending_type?: string | null }>).map((c, i) => ({
+        id: c.id, amount: i % 3 === 0 ? 0 : 100 + i * 37, kind: c.spending_type ?? null, inherited: false,
+      })),
+    })),
     http.get('*/api/v1/categories/', () => HttpResponse.json({ categories: WALK_CATEGORIES })),
     http.get('*/api/v1/categories', () => HttpResponse.json({ categories: WALK_CATEGORIES })),
     http.get('*/api/v1/budgets/overview', () => HttpResponse.json({
@@ -1635,14 +1671,15 @@ const cases: Case[] = [
     controls[0].focus();
   }],
   /**
-   * Captured with a spending-group control FOCUSED. A `<select>` inline beside
-   * a long category name and two icon buttons is the widest row this page can
-   * produce, and focus is the only state in which the control's own border and
-   * text are measurable against the card behind it.
+   * Captured with a row's menu OPEN and its kind control FOCUSED: the kind of
+   * spending moved into each row's ⋯ (premium Wave 2, ported 2026-12-11), and
+   * focus is the only state in which the control's own border and text are
+   * measurable against the menu behind it.
    */
   ['categories', CategoryManagement as React.FC, async () => {
-    const controls = await screen.findAllByLabelText('Spending group');
-    controls[0].focus();
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Options for / }))[0]);
+    const kinds = await screen.findByRole('group', { name: /^Kind of spending for / });
+    within(kinds).getAllByRole('button')[0].focus();
   }],
   // Accounts is walked at ONE realistic count. It was measured at 2/8/20 once,
   // to answer a density question; those captures then lingered in `captured/`
@@ -1765,12 +1802,12 @@ const cases: Case[] = [
    * (D-165).
    */
   ['recurring', RecurringTransactions as React.FC, async () => {
-    await userEvent.click(screen.getByRole('button', { name: /Detect Patterns/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Find repeating payments/ }));
     // Wait for a row of the detected section, not for the button to re-enable:
     // the button re-enables whether or not anything rendered.
     await screen.findByText(/Salary deposit from the employer payroll run/);
   }],
-  ['rules', TransactionRules as React.FC],
+  ['rules', TransactionRules as React.FC, async () => { await screen.findByTestId('rules-working'); }],
   ['learnpal-range', LearnPalRange as React.FC],
   /**
    * DRIVEN: see the handler's own note. Waits on a sentence from inside the

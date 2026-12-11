@@ -44,19 +44,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
     d: 'M0,52 L90,22 L160,52 L250,30 L330,52 L440,14 L540,52 L660,26 L750,52 L880,32 L970,52 L1100,36 L1100,52 Z',
     opacity: 0.45,
   },
-  /* The only band with a base: a solid bar across the bottom, because this page
-     IS the ground. The ridges sit behind it, quieter than anywhere else. */
-  recurring: {
-    d: 'M0,52 L150,30 L260,52 L400,24 L520,52 L660,32 L780,52 L920,26 L1020,52 L1100,42 L1100,52 Z',
-    opacity: 0.3,
-    base: { d: 'M0,44 L1100,44 L1100,52 L0,52 Z', opacity: 0.5 },
-  },
-  /* Categories is the longest list in the app; a mid-weight ridge keeps the
-     three-way split below it as the thing the eye lands on. */
-  categories: {
-    d: 'M0,52 L120,26 L220,52 L340,20 L450,52 L580,30 L690,52 L830,22 L930,52 L1100,36 L1100,52 Z',
-    opacity: 0.4,
-  },
   /* Analytics is charts: the quietest ridge after Transactions, so it does not
      compete with a donut and two bar charts. */
   analytics: {
@@ -69,11 +56,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
   groups: {
     d: 'M0,52 L150,32 L270,52 L400,26 L520,52 L670,30 L790,52 L930,24 L1030,52 L1100,38 L1100,52 Z',
     opacity: 0.34,
-  },
-  /* Rules is a list of things the user taught it — a plain ridge, mid weight. */
-  rules: {
-    d: 'M0,52 L130,28 L240,52 L370,22 L480,52 L620,32 L740,52 L880,24 L980,52 L1100,38 L1100,52 Z',
-    opacity: 0.36,
   },
   /* Investments RISES left to right — the only band that trends, because the
      page is about a gap that has grown. Each peak clears the one before it

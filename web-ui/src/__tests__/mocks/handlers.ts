@@ -377,6 +377,28 @@ export const categoryHandlers = [
       ],
     })
   ),
+  // Categories: the month so far with nothing in it (the server's shape: src/services/category/summary.py).
+  http.get(`${BASE}/api/v1/categories/summary`, () => HttpResponse.json({
+    success: true, window: { key: 'month', start: '2026-12-01', end: '2026-12-11' }, currency: 'USD', came_in: null,
+    groups: {
+      fixed: { amount: 0, share_of_income: null, share_of_spending: null },
+      flexible: { amount: 0, share_of_income: null, share_of_spending: null },
+      non_monthly: { amount: 0, share_of_income: null, share_of_spending: null },
+    },
+    not_sorted: { amount: 0, count: 0 }, categories: [],
+  })),
+  // Recurring: no repeating payments yet, with the page's summary (src/services/recurring/summary.py).
+  http.get(`${BASE}/api/v1/recurring`, () => HttpResponse.json({
+    success: true, recurring: [],
+    summary: { currency: 'USD', going_out_monthly: 0, coming_in_monthly: null, share_percent: null, fixed_share: null,
+      counts: { out: 0, in: 0, yearly: 0 }, unconvertible: [], as_of: '2026-12-11' },
+  })),
+  // Rules: no rules and a quiet month by default (the server's shapes: api/v1/transaction_rules.py).
+  http.get(`${BASE}/api/v1/transaction-rules`, () => HttpResponse.json({ rules: [] })),
+  http.get(`${BASE}/api/v1/transaction-rules/activity`, () => HttpResponse.json({
+    window: { key: 'month', start: '2026-12-01', end: '2026-12-11' }, matched_transactions: 0,
+    counts: { working: 0, waiting: 0, paused: 0 }, rules: [],
+  })),
 ];
 
 // ── pointsPal ─────────────────────────────────────────────────────────────────
