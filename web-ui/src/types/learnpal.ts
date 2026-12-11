@@ -243,6 +243,9 @@ export interface SkillProgress {
   marks: SkillMarks;
   /** GET skills-progress only: the skill's short lesson id when it applies to this person's numbers now, else null. */
   short?: string | null;
+  /** The long lessons that teach this skill, in order; Learn's Money basics groups its longer reads by them.
+   *  Absent from an older server. */
+  lessons?: string[];
 }
 
 export interface WhyCard {

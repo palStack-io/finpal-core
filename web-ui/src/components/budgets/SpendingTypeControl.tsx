@@ -30,6 +30,11 @@ interface Props {
   /** Where the value came from, so an inherited one can say so. */
   inherited?: boolean;
   onChanged: () => void | Promise<void>;
+  /** `buttons`: Fixed / Flexible / Non-monthly side by side, one tap each (the Budgets "Unsorted" card). The default
+   *  stays the compact select used inside a row's ⋯. */
+  variant?: 'select' | 'buttons';
+  /** The category's name, for the buttons' group label. */
+  name?: string;
 }
 
 const OPTIONS: Array<{ value: SpendingType | null; label: string }> = [
@@ -38,14 +43,17 @@ const OPTIONS: Array<{ value: SpendingType | null; label: string }> = [
 ];
 
 export const SpendingTypeControl: React.FC<Props> = ({
-  categoryId, value, inherited = false, onChanged,
+  categoryId, value, inherited = false, onChanged, variant = 'select', name,
 }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
     // '' is the wire form of null here, because a <select> cannot carry one.
-    const next = event.target.value === '' ? null : (event.target.value as SpendingType);
+    await save(event.target.value === '' ? null : (event.target.value as SpendingType));
+  };
+
+  const save = async (next: SpendingType | null) => {
     setSaving(true);
     setError(null);
     try {
@@ -59,6 +67,20 @@ export const SpendingTypeControl: React.FC<Props> = ({
       setSaving(false);
     }
   };
+
+  if (variant === 'buttons') {
+    return (
+      <span className="fp-kind-pick" role="group" aria-label={`Choose a kind for ${name ?? ''}`}>
+        {GROUP_ORDER.map((k) => (
+          <button key={k} type="button" className="fp-kind-pick__btn mk-press" disabled={saving} aria-pressed={value === k}
+            onClick={(e) => { e.stopPropagation(); void save(k); }}>
+            {GROUP_LABELS[k]}
+          </button>
+        ))}
+        {error && <span role="alert" style={{ fontSize: '13px', color: 'var(--status-over)' }}>{error}</span>}
+      </span>
+    );
+  }
 
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>

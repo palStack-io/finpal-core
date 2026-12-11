@@ -8,6 +8,9 @@ interface SlidePanelProps {
   title: string;
   children: React.ReactNode;
   width?: string;
+  /** 'center' (redesign W1, Harun 2026-11-26: lessons as a "centered pop-up instead of slide"): the same dialog,
+   *  focus and Escape, in the middle of the screen; it rises in (the kit's `.mk-rise`, still under reduced motion). */
+  placement?: 'side' | 'center';
 }
 
 /** The dismiss control's accessible name, so focus can skip it. Must match
@@ -20,8 +23,10 @@ export const SlidePanel: React.FC<SlidePanelProps> = ({
   onClose,
   title,
   children,
-  width = '500px'
+  width = '500px',
+  placement = 'side',
 }) => {
+  const center = placement === 'center';
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useRef(`panel-title-${Math.random().toString(36).slice(2)}`).current;
 
@@ -142,7 +147,15 @@ export const SlidePanel: React.FC<SlidePanelProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={{
+        className={center ? 'mk-rise' : undefined}
+        style={center ? {
+          // Centred without a transform (the rise animation owns transform): inset 0 + auto margins + a fitted height.
+          // Inline position:fixed on purpose, as the side panel: the modal walk finds the panel by it.
+          position: 'fixed', inset: 0, margin: 'auto', width, maxWidth: 'calc(100vw - 24px)', height: 'fit-content',
+          maxHeight: 'calc(100vh - 48px)', borderRadius: 24, overflow: 'hidden',
+          background: 'var(--bg-secondary)', boxShadow: 'var(--card-shadow)', border: '1px solid var(--border-light)',
+          zIndex: 1000, display: 'flex', flexDirection: 'column',
+        } : {
           position: 'fixed',
           top: 0,
           right: 0,

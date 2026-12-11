@@ -44,7 +44,7 @@ describe('budgetTitle', () => {
       { category: {} },
     ]) {
       expect(budgetTitle(shape)).not.toBe('');
-      expect(budgetTitle(shape)).toBe('Uncategorized');
+      expect(budgetTitle(shape)).toBe('Not sorted yet');
     }
   });
 

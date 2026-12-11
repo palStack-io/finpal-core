@@ -71,7 +71,7 @@ describe('Accounts — available credit', () => {
     mockCard(-1125.41, 5000);
     render(<MemoryRouter><Accounts /></MemoryRouter>);
 
-    expect(await screen.findByText('Available Credit')).toBeInTheDocument();
+    expect(await screen.findByText('Available credit')).toBeInTheDocument();
     expect(screen.getByText('$3,874.59')).toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe('Accounts — available credit', () => {
     render(<MemoryRouter><Accounts /></MemoryRouter>);
 
     await screen.findByText('Chase Amazon');
-    expect(screen.queryByText('Available Credit')).not.toBeInTheDocument();
+    expect(screen.queryByText('Available credit')).not.toBeInTheDocument();
   });
 
   it('ADDS an overpayment to the limit instead of subtracting it', async () => {
@@ -94,7 +94,7 @@ describe('Accounts — available credit', () => {
     mockCard(200, 5000);
     render(<MemoryRouter><Accounts /></MemoryRouter>);
 
-    expect(await screen.findByText('Available Credit')).toBeInTheDocument();
+    expect(await screen.findByText('Available credit')).toBeInTheDocument();
     expect(screen.getByText('$5,200.00')).toBeInTheDocument();
     expect(screen.queryByText('$4,800.00')).not.toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe('Accounts — available credit', () => {
 
     // Scoped to the block: the page's summary tiles also render $0.00 here, and
     // an unscoped match would pass on one of those instead.
-    const label = await screen.findByText('Available Credit');
+    const label = await screen.findByText('Available credit');
     expect(label.parentElement).toHaveTextContent('$0.00');
   });
 });
@@ -132,6 +132,8 @@ describe('Accounts — a stored ZERO limit survives the edit panel', () => {
     render(<MemoryRouter><Accounts /></MemoryRouter>);
 
     await screen.findByText('Chase Amazon');
+    // Wave 1: edit lives in the row's ⋯.
+    await userEvent.click(screen.getByRole('button', { name: 'Options for Chase Amazon' }));
     await userEvent.click(screen.getByRole('button', { name: /Edit account/i }));
 
     const limit = await screen.findByLabelText(/credit limit/i);
@@ -146,6 +148,6 @@ describe('Accounts — a stored ZERO limit survives the edit panel', () => {
     render(<MemoryRouter><Accounts /></MemoryRouter>);
 
     await screen.findByText('Chase Amazon');
-    expect(screen.queryByText('Available Credit')).not.toBeInTheDocument();
+    expect(screen.queryByText('Available credit')).not.toBeInTheDocument();
   });
 });

@@ -52,6 +52,10 @@ class Investment(db.Model):
     notes = db.Column(db.Text)
     sector = db.Column(db.String(50))
     industry = db.Column(db.String(50))
+    # The currency the price feed quotes this holding in (2026-11-21). NULL = not known yet: read as the owner's own
+    # currency, as before. Filled whenever a price arrives (holdings list, one holding). Added to an existing
+    # database at boot by `src/utils/schema_reconcile.py` (a nullable column), checked by `scripts/schema_drift.py`.
+    currency_code = db.Column(db.String(3), nullable=True)
     
     # Relationships
     portfolio = db.relationship('Portfolio', backref=db.backref('investments', lazy=True, cascade='all, delete-orphan'))
@@ -61,13 +65,14 @@ class Investment(db.Model):
     
     @property
     def cost_basis(self):
-        """Calculate the total cost of this investment"""
-        return self.shares * self.purchase_price
+        """Calculate the total cost of this investment. A missing figure counts as 0, never a TypeError."""
+        return (self.shares or 0) * (self.purchase_price or 0)
     
     @property
     def current_value(self):
-        """Calculate the current value of this investment"""
-        return self.shares * self.current_price
+        """Shares times the last price. A holding with no price yet (`current_price` is nullable) is worth 0 here,
+        never a TypeError: `Decimal * None` would turn the holdings list into a 500."""
+        return (self.shares or 0) * (self.current_price or 0)
     
     @property
     def gain_loss(self):

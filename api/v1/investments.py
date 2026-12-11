@@ -5,12 +5,13 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from src.utils.messages import GENERIC_ERROR
 from src.models.investment import Portfolio, Investment, InvestmentTransaction
 from src.extensions import db
-from src.utils.household import visible_user_ids, is_household_member, can_manage_owned
+from src.utils.household import visible_user_ids, is_household_member, can_manage_owned, read_scope
 from schemas import (
     portfolio_schema, portfolios_schema,
     investment_schema, investments_schema,
     investment_transaction_schema, investment_transactions_schema
 )
+from src.services.investment.summary import feed_currency, holding_breakdown, holding_totals, performance, reader_code
 from integrations.investments.yfinance import YFinanceCache, get_stock_data_with_fallback
 from datetime import datetime
 import logging
@@ -293,10 +294,16 @@ class InvestmentList(Resource):
         investments = query.all()
 
         # Update current prices from yfinance
+        day_moves = {}
         for investment in investments:
             stock_data = yf_cache.get_ticker_info(investment.symbol)
             if stock_data:
-                investment.current_price = stock_data.get('price', investment.current_price)
+                # Today's move a share, when the feed has one (a missing or zero change on a live price is "flat").
+                if stock_data.get('price') and stock_data.get('change') is not None:
+                    day_moves[investment.id] = stock_data.get('change')
+                # A feed that knows the ticker but has no price today answers `price: None`: keep the last price.
+                investment.current_price = stock_data.get('price') or investment.current_price
+                investment.currency_code = feed_currency(stock_data) or investment.currency_code
                 investment.name = stock_data.get('name', investment.name)
                 investment.sector = stock_data.get('sector', investment.sector)
                 investment.industry = stock_data.get('industry', investment.industry)
@@ -308,9 +315,14 @@ class InvestmentList(Resource):
         # Serialize
         result = investments_schema.dump(investments)
 
+        # The page's totals and pictures, one server sum each, restated in the reader's currency
+        # (`src/services/investment/summary.py`; rows stay in each holding's own currency).
+        to_code = reader_code(current_user_id)
         return {
             'success': True,
-            'holdings': result
+            'holdings': result,
+            'totals': holding_totals(investments, to_code),
+            'breakdown': holding_breakdown(investments, to_code, day_moves=day_moves),
         }, 200
 
     @ns.doc('create_holding', security='Bearer')
@@ -422,7 +434,7 @@ class InvestmentList(Resource):
                 name=stock_data.get('name', ''),
                 shares=data.get('shares'),
                 purchase_price=data.get('purchase_price'),
-                current_price=stock_data.get('price', data.get('purchase_price')),
+                current_price=stock_data.get('price') or data.get('purchase_price'),
                 purchase_date=purchase_date,
                 notes=data.get('notes', ''),
                 sector=stock_data.get('sector', ''),
@@ -490,7 +502,9 @@ class InvestmentDetail(Resource):
         # Update current price
         stock_data = yf_cache.get_ticker_info(investment.symbol)
         if stock_data:
-            investment.current_price = stock_data.get('price', investment.current_price)
+            # A feed that knows the ticker but has no price today answers `price: None`: keep the last price.
+            investment.current_price = stock_data.get('price') or investment.current_price
+            investment.currency_code = feed_currency(stock_data) or investment.currency_code
             investment.last_update = datetime.utcnow()
             db.session.commit()
 
@@ -733,6 +747,28 @@ class StockHistory(Resource):
             'success': True,
             'history': history_data
         }, 200
+
+
+@ns.route('/performance')
+class PortfolioPerformance(Resource):
+    @ns.doc('portfolio_performance', security='Bearer')
+    @jwt_required()
+    def get(self):
+        """What today's holdings were worth each day of a period: `period` is 1mo, 6mo or 1y."""
+        err = _investments_required()
+        if err:
+            return err
+        period = request.args.get('period', '6mo')
+        if period not in ('1mo', '6mo', '1y'):
+            return {'success': False, 'error': 'period is 1mo, 6mo or 1y.'}, 400
+        current_user_id = get_jwt_identity()
+        # `read_scope`, not `visible_user_ids`: a personal access token reads only its owner's holdings (D-50).
+        investments = db.session.query(Investment).join(Portfolio).filter(
+            Portfolio.user_id.in_(read_scope(current_user_id))).all()
+        to_code = reader_code(current_user_id)
+        out = performance(investments, to_code, period,
+                          lambda symbol, p: yf_cache.get_ticker_history(symbol.upper(), 'US', p))
+        return {'success': True, 'currency': to_code, **out}, 200
 
 
 @ns.route('/exchanges')

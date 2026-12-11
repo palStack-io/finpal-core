@@ -8,6 +8,7 @@ import { parseServerDate } from '../../utils/serverDate';
 import { X, TrendingUp, TrendingDown, DollarSign, Calendar, Briefcase, Activity, Edit2, Save } from 'lucide-react';
 import { investmentService } from '../../services/api/investments';
 import { useToast } from '../../contexts/ToastContext';
+import { PriceHistoryCard } from './PriceHistoryCard';
 
 interface Holding {
   id: number;
@@ -165,6 +166,9 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ holding, onC
 
       {/* Modal */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={holding.name || holding.symbol}
         style={{
           position: 'fixed',
           top: '50%',
@@ -506,6 +510,9 @@ export const StockDetailModal: React.FC<StockDetailModalProps> = ({ holding, onC
               </div>
             </div>
           </div>
+
+          {/* The price over time, with a dashed line at what was paid (ported from finpal-premium f42f57a). */}
+          <PriceHistoryCard symbol={holding.symbol} paid={Number(holding.purchase_price) || 0} format={formatCurrency} />
 
           {/* Stock Info */}
           {quoteData && (

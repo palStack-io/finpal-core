@@ -126,6 +126,7 @@ const NOT_WALKED: Record<string, string> = {
   '/profile': 'legacy bookmark redirects to /basecamp, which is walked',
   '/onboarding': 'redirects away once the demo user has completed it',
   '/groups/:id': 'a detail page; needs a live id, and groups.spec has no fixture yet',
+  '/learnpal/topic/:id': 'a pattern; its one real topic, /learnpal/topic/core, is walked in MODULE_HEADINGS',
   // *** THE CATCH-ALL IS A PAGE NOW, AND IT IS WALKED — JUST NOT BY ITS PATH.
   // *** `page.goto('/*')` is not a URL a browser resolves, so the literal route
   // string cannot drive the sweep. The dedicated test below opens a URL that
@@ -176,6 +177,8 @@ const MODULE_HEADINGS: Record<string, RegExp> = {
   // 2026-09-14 — so this expectation had never once been exercised.
   '/learnpal/range': /Your range/,
   '/learnpal/lessons': /Lesson/,
+  // Learn C's topic page; core serves one topic, Money basics (the route's pattern is listed in NOT_WALKED).
+  '/learnpal/topic/core': /^Money basics$/,
 };
 
 /**

@@ -20,8 +20,8 @@ const SRC = join(__dirname, '..', '..');
 
 describe('PageHead', () => {
   it('gives the page exactly one h1, and keeps the role class on it', () => {
-    render(<PageHead band="accounts" title="Accounts" subtitle="What you have." />);
-    const h1 = screen.getByRole('heading', { level: 1, name: 'Accounts' });
+    render(<PageHead band="rules" title="Rules" subtitle="What sorts itself." />);
+    const h1 = screen.getByRole('heading', { level: 1, name: 'Rules' });
     // *** `page-title` IS LOAD-BEARING HERE. *** The role class carries this
     // project's title-sizing history and `roleClassesAreReferenced.test.ts`
     // fails a rule nothing references. One component referencing it beats
@@ -31,15 +31,15 @@ describe('PageHead', () => {
 
   it('renders the sentence and the action slot', () => {
     render(
-      <PageHead band="goals" title="Goals" subtitle="Link a goal to an account."
-        right={<button type="button">New goal</button>} />,
+      <PageHead band="groups" title="Groups" subtitle="Who you share with."
+        right={<button type="button">New group</button>} />,
     );
-    expect(screen.getByText('Link a goal to an account.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'New goal' })).toBeTruthy();
+    expect(screen.getByText('Who you share with.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New group' })).toBeTruthy();
   });
 
   it('hides the band from assistive technology, because it states nothing', () => {
-    const { container } = render(<PageHead band="transactions" title="Transactions" />);
+    const { container } = render(<PageHead band="learnpal" title="Your range" />);
     const svg = container.querySelector('svg');
     expect(svg).not.toBeNull();
     expect(svg!.getAttribute('aria-hidden')).toBe('true');
@@ -49,12 +49,14 @@ describe('PageHead', () => {
   });
 
   it('draws the band the page asked for, not a shared one', () => {
-    const drawn = (band: 'accounts' | 'goals') => {
+    // Accounts, Investments and Goals left PageHead for the shared PageHero (core catch-up Task 8), and their bands
+    // went with them.
+    const drawn = (band: 'rules' | 'groups') => {
       const { container } = render(<PageHead band={band} title="x" />);
       return container.querySelector('path')!.getAttribute('d');
     };
-    expect(drawn('accounts')).toBe(HEAD_BANDS.accounts.d);
-    expect(drawn('accounts')).not.toBe(drawn('goals'));
+    expect(drawn('rules')).toBe(HEAD_BANDS.rules.d);
+    expect(drawn('rules')).not.toBe(drawn('groups'));
   });
 
   it('every band in the set is claimed by a page, and every adopter names a real band', () => {
