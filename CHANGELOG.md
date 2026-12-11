@@ -65,6 +65,20 @@
 
 ### Added
 
+- **Hosted finPal's look, page by page (December 2026).** Every page now opens on the shared page hero with the
+  page's one answer, and the lists, rows and cards match hosted finPal: Dashboard, Transactions and Review, Budgets,
+  Recurring, Categories and Rules, Accounts, Investments and Goals, Learn, Analytics, Groups, pointsPal, Basecamp
+  and the Kit, the sign-in pages and Settings. No hosted-only feature came with it.
+- **Settle up works.** Recording that one member paid another back writes a settlement by user id in that group
+  (`POST /api/v1/groups/<id>/settlements`), instead of an expense the server refused for anyone with a name. Old
+  settlements keep counting as before.
+
+### Fixed
+
+- A category id sent to a write route is checked: a category from outside your household is refused.
+- The month figures start and end on your own calendar day, in every time zone.
+- Opening a goal's Details no longer opens the goal editor on top of it.
+
 - **Number format preference** ([#132]) — choose `1,234.56`, `1.234,56`, `1 234,56` or
   `1'234.56`. Set during onboarding beside currency and timezone, and changeable any time
   in **Settings → Profile**. It is stored on your account, so it applies on both the web

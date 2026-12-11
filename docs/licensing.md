@@ -51,7 +51,7 @@ The hosted edition at [palstack.io/finpal](https://palstack.io/finpal) adds prop
 - **The Analytics report**: what changed, what stood out, and one thing to try next.
 - **Module tracks and mountains**, such as Cards and points with pointsPal.
 - **Paid modules**: retirementPal, investmentPal, taxPal and businessTaxPal, coming with paid plans.
-- **The phone app**, which connects to hosted finPal only.
+- **The phone app**, included with hosted finPal. For the finPal you self-host, a one-time purchase is coming (see the README).
 
 **Premium features are:**
 - Available **only** on hosted finPal
