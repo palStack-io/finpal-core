@@ -593,7 +593,8 @@ beforeEach(() => {
           card_used: 'Primary Checking', split_method: 'none',
           paid_by: 'alice@test.com', user_id: 'alice@test.com',
           currency_code: 'GBP', original_amount: null,
-          category: null, account: null },
+          category: null, account: null,
+          monthly_amount: 1200, amount_display: 1200, next_date: '2026-11-15', section: 'out', spending_type: null },
         { id: 2, description: 'Annual professional indemnity insurance premium',
           amount: 462.5, frequency: 'yearly',
           start_date: '2026-01-04T09:00:00', end_date: null,
@@ -603,7 +604,8 @@ beforeEach(() => {
           card_used: 'John Lewis Partnership Mastercard', split_method: 'none',
           paid_by: 'alice@test.com', user_id: 'alice@test.com',
           currency_code: 'GBP', original_amount: null,
-          category: null, account: null },
+          category: null, account: null,
+          monthly_amount: 38.54, amount_display: 462.5, next_date: null, section: 'yearly', spending_type: null },
         // *** `weekly`, BECAUSE THE GROUND CONVERTS IT AT 52/12 AND NOT AT 4. ***
         // A weekly 60 is 260 a month, not 240, and this page is where a user
         // sees the frequency that figure comes from.
@@ -613,8 +615,13 @@ beforeEach(() => {
           transaction_type: 'expense', destination_account_id: null,
           card_used: null, split_method: 'none', paid_by: 'alice@test.com',
           user_id: 'alice@test.com', currency_code: 'GBP',
-          original_amount: null, category: null, account: null },
+          original_amount: null, category: null, account: null,
+          monthly_amount: 260, amount_display: 60, next_date: '2026-11-22', section: 'out', spending_type: null },
       ],
+      // `?summary=1` (src/services/recurring/summary.py): the hero's figures. The yearly row is paused, so not counted.
+      summary: { currency: 'GBP', going_out_monthly: 1460, coming_in_monthly: null, share_percent: null,
+        fixed_share: { percent: 38, fixed_monthly: 1425, income: 3800, income_month: '2026-10-01' },
+        counts: { out: 2, in: 0, yearly: 0 }, unconvertible: [], as_of: '2026-11-20' },
     })),
     http.get('*/api/v1/recurring/detect', () => HttpResponse.json({
       success: true,
@@ -1776,7 +1783,7 @@ const cases: Case[] = [
    * (D-165).
    */
   ['recurring', RecurringTransactions as React.FC, async () => {
-    await userEvent.click(screen.getByRole('button', { name: /Detect Patterns/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Find repeating payments/ }));
     // Wait for a row of the detected section, not for the button to re-enable:
     // the button re-enables whether or not anything rendered.
     await screen.findByText(/Salary deposit from the employer payroll run/);

@@ -58,7 +58,7 @@ const DELIBERATELY_UNREFERENCED: Record<string, string> = {
  */
 const PENDING_CATCH_UP = [
   'basecamp__bubble', 'basecamp__camp', 'basecamp__cards', 'basecamp__facts', 'basecamp__object',
-  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants', 'fk-amount-input',
+  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants',
   'fk-danger-zone', 'fk-hint', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fk-seg',
   'fk-seg-btn', 'fp-bc-answer', 'fp-bc-area-narrow', 'fp-bc-area-wide', 'fp-bc-big', 'fp-bc-big-number',
   'fp-bc-big-suffix', 'fp-bc-body', 'fp-bc-body-text', 'fp-bc-body-wrap', 'fp-bc-card', 'fp-bc-card-head',

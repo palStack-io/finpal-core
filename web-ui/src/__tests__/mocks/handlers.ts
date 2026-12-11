@@ -349,6 +349,12 @@ export const categoryHandlers = [
     },
     not_sorted: { amount: 0, count: 0 }, categories: [],
   })),
+  // Recurring: no repeating payments yet, with the page's summary (src/services/recurring/summary.py).
+  http.get(`${BASE}/api/v1/recurring`, () => HttpResponse.json({
+    success: true, recurring: [],
+    summary: { currency: 'USD', going_out_monthly: 0, coming_in_monthly: null, share_percent: null, fixed_share: null,
+      counts: { out: 0, in: 0, yearly: 0 }, unconvertible: [], as_of: '2026-12-11' },
+  })),
   // Rules: no rules and a quiet month by default (the server's shapes: api/v1/transaction_rules.py).
   http.get(`${BASE}/api/v1/transaction-rules`, () => HttpResponse.json({ rules: [] })),
   http.get(`${BASE}/api/v1/transaction-rules/activity`, () => HttpResponse.json({
