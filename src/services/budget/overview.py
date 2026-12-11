@@ -91,6 +91,9 @@ def overview_for(current_user_id, month=None):
     else:
         start, nxt = _month_bounds(month_of)
         income = AnalyticsService().income_between(current_user_id, start, nxt - timedelta(seconds=1))
+        # income_between returns a Decimal and the planned total is a float: mixing them was a 500 on every past
+        # month with income (review 2026-12-11).
+        income = None if income is None else float(income)
     left_to_budget = (None if income is None
                       else round(income - group_totals['planned'], 2))
 

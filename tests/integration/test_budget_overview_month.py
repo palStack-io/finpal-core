@@ -84,3 +84,16 @@ def test_budgets_overview_empty_user(client, auth_headers, db):
     assert body['income'] is None and body['left_to_budget'] is None
     assert body['per_day'] is None and isinstance(body['days_left'], int) and body['days_left'] >= 1
     assert body['is_current_month'] is True
+
+
+def test_a_past_month_with_income_answers_with_what_was_left_to_budget(client, auth_headers, user):
+    """Found in review 2026-12-11: a past month's income came back as a Decimal and the planned total was a float, so
+    any past month with income was a 500 (the Budgets month arrows)."""
+    now, last = _seed(user)
+    _db.session.add(Expense(description='Pay', amount=Decimal('1000'), date=last, card_used='card', split_method='equal',
+                            paid_by=user.id, user_id=user.id, transaction_type='income'))
+    _db.session.commit()
+    resp = client.get(ENDPOINT, query_string={'month': last.strftime('%Y-%m')}, headers=auth_headers(user))
+    assert resp.status_code == 200, resp.get_json()
+    body = resp.get_json()
+    assert body['income'] == 1000.0 and body['left_to_budget'] == 600.0
