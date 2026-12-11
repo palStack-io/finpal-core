@@ -206,6 +206,10 @@ class GroupService:
             # have been shared.
             Expense.query.filter_by(group_id=group_id).update({'group_id': None})
 
+            # Settlements recorded in this group only settle this group's costs, so they go with it. Detaching them
+            # (group_id NULL) would make them count in every other group the two people share.
+            Settlement.query.filter_by(group_id=group_id).delete()
+
             # Delete the group
             db.session.delete(group)
             db.session.commit()
@@ -364,7 +368,8 @@ class GroupService:
         # Get settlements and adjust balances
         settlements = Settlement.query.filter(
             Settlement.payer_id.in_(member_ids),
-            Settlement.receiver_id.in_(member_ids)
+            Settlement.receiver_id.in_(member_ids),
+            db.or_(Settlement.group_id == group_id, Settlement.group_id.is_(None)),
         ).all()
 
         for settlement in settlements:

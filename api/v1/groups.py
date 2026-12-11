@@ -9,10 +9,11 @@ from src.models.group import Group
 from src.models.user import User
 from src.models.associations import group_users
 from src.extensions import db
-from src.services.group.service import GroupService
+from src.services.group.service import GroupService, SettlementService
 from src.services.group.settlement import settlement_for
 
 import logging
+import math
 
 logger = logging.getLogger(__name__)
 
@@ -475,6 +476,55 @@ class GroupExpenseConfirmSplit(Resource):
                 'coins_awarded': sum(c for _, c in awarded),
             }, 200
 
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception('Unhandled error')
+            return {'error': 'An internal error occurred'}, 500
+
+
+@ns.route('/<int:group_id>/settlements')
+@ns.param('group_id', 'Group ID')
+class GroupSettlementRecord(Resource):
+    @ns.doc('record_group_settlement', security='Bearer')
+    @ns.response(201, 'Recorded: `from_id` paid `to_id` `amount` in this group')
+    @ns.response(400, 'Not two different members of this group, or not a real positive amount')
+    @ns.response(404, 'No such group, or the caller is not a member')
+    @jwt_required()
+    def post(self, group_id):
+        """Record settling up: a Settlement row by user id, never an expense (ported from hosted finPal, 2026-12-11).
+
+        The web used to post an expense with display names as `paid_by`, which the transaction validator refused for
+        anyone with a name, and which would have counted the payment as the payer's spending. Any member may record a
+        line between two members.
+        """
+        try:
+            identity = get_jwt_identity()
+            success, message, group = group_service.get_group(group_id, identity)
+            if not success:
+                return {'error': message}, 404
+            data = request.get_json(silent=True) or {}
+            payer, receiver = data.get('from_id'), data.get('to_id')
+            raw = data.get('amount')
+            if isinstance(raw, bool):
+                return {'error': 'Amount must be a number.'}, 400
+            try:
+                amount = float(raw)
+            except (TypeError, ValueError):
+                return {'error': 'Amount must be a number.'}, 400
+            members = {m.id for m in group.members}
+            if payer not in members or receiver not in members or payer == receiver:
+                return {'error': 'Both people must be different members of this group.'}, 400
+            # `not amount > 0` also refuses NaN; isfinite and the ceiling refuse inf and absurd figures.
+            if not amount > 0 or not math.isfinite(amount) or amount > 1e9:
+                return {'error': 'Amount must be more than zero.'}, 400
+            ok, _msg, row = SettlementService().add_settlement(
+                payer, receiver, round(amount, 2), group_id=group_id,
+                description=(data.get('description') or 'Settlement')[:200])
+            if not ok:
+                return {'error': GENERIC_ERROR}, 500
+            return {'settlement': {'id': row.id, 'from_id': payer, 'to_id': receiver, 'amount': float(row.amount),
+                                   'group_id': group_id}}, 201
         except HTTPException:
             raise
         except Exception:
