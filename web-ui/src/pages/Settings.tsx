@@ -569,7 +569,7 @@ export const Settings: React.FC = () => {
         {/* Footer branding */}
         <div className="fp-settings-aside-footer">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <img src="/finPal.png" alt="finPal" style={{ height: '22px', width: 'auto' }} />
+            <img src="/finPal.png?v=2611" alt="finPal" style={{ height: '22px', width: 'auto' }} />
             <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)' }}>finPal</span>
           </div>
         </div>
@@ -1412,7 +1412,7 @@ export const Settings: React.FC = () => {
                   <div style={{ marginBottom: '24px', padding: '24px', background: 'var(--surface-hover)', border: '1px solid var(--border-light)', borderRadius: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
                       <img
-                        src="/finPal.png"
+                        src="/finPal.png?v=2611"
                         alt="finPal"
                         style={{ height: '64px', width: 'auto' }}
                       />
@@ -1444,7 +1444,7 @@ export const Settings: React.FC = () => {
                   <div style={{ padding: '20px', background: 'var(--surface-hover)', border: '1px solid var(--border-light)', borderRadius: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
                       <img
-                        src="/palStack.png"
+                        src="/palStack.png?v=2611"
                         alt="palStack"
                         style={{ height: '32px', width: 'auto' }}
                       />
@@ -1492,7 +1492,7 @@ export const Settings: React.FC = () => {
 
             {/* Footer */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '32px', borderTop: '1px solid var(--border-light)', marginTop: '40px' }}>
-              <img src="/palStack.png" alt="palStack" style={{ height: '24px', width: 'auto', opacity: 0.7 }} />
+              <img src="/palStack.png?v=2611" alt="palStack" style={{ height: '24px', width: 'auto', opacity: 0.7 }} />
               <p className="fp-meta">Part of the {branding.parentBrand} ecosystem</p>
             </div>
           </div>
