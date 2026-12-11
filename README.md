@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/brand/your-range.png" alt="Your range: each goal is a mountain, climbed as you save" width="900">
+  <img src="docs/brand/goals-hero.png" alt="The Goals page: what you have saved, what is still to go and the debt left, beside your range, where each goal is a real mountain climbed as you save" width="900">
 </p>
 
 finPal is a budgeting app you run on your own server. It tracks what comes in and goes out, keeps your budgets and
