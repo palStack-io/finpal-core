@@ -276,7 +276,7 @@ const GoalRow: React.FC<GoalRowProps & { onNew: () => void }> = ({
       onClick={(event) => {
         if (!editable) return;
         const target = event.target as HTMLElement;
-        if (target.closest('button, a, input, select, textarea, label, [role="group"]')) return;
+        if (target.closest('button, a, input, select, textarea, label, summary, details, [role="group"]')) return;
         onEdit(goal);
       }}
     >

@@ -851,6 +851,10 @@ describe('Goals page — the card opens the editor, and delete asks first', () =
     render(<MemoryRouter><Goals /></MemoryRouter>);
     await screen.findByText('Pay off Chase Amazon');
 
+    // The Details fold is a control too: opening it must not open the editor over it (found by e2e, 2026-12-11).
+    await userEvent.click(screen.getByText('Details', { selector: 'summary' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
     await userEvent.click(screen.getByRole('button', { name: /Who contributed/i }));
     expect(screen.queryByRole('dialog')).toBeNull();
 
