@@ -35,11 +35,6 @@ export interface HeadBand {
 export const HEAD_BANDS: Record<string, HeadBand> = {
   /* The dashboard's own band is the quietest of all: the goal range sits
      directly below it and two ranges competing is one too many. */
-  /* Groups: shared costs, so an even social ridge rather than a dramatic one. */
-  groups: {
-    d: 'M0,52 L150,32 L270,52 L400,26 L520,52 L670,30 L790,52 L930,24 L1030,52 L1100,38 L1100,52 Z',
-    opacity: 0.34,
-  },
   /* *** learnPal's BAND IS A STAIRCASE, AND THAT IS THE ONE THING ITS PAGES
      ARE ABOUT. *** Every other ridge here is a range: peaks at whatever heights
      the page's character suggests. learnPal is lessons that unlock from your own

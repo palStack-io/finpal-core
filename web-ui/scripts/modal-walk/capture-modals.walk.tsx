@@ -447,6 +447,7 @@ beforeEach(() => {
       ],
     })),
     http.get('*/api/v1/groups', () => HttpResponse.json({ success: true, groups: [] })),
+    http.get('*/api/v1/groups/settlement', () => HttpResponse.json({ you_owe: 0, you_are_owed: 0, owed_by: [], you_owe_to: [], unreadable: [] })),
     /*
       Choosing `credit` makes `AddAccountForm` fetch the pointsPal wallet, which
       no other state reaches — MSW is configured `onUnhandledRequest: 'error'`, so
