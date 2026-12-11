@@ -12,6 +12,7 @@ Screen -> lesson map (Wave 0 of the revamp, 2026-11-20; critique-2026-11-20 C2):
     transactions  read-your-month (month)                          -
     analytics     read-your-month (month), fixed-costs             -
                   (fixed-share)
+    rules         read-your-month (month)                          -   (Wave 3: sorting is how a month becomes readable)
     budgets       fixed-costs (fixed-share), non-monthly           read-your-month
                   (non-monthly)
     categories    fixed-costs (fixed-share)                        -
@@ -20,6 +21,7 @@ Screen -> lesson map (Wave 0 of the revamp, 2026-11-20; critique-2026-11-20 C2):
     goals         buffer (buffer)                                  non-monthly, fixed-costs, read-your-month
     debt          interest (interest), pay-down (debt-order)       buffer, read-your-month
     (Accounts)
+    investments   interest (interest)                              -   (Wave 3: interest grows for you or against you)
 
 The fallback exists because a screen's own lesson is often closed for a given person (used on their money, set
 aside, or not relevant to their figures), and the slot then vanished on the page where it teaches most (Goals and
@@ -30,7 +32,7 @@ Accounts were empty for the demo persona). It is drawn from the same open lesson
 LEARN_SKILLS = [
     {'id': 'read-your-month', 'title': 'Read your month',
      'lessons': ['where-your-money-goes', 'income-vs-what-lands'],
-     'screens': ('dashboard', 'transactions', 'analytics')},
+     'screens': ('dashboard', 'transactions', 'analytics', 'rules')},
     {'id': 'fixed-costs', 'title': 'Know your fixed costs',
      'lessons': ['fixed-vs-flexible'], 'screens': ('budgets', 'categories', 'recurring', 'analytics')},
     {'id': 'non-monthly', 'title': 'Plan for non-monthly costs',
@@ -39,7 +41,7 @@ LEARN_SKILLS = [
      'lessons': ['a-starter-buffer', 'why-a-buffer-comes-first', 'how-much-is-enough'],
      'screens': ('goals',)},
     {'id': 'interest', 'title': 'Understand interest',
-     'lessons': ['what-your-apr-costs', 'why-minimums-barely-move-it'], 'screens': ('debt',)},
+     'lessons': ['what-your-apr-costs', 'why-minimums-barely-move-it'], 'screens': ('debt', 'investments')},
     {'id': 'pay-down', 'title': 'Pay down debt',
      'lessons': ['avalanche-vs-snowball'], 'screens': ('debt',)},
 ]

@@ -46,6 +46,14 @@ def test_new_user_gets_no_cards_and_six_skills(client, h):
     assert client.get(f'{BASE}/recall', headers=h).get_json() == {'enabled': True, 'recall': None}
 
 
+def test_skills_progress_names_each_skills_longer_reads(client, h):
+    """Learn's Money basics groups the longer reads by skill from this list, so the client never copies LEARN_SKILLS."""
+    rows = {s['id']: s['lessons'] for s in client.get(f'{BASE}/skills-progress', headers=h).get_json()['skills']}
+    assert rows['buffer'] == ['a-starter-buffer', 'why-a-buffer-comes-first', 'how-much-is-enough']
+    assert rows['pay-down'] == ['avalanche-vs-snowball']
+    assert all(isinstance(v, list) and v for v in rows.values())
+
+
 def test_skills_progress_names_each_skills_short_lesson_only_when_it_applies(client, h, user):
     """The skills trail links a skill to its short lesson only when that lesson would open (not a 404)."""
     fresh = client.get(f'{BASE}/skills-progress', headers=h).get_json()['skills']

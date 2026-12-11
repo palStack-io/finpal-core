@@ -219,4 +219,7 @@ a.fp-hero-btn { text-decoration: none; }
 .fp-inv-today { margin-left: 10px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .fp-inv-today.is-up { color: var(--amount-income); }
 .fp-inv-today.is-down { color: var(--amount-expense); }
+/* A phone: the last market day's move takes its own line under the gain. Unbroken beside it, "+£63.00 last market day"
+   ran 5px past a 159px meta column at 390px (core catch-up walk, 2026-12-11; hosted's walk carries no day move). */
+@media (max-width: 600px) { .fp-inv-today { display: block; margin-left: 0; white-space: normal; } }
 .fp-hero-small { font-size: 14px; font-weight: 600; opacity: 0.9; }

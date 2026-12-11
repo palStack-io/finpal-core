@@ -47,6 +47,8 @@ ENDPOINTS = [
     # inventory that makes a miss like this structurally impossible; this list
     # stays because it also asserts the 403s, which that one does not.
     '/api/v1/analytics/monthly-comparison?months=6',
+    # Core UI catch-up Task 10 (2026-12-11): the restyled page's Overview tab reads this one.
+    '/api/v1/analytics/overview?window=30d',
 ]
 
 

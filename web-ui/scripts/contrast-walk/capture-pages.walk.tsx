@@ -17,12 +17,14 @@ import { server } from '../../src/__tests__/mocks/server';
 import { api } from '../../src/services/api';
 import { useAuthStore } from '../../src/store/authStore';
 import { Dashboard } from '../../src/pages/Dashboard';
+import { Analytics } from '../../src/pages/Analytics';
 import { Accounts } from '../../src/pages/Accounts';
 import BudgetsMinimal from '../../src/pages/BudgetsMinimal';
 import Goals from '../../src/pages/Goals';
 import { Investments } from '../../src/pages/Investments';
 import Review from '../../src/pages/Review';
 import LearnPalHome from '../../src/modules/learnpal/pages/Home';
+import LearnPalTopic from '../../src/modules/learnpal/pages/TopicPage';
 import LearnPalLessons from '../../src/modules/learnpal/pages/Lessons';
 import LearnPalRange from '../../src/modules/learnpal/pages/Range';
 import PointsPalOverview from '../../src/modules/pointspal/pages/Overview';
@@ -391,6 +393,21 @@ beforeEach(() => {
                   difference: -225, state: 'behind' },
       },
     })),
+    /* Accounts' What you owe (core's `debt_compare.py`): the same three cards as the plan above, the John Lewis card
+       still without a rate (so the rate field is measured), both orders drawn. */
+    http.get('*/api/v1/goals/debt-compare', () => HttpResponse.json({
+      success: true,
+      compare: {
+        currency_code: 'USD', monthly_amount: 400, basis: 'plan',
+        names: { '7': 'Chase Amazon', '9': 'Barclaycard Rewards', '12': 'John Lewis Partnership Card' },
+        debt_count: 3, compared_ids: [7, 9], missing_rate_ids: [12],
+        orders: {
+          avalanche: { ids: [7, 9], months: 5, interest_total: 61.37, never: false },
+          snowball: { ids: [9, 7], months: 5, interest_total: 64.12, never: false },
+        },
+        same_for_you: false, plan_method: 'avalanche',
+      },
+    })),
 
     http.get('*/api/v1/goals', () => HttpResponse.json({
       success: true,
@@ -484,6 +501,8 @@ beforeEach(() => {
                   mountain: null, hardest_band: null, hardest_mountain: null,
                   apr: null } },
       ],
+      // The Goals hero's three totals (`GET /goals?summary=1`), so the walk measures the hero's foot too.
+      summary: { currency: 'USD', saved: 6100, to_go: 7650, debt_left: 1062.25, count: 4 },
     })),
     /*
      * B12. The Goals page loads accounts to build its picker and its
@@ -593,7 +612,8 @@ beforeEach(() => {
           card_used: 'Primary Checking', split_method: 'none',
           paid_by: 'alice@test.com', user_id: 'alice@test.com',
           currency_code: 'GBP', original_amount: null,
-          category: null, account: null },
+          category: null, account: null,
+          monthly_amount: 1200, amount_display: 1200, next_date: '2026-11-15', section: 'out', spending_type: null },
         { id: 2, description: 'Annual professional indemnity insurance premium',
           amount: 462.5, frequency: 'yearly',
           start_date: '2026-01-04T09:00:00', end_date: null,
@@ -603,7 +623,8 @@ beforeEach(() => {
           card_used: 'John Lewis Partnership Mastercard', split_method: 'none',
           paid_by: 'alice@test.com', user_id: 'alice@test.com',
           currency_code: 'GBP', original_amount: null,
-          category: null, account: null },
+          category: null, account: null,
+          monthly_amount: 38.54, amount_display: 462.5, next_date: null, section: 'yearly', spending_type: null },
         // *** `weekly`, BECAUSE THE GROUND CONVERTS IT AT 52/12 AND NOT AT 4. ***
         // A weekly 60 is 260 a month, not 240, and this page is where a user
         // sees the frequency that figure comes from.
@@ -613,8 +634,13 @@ beforeEach(() => {
           transaction_type: 'expense', destination_account_id: null,
           card_used: null, split_method: 'none', paid_by: 'alice@test.com',
           user_id: 'alice@test.com', currency_code: 'GBP',
-          original_amount: null, category: null, account: null },
+          original_amount: null, category: null, account: null,
+          monthly_amount: 260, amount_display: 60, next_date: '2026-11-22', section: 'out', spending_type: null },
       ],
+      // `?summary=1` (src/services/recurring/summary.py): the hero's figures. The yearly row is paused, so not counted.
+      summary: { currency: 'GBP', going_out_monthly: 1460, coming_in_monthly: null, share_percent: null,
+        fixed_share: { percent: 38, fixed_monthly: 1425, income: 3800, income_month: '2026-10-01' },
+        counts: { out: 2, in: 0, yearly: 0 }, unconvertible: [], as_of: '2026-11-20' },
     })),
     http.get('*/api/v1/recurring/detect', () => HttpResponse.json({
       success: true,
@@ -660,7 +686,23 @@ beforeEach(() => {
           auto_notes: 'Set automatically by a rule', priority: 50,
           active: false, match_count: 0, last_matched: null,
           created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
+        { id: 3, name: 'Investment dividends and interest income', pattern: 'dividend',
+          pattern_field: 'description', is_regex: false, case_sensitive: false,
+          amount_min: null, amount_max: null, transaction_type_filter: 'income',
+          auto_category_id: 9, auto_category: 'Investment income',
+          auto_account_id: null, auto_account: null,
+          auto_transaction_type: 'income', auto_tags: [], auto_notes: null,
+          priority: 60, active: true, match_count: 12, last_matched: '2026-09-01T08:00:00',
+          created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
       ],
+    })),
+    // This month's matches per rule: the server's shape (src/services/transaction_rule/activity.py). The Rules hero
+    // and its Working / Paused lists read it.
+    http.get('*/api/v1/transaction-rules/activity', () => HttpResponse.json({
+      window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, matched_transactions: 44,
+      counts: { working: 2, waiting: 0, paused: 1 },
+      rules: [{ id: 1, matched: 41, state: 'working' }, { id: 3, matched: 3, state: 'working' },
+        { id: 2, matched: 0, state: 'paused' }],
     })),
     http.get('*/api/v1/transaction-rules/stats', () => HttpResponse.json({
       success: true,
@@ -947,6 +989,19 @@ beforeEach(() => {
      * icon buttons on one row, which is the narrowest thing on this page and
      * the first to overflow at 390.
      */
+    // The Categories page's figures: the server's shape (src/services/category/summary.py).
+    http.get('*/api/v1/categories/summary', () => HttpResponse.json({
+      success: true, window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, currency: 'USD', came_in: 5000,
+      groups: {
+        fixed: { amount: 1800, share_of_income: 36, share_of_spending: 70 },
+        flexible: { amount: 640, share_of_income: 13, share_of_spending: 25 },
+        non_monthly: { amount: 132, share_of_income: 3, share_of_spending: 5 },
+      },
+      not_sorted: { amount: 42, count: 1 },
+      categories: (WALK_CATEGORIES as Array<{ id: number; spending_type?: string | null }>).map((c, i) => ({
+        id: c.id, amount: i % 3 === 0 ? 0 : 100 + i * 37, kind: c.spending_type ?? null, inherited: false,
+      })),
+    })),
     http.get('*/api/v1/categories/', () => HttpResponse.json({ categories: WALK_CATEGORIES })),
     http.get('*/api/v1/categories', () => HttpResponse.json({ categories: WALK_CATEGORIES })),
     http.get('*/api/v1/budgets/overview', () => HttpResponse.json({
@@ -1285,6 +1340,33 @@ beforeEach(() => {
           cost_basis: 7282, gain_loss: 1993.2, gain_loss_percentage: 27.4,
           last_update: '2026-09-16T04:09:22.702551', portfolio_id: 1 },
       ],
+      /* The server's own sums over the three rows above (`src/services/investment/summary.py`, core catch-up
+         Task 8): 25452 + 13494 + 9275.2 worth, 20664 + 10092 + 7282 put in. Derived from the rows, not invented,
+         so the hero and the pictures are measured with real figures rather than a dash. */
+      totals: { worth_now: 48221.2, put_in: 38038, gain: 10183.2, gain_percent: 26.77, count: 3 },
+      breakdown: {
+        by_holding: [
+          { id: 1, symbol: 'VWRP', name: 'Vanguard FTSE All-World Acc', sector: 'Funds', worth: 25452, put_in: 20664,
+            gain: 4788, gain_percent: 23.17, since: '2024-02-01', today_change: 63, a_year: 8.4, share: 0.5278 },
+          { id: 2, symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', worth: 13494, put_in: 10092,
+            gain: 3402, gain_percent: 33.71, since: '2024-06-03', today_change: -42.6, a_year: 15.1, share: 0.2798 },
+          { id: 3, symbol: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', worth: 9275.2, put_in: 7282,
+            gain: 1993.2, gain_percent: 27.37, since: '2025-01-10', today_change: 11, a_year: 21.2, share: 0.1923 },
+        ],
+        by_sector: [{ sector: 'Funds', worth: 25452, share: 0.5278 }, { sector: 'Technology', worth: 22769.2, share: 0.4722 }],
+        held_since: '2024-02-01',
+        today: { change: 31.4, percent: 0.07, counted: 3, of: 3 },
+        a_year: 12.3,
+        notes: [{ kind: 'concentrated', symbol: 'VWRP', share: 0.5278 }, { kind: 'best', symbol: 'AAPL', gain_percent: 33.71 }],
+      },
+    })),
+    http.get('*/api/v1/investments/performance', () => HttpResponse.json({
+      success: true, currency: 'GBP', period: '6mo', missing: [],
+      points: [
+        { date: '2026-06-01', worth: 44120.5 }, { date: '2026-07-01', worth: 45310.2 },
+        { date: '2026-08-03', worth: 44980.7 }, { date: '2026-09-01', worth: 46895.1 },
+        { date: '2026-10-01', worth: 47550.9 }, { date: '2026-11-02', worth: 48221.2 },
+      ],
     })),
     /*
      * *** THE REVIEW PAGE, WITH DELIBERATELY LONG STRINGS. ***
@@ -1518,6 +1600,37 @@ type Case = [
   number?,
 ];
 
+/** Learn home with learning on: This week held, a recall question due, six skills. `server.use` runs once, before
+ *  the page's first fetch, and the setup's `resetHandlers` drops it after this capture. */
+const LearnHomeLearning: React.FC = () => {
+  useState(() => {
+    const off = { understood: false, used: false, remembered: false };
+    server.use(
+      http.get('*/api/v1/learnpal/this-week', () => HttpResponse.json({
+        enabled: true,
+        lesson: { id: 'fixed-share', skill: 'fixed-costs', card: 'Some of November is already decided before it starts.',
+          action: { label: 'Sort your budget lines', href: '/budgets' } },
+        week: { start: '2026-11-16', end: '2026-11-22' },
+      })),
+      http.get('*/api/v1/learnpal/recall', () => HttpResponse.json({
+        enabled: true,
+        recall: { id: 7, skill: 'buffer', prompt: 'What is a starter buffer for?',
+          options: ['Paying bills on time', 'The next thing that breaks', 'A holiday'], not_sure_label: 'Not sure yet' },
+      })),
+      http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: true, skills: [
+        { id: 'read-your-month', title: 'Read your month', marks: { ...off, understood: true }, short: null },
+        { id: 'fixed-costs', title: 'Know your fixed costs', marks: off, short: 'fixed-share' },
+        { id: 'non-monthly', title: 'Plan for non-monthly costs', marks: off, short: null },
+        { id: 'buffer', title: 'Build a buffer', marks: { ...off, understood: true }, short: null },
+        { id: 'interest', title: 'Understand interest', marks: off, short: null },
+        { id: 'pay-down', title: 'Pay down debt', marks: off, short: null },
+      ] })),
+    );
+    return true;
+  });
+  return <LearnPalHome />;
+};
+
 const cases: Case[] = [
   /* *** DRIVEN, OR THE PEAK DETAIL IS MEASURED NOWHERE. *** The range's
      captions moved behind hover/focus/tap on 2026-09-19, so the popover — a
@@ -1569,6 +1682,13 @@ const cases: Case[] = [
    */
   ['analytics-flow', FlowChartFixture],
   ['analytics-compare', CompareChartFixture],
+  /* The page itself since core catch-up Task 10 (2026-12-11): hero, window control and the Overview's three cards,
+     on the shared handlers' realistic `/analytics/overview` (real `{ success, ... }` envelope, bars adding up). */
+  ['analytics', Analytics as React.FC, async (container: HTMLElement) => {
+    await screen.findByTestId('analytics-went-out');
+    if ((await screen.findAllByTestId('analytics-bar')).length === 0) throw new Error('analytics: no Where it went bars');
+    if (container.querySelector('.fp-inline-error')) throw new Error('analytics: the Overview shows its load failure');
+  }],
   /* The dashboard a NEW user sees. Captured as the component because the
      dashboard scope is seeded with goals — and a state only a brand-new
      account reaches is exactly the one nothing else renders. D-77's lesson:
@@ -1633,22 +1753,22 @@ const cases: Case[] = [
    */
   ['budgets', BudgetsMinimal as React.FC, async () => {
     await screen.findByRole('heading', { level: 2, name: 'Fixed' });
+    // Budgets C: a row's group control lives behind its ⋯, so the walk opens the first one (the popover is measured
+    // too) and focuses the select inside it. Groups no longer collapse.
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Options for / }))[0]);
     const controls = await screen.findAllByLabelText('Spending group');
     controls[0].focus();
-    // Collapse one group so the walk sees a COLLAPSED header too: that is the
-    // state a returning user lands in, and it is styled separately.
-    await userEvent.click(
-      await screen.findByRole('heading', { level: 2, name: 'Non-Monthly' }));
   }],
   /**
-   * Captured with a spending-group control FOCUSED. A `<select>` inline beside
-   * a long category name and two icon buttons is the widest row this page can
-   * produce, and focus is the only state in which the control's own border and
-   * text are measurable against the card behind it.
+   * Captured with a row's menu OPEN and its kind control FOCUSED: the kind of
+   * spending moved into each row's ⋯ (premium Wave 2, ported 2026-12-11), and
+   * focus is the only state in which the control's own border and text are
+   * measurable against the menu behind it.
    */
   ['categories', CategoryManagement as React.FC, async () => {
-    const controls = await screen.findAllByLabelText('Spending group');
-    controls[0].focus();
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Options for / }))[0]);
+    const kinds = await screen.findByRole('group', { name: /^Kind of spending for / });
+    within(kinds).getAllByRole('button')[0].focus();
   }],
   // Accounts is walked at ONE realistic count. It was measured at 2/8/20 once,
   // to answer a density question; those captures then lingered in `captured/`
@@ -1660,11 +1780,22 @@ const cases: Case[] = [
   ['settings-guide', withGuide(Settings as React.FC, 'settings', false), async () => findGuideCard(/Settings: how finPal works/)],
   ['settings-guide-button', withGuide(Settings as React.FC, 'settings', true), async () => findGuideButton()],
   // Page guides: the first-open card, then the help button once it is dismissed.
-  ['accounts-guide', withGuide(Accounts as React.FC, 'accounts', false), async () => findGuideCard(/Accounts: where/)],
+  // Accounts and Goals open their tips card from the toolbar's "?" (premium's Wave 1, core catch-up Task 8).
+  ['accounts-guide', withGuide(Accounts as React.FC, 'accounts', false), async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Accounts: where/);
+  }],
   ['accounts-guide-button', withGuide(Accounts as React.FC, 'accounts', true), async () => findGuideButton()],
-  ['budgets-guide', withGuide(BudgetsMinimal as React.FC, 'budgets', false), async () => findGuideCard(/Budgets: a plan/)],
+  // Budgets C: the tips card opens only when the hero's "?" asks, so the walk asks.
+  ['budgets-guide', withGuide(BudgetsMinimal as React.FC, 'budgets', false), async () => {
+    await userEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Budgets: a plan/);
+  }],
   ['budgets-guide-button', withGuide(BudgetsMinimal as React.FC, 'budgets', true), async () => findGuideButton()],
-  ['goals-guide', withGuide(Goals as React.FC, 'goals', false), async () => findGuideCard(/Goals: every goal/)],
+  ['goals-guide', withGuide(Goals as React.FC, 'goals', false), async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Goals: every goal/);
+  }],
   ['goals-guide-button', withGuide(Goals as React.FC, 'goals', true), async () => findGuideButton()],
   // Dashboard C: the Dashboard draws its tips card only when the "?" asks, so the walk asks.
   ['dashboard-guide', withGuide(Dashboard as React.FC, 'dashboard', false), async () => {
@@ -1681,8 +1812,15 @@ const cases: Case[] = [
    * else, and exactly the kind of adjacency the ink tokens were introduced for.
    */
   ['review', Review as React.FC, async () => {
-    const controls = await screen.findAllByLabelText(/^Spending group for /);
-    controls[0].focus();
+    // One item at a time since the 2026-12-11 catch-up (hosted Wave 2). Skip to the first guessed category, open
+    // "Change the kind" and focus its segmented control: the control sits beside the one filled "Looks right", the
+    // pairing this capture is for.
+    for (let i = 0; i < 8 && !screen.queryByRole('button', { name: 'Change the kind' }); i += 1) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    }
+    await userEvent.click(await screen.findByRole('button', { name: 'Change the kind' }));
+    const kinds = await screen.findByRole('group', { name: /^Spending group for / });
+    within(kinds).getAllByRole('button')[0].focus();
   }],
   /**
    * Captured with its contributions row EXPANDED, not as it first paints: the
@@ -1748,7 +1886,16 @@ const cases: Case[] = [
    * it looks as well as what it means, and doing it inside a capture change
    * would hide a visual edit inside a test-infrastructure one.
    */
-  ['learnpal-home', LearnPalHome as React.FC],
+  /* Learn C (2026-11-26): measured as a learner sees it, with This week held, a recall question due and the six
+     skills (two understood) on the Money basics tile. The page's own fixtures are scoped to this capture. */
+  ['learnpal-home', LearnHomeLearning as React.FC, async () => {
+    await screen.findByText('2 understood so far');
+    await screen.findByText(/Some of November is already decided/);
+  }],
+  /** Learn C's topic page (Money basics): recently finished, what opens next, the longer reads. */
+  ['learnpal-topic', LearnPalTopic as React.FC, async () => {
+    await screen.findByTestId('learnpal-recent');
+  }, { pattern: '/learnpal/topic/:id', url: '/learnpal/topic/core' }],
   /**
    * *** DRIVEN, BECAUSE THE FIXTURE ALONE MEASURED NOTHING OF `/recurring/detect`.
    * *** The detected-patterns section only exists after a click on "Detect
@@ -1760,12 +1907,12 @@ const cases: Case[] = [
    * (D-165).
    */
   ['recurring', RecurringTransactions as React.FC, async () => {
-    await userEvent.click(screen.getByRole('button', { name: /Detect Patterns/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Find repeating payments/ }));
     // Wait for a row of the detected section, not for the button to re-enable:
     // the button re-enables whether or not anything rendered.
     await screen.findByText(/Salary deposit from the employer payroll run/);
   }],
-  ['rules', TransactionRules as React.FC],
+  ['rules', TransactionRules as React.FC, async () => { await screen.findByTestId('rules-working'); }],
   ['learnpal-range', LearnPalRange as React.FC],
   /**
    * DRIVEN: see the handler's own note. Waits on a sentence from inside the

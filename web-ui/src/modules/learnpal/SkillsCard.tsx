@@ -1,165 +1,145 @@
 /**
- * "Your skills" as a trail (design move 2, mockup 2A, 2026-11-20): six waypoints on a gentle path, one card
- * per skill under it. Each card lists the three marks in words with a filled or outline mark: "Understood",
- * "Used on your money", "Still remembered". The marks are independent (they fill in any order), so the trail
- * implies no order between them, and the waypoint is filled when any mark is.
+ * "Your skills" as a trail (design move 2A, spec 2026-11-20): six waypoints on a gentle path, one card per skill
+ * under it. Each card says its three marks in words with a filled or outline mark: "Understood", "Used on your
+ * money", "Still remembered". The marks are independent (any one can be on alone), so they are three separate
+ * statements, never steps on a scale. The skill held in This week is highlighted ("This week"). Each card opens its
+ * short lesson in the centred lesson panel: "Start, 1 min" when not understood yet, "Read why, 1 min" after.
  *
- * The skill held in This week is highlighted. A card links to its short lesson ("Start, 1 min" before it is
- * understood, "Read why, 1 min" after) only when the server says that lesson applies to this person's
- * numbers now (`short` on GET skills-progress); otherwise there is nothing to open, so no link. The lesson
- * opens in place, and the mark it earns fills without a reload.
+ * Same component on the Dashboard (its own full-width row) and the Learn page. Below a 768px container the
+ * waypoints run down the left edge with the cards beside them (`.fp-skills-trail` in finpal-theme.css).
  *
- * Layout: horizontal when the card is 768px wide or more, vertical (waypoints down the left edge) when
- * narrower. A container query, not a viewport one, because the Dashboard puts this card in its one-third
- * aside column, where six columns would not fit at any window width (`.lp-trail` in finpal-theme.css).
- *
- * Same component on the Dashboard and the Learn page. Hidden when learning is off or the fetch fails.
- * Core edition: English only, no motion.
+ * No entrance motion: the Dashboard's own entrance already moves the page. Hidden when learning is off or the fetch
+ * fails. A card links only to a lesson that opens: skills-progress names each skill's short lesson (`short`) when it
+ * applies to the person's numbers now, else null and the card has no link.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
 import { SectionCard } from '../../components/SectionCard';
 import { learnpalService } from './service';
 import { ShortLessonPanel } from './ShortLessonPanel';
+import { SHORT_FOR_SKILL } from './shortForSkill';
 import type { SkillMarks, SkillProgress } from '../../types/learnpal';
 
 export interface SkillsProgressState {
-  /** True while the fetch is out: the Dashboard reserves the column so Cash Flow does not jump. */
+  /** True while the fetch is out: the Dashboard reserves the row so the page does not jump. */
   loading: boolean;
-  /** `null` when off, empty or failed: no column. */
+  /** `null` when off, empty or failed: no card. */
   skills: SkillProgress[] | null;
+  /** Fetch again (after a short lesson is finished from the trail). */
+  reload: () => void;
 }
 
 export function useSkillsProgress(): SkillsProgressState {
-  const [state, setState] = useState<SkillsProgressState>({ loading: true, skills: null });
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const [state, setState] = useState<{ loading: boolean; skills: SkillProgress[] | null }>({ loading: true, skills: null });
+  const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
     learnpalService.getSkillsProgress()
       .then((r) => { if (live) setState({ loading: false, skills: r.enabled && r.skills.length > 0 ? r.skills : null }); })
       .catch(() => { if (live) setState({ loading: false, skills: null }); });
     return () => { live = false; };
-  }, []);
-  return state;
+  }, [userId, n]);
+  const reload = useCallback(() => setN((x) => x + 1), []);
+  return { ...state, reload };
 }
 
-/** The skill held in This week, or null (none, off, a quiet day, or the fetch failed). */
-function useThisWeekSkill(): string | null {
-  const [skill, setSkill] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    learnpalService.getThisWeek()
-      .then((w) => { if (live) setSkill(w.enabled && w.lesson ? w.lesson.skill : null); })
-      .catch(() => undefined);
-    return () => { live = false; };
-  }, []);
-  return skill;
-}
+/** The waypoints' rise and fall, in the path's own units (0 = top of a 70-unit band). A gentle path, not a climb. */
+const WAVE = [48, 22, 30, 46, 32, 16];
 
-/** The three marks, in words, in the order every card lists them. */
-const TRAIL_MARKS: { key: keyof SkillMarks; label: string }[] = [
-  { key: 'understood', label: 'Understood' },
-  { key: 'used', label: 'Used on your money' },
-  { key: 'remembered', label: 'Still remembered' },
-];
-
-/* Waypoint heights along the path (px from the top of a 70px band): a gentle rise and fall, as in 2A. */
-const WAYPOINT_Y = [50, 32, 38, 52, 40, 22];
-
-const markDot = (on: boolean): React.CSSProperties => ({
-  flex: 'none', width: 12, height: 12, borderRadius: '50%', boxSizing: 'border-box',
-  border: `2px solid ${on ? 'var(--g-ink)' : 'var(--text-secondary)'}`,
-  background: on ? 'var(--g-ink)' : 'transparent',
-});
-
-const lessonLink: React.CSSProperties = {
-  alignSelf: 'flex-start', marginTop: 'auto', minHeight: 44, padding: '0 2px', boxSizing: 'border-box',
-  border: 0, background: 'transparent', color: 'var(--g-ink)', font: 'inherit', fontSize: 13, fontWeight: 600,
-  cursor: 'pointer', textAlign: 'left',
+/** A smooth path through the six waypoints at the centres of six equal columns (viewBox 600 x 70). */
+const trailPath = (): string => {
+  const pts = WAVE.map((y, i) => [50 + i * 100, y] as const);
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i];
+    d += ` C ${x0 + 50} ${y0} ${x1 - 50} ${y1} ${x1} ${y1}`;
+  }
+  return d;
 };
 
-const SkillCard: React.FC<{ skill: SkillProgress; thisWeek: boolean; onOpen: (short: string) => void }> = (
-  { skill, thisWeek, onOpen },
-) => {
-  const anyMark = skill.marks.understood || skill.marks.used || skill.marks.remembered;
-  const linkText = skill.marks.understood ? 'Read why, 1 min' : 'Start, 1 min';
+const MarkList: React.FC<{ marks: SkillMarks }> = ({ marks }) => {
+  const rows = [
+    { key: 'understood', on: marks.understood, word: 'Understood', off: 'Not yet understood' },
+    { key: 'used', on: marks.used, word: 'Used on your money', off: 'Not yet used on your money' },
+    { key: 'remembered', on: marks.remembered, word: 'Still remembered', off: 'Not yet remembered' },
+  ];
   return (
-    <li className={`lp-trail__card${thisWeek ? ' lp-trail__card--this-week' : ''}`} data-testid="skill-card"
-      data-this-week={thisWeek ? 'true' : 'false'}>
-      {/* The vertical layout's waypoint, beside its card; hidden in the horizontal layout (CSS). */}
-      <span aria-hidden="true" className={`lp-trail__dot lp-trail__dot--side${anyMark ? ' lp-trail__dot--on' : ''}`} />
-      <span className="lp-trail__title" style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>{skill.title}</span>
-      {thisWeek && <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--g-ink)' }}>This week</span>}
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {TRAIL_MARKS.map(({ key, label }) => {
-          const on = skill.marks[key];
-          return (
-            <li key={key} data-testid="skill-mark" data-mark={label} data-on={on ? 'true' : 'false'} style={{
-              display: 'flex', gap: 8, alignItems: 'center', fontSize: 13,
-              color: on ? 'var(--text-primary)' : 'var(--text-secondary)', fontWeight: on ? 600 : 400,
-            }}>
-              <span aria-hidden="true" style={markDot(on)} />
-              {label}
-              {/* The fill is never the only signal (design standard: never colour alone). */}
-              <span className="sr-only">{on ? ', yes' : ', not yet'}</span>
-            </li>
-          );
-        })}
-      </ul>
-      {skill.short && (
-        <button type="button" className="fp-ink-link" style={lessonLink} data-testid="skill-lesson-link"
-          aria-label={`${linkText}: ${skill.title}`} onClick={() => onOpen(skill.short as string)}>
-          {linkText}
-        </button>
-      )}
-    </li>
+    <ul className="fp-skill-marks">
+      {rows.map((r) => (
+        <li key={r.key} data-mark={r.key} data-filled={r.on ? 'true' : 'false'} className={r.on ? 'is-on' : undefined}>
+          <span aria-hidden="true" className="fp-skill-mark" />
+          {/* The word is always shown; a screen reader hears the state too ("Not yet understood"). */}
+          <span aria-hidden="true">{r.word}</span>
+          <span className="sr-only">{r.on ? r.word : r.off}</span>
+        </li>
+      ))}
+    </ul>
   );
 };
 
-/** The trail itself; `SkillsCard` frames it, and it can be placed bare. */
-export const SkillsTrail: React.FC<{ skills: SkillProgress[] }> = ({ skills: initial }) => {
-  // Seeded once from the fetch; after that only a finished lesson changes a row.
-  const [skills, setSkills] = useState(initial);
+export interface SkillsCardProps {
+  skills: SkillProgress[];
+  /** The skill id held in This week (`this-week.lesson.skill`), highlighted. */
+  thisWeekSkill?: string | null;
+  /** After a lesson opened here is finished: the caller refetches the marks. */
+  onChanged?: () => void;
+  /** "Open Learn" in the card head (the Dashboard; the Learn page is already there). */
+  learnLink?: boolean;
+}
+
+export const SkillsCard: React.FC<SkillsCardProps> = ({ skills, thisWeekSkill, onChanged, learnLink }) => {
   const [open, setOpen] = useState<string | null>(null);
-  const thisWeek = useThisWeekSkill();
-
-  // A finished lesson hands back its skill's marks; fill them in place (marks only ever go up).
-  const finished = (p: SkillProgress) => setSkills((rows) => rows.map((s) => (
-    s.id === p.id ? { ...s, marks: p.marks } : s)));
-
-  const n = skills.length;
+  const [finished, setFinished] = useState(false);
+  const close = () => { setOpen(null); if (finished) { setFinished(false); onChanged?.(); } };
   return (
-    <div className="lp-trail">
-      <div className="lp-trail__path" aria-hidden="true">
-        <svg width="100%" height="70" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
-          {skills.slice(1).map((_, i) => (
-            <line key={i} x1={`${((i + 0.5) / n) * 100}%`} y1={WAYPOINT_Y[i % 6]}
-              x2={`${((i + 1.5) / n) * 100}%`} y2={WAYPOINT_Y[(i + 1) % 6]}
-              stroke="var(--border-light)" strokeWidth={4} strokeDasharray="2 8" strokeLinecap="round" />
-          ))}
-        </svg>
-        {skills.map((s, i) => {
-          const on = s.marks.understood || s.marks.used || s.marks.remembered;
-          return (
-            <span key={s.id} data-testid="skill-waypoint" className={`lp-trail__dot${on ? ' lp-trail__dot--on' : ''}`}
-              style={{ left: `calc(${((i + 0.5) / n) * 100}% - 12px)`, top: WAYPOINT_Y[i % 6] - 12 }} />
-          );
-        })}
-      </div>
-      <ol className="lp-trail__cards" aria-label="Six skills">
-        {skills.map((s) => (
-          <SkillCard key={s.id} skill={s} thisWeek={thisWeek === s.id} onOpen={setOpen} />
-        ))}
-      </ol>
-      <ShortLessonPanel shortId={open} onClose={() => setOpen(null)} onFinished={finished} />
+    <div data-testid="skills-card">
+      <SectionCard title="Your skills"
+        action={learnLink ? (
+          <Link to="/learnpal" className="fp-text-link" data-testid="skills-open-learn" style={{
+            color: 'var(--g-ink)', fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', minHeight: 44,
+          }}>Open Learn</Link>
+        ) : undefined}>
+        <p className="fp-hint" style={{ margin: '0 0 12px', fontSize: 14 }}>Six skills, each with three marks that only fill, in any order.</p>
+        <div className="fp-skills-trail">
+          <svg className="fp-skills-trail__path" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d={trailPath()} fill="none" stroke="var(--kt-line)" strokeWidth={4} strokeLinecap="round"
+              strokeDasharray="2 8" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <ol className="fp-skills-trail__list">
+            {skills.map((s, i) => {
+              const any = s.marks.understood || s.marks.used || s.marks.remembered;
+              const held = Boolean(thisWeekSkill) && s.id === thisWeekSkill;
+              // The server names the lesson only when it applies now (null: no link, so nothing opens to "doesn't
+              // apply"); a server older than 2026-11-20 sends no field, and the written-out map stands in.
+              const short = s.short !== undefined ? s.short : SHORT_FOR_SKILL[s.id];
+              const cta = s.marks.understood ? 'Read why, 1 min' : 'Start, 1 min';
+              return (
+                <li key={s.id} data-testid="skill-waypoint" data-skill={s.id} data-this-week={held ? 'true' : undefined}
+                  className="fp-skills-trail__stop" style={{ '--wave': `${WAVE[i % WAVE.length]}px` } as React.CSSProperties}>
+                  <span aria-hidden="true" className={`fp-skills-trail__dot${any ? ' is-on' : ''}`} data-on={any ? 'true' : 'false'} />
+                  <div className={`fp-skill-card${held ? ' is-this-week' : ''}`}>
+                    {held && <span className="fp-skill-card__week" data-testid="skill-this-week">This week</span>}
+                    <h3 className="fp-skill-card__title">{s.title}</h3>
+                    <MarkList marks={s.marks} />
+                    {short && (
+                      <button type="button" className="fp-skill-card__open fp-text-link" data-testid="skill-open"
+                        data-short={short} onClick={() => setOpen(short)}
+                        aria-label={`${cta}: ${s.title}`}>
+                        {cta}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </SectionCard>
+      <ShortLessonPanel shortId={open} onClose={close} onFinished={() => setFinished(true)} />
     </div>
   );
 };
-
-export const SkillsCard: React.FC<{ skills: SkillProgress[] }> = ({ skills }) => (
-  <div data-testid="skills-card">
-    <SectionCard title="Your skills" subtitle="Six skills, each with three marks that only fill, in any order.">
-      <SkillsTrail skills={skills} />
-    </SectionCard>
-  </div>
-);
 
 export default SkillsCard;

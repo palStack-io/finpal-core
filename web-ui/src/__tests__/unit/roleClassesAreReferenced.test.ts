@@ -45,10 +45,6 @@ const DELIBERATELY_UNREFERENCED: Record<string, string> = {
     'more — so there is no single card shell to adopt. Picking either would ' +
     'resize half of them. Converging the two is a design decision, not a ' +
     'consolidation, so the class waits rather than guessing.',
-  'btn-brand':
-    'RECONCILED to what ships (two-stop dark green, white text) but not yet ' +
-    'adopted: the 14 primary buttons also carry per-site hover handlers, and ' +
-    'moving those is its own slice. It is now SAFE to adopt, which it was not.',
 };
 
 /**
@@ -58,24 +54,7 @@ const DELIBERATELY_UNREFERENCED: Record<string, string> = {
  */
 const PENDING_CATCH_UP = [
   'basecamp__bubble', 'basecamp__camp', 'basecamp__cards', 'basecamp__facts', 'basecamp__object',
-  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants', 'fk-amount-input', 'fk-check-row',
-  'fk-danger-zone', 'fk-form', 'fk-hint', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fk-row-control', 'fk-seg',
-  'fk-seg-btn', 'fp-bc-answer', 'fp-bc-area-narrow', 'fp-bc-area-wide', 'fp-bc-big', 'fp-bc-big-number',
-  'fp-bc-big-suffix', 'fp-bc-body', 'fp-bc-body-text', 'fp-bc-body-wrap', 'fp-bc-card', 'fp-bc-card-head',
-  'fp-bc-card-sub', 'fp-bc-chev', 'fp-bc-chip', 'fp-bc-chip--ahead', 'fp-bc-chip--over', 'fp-bc-compact',
-  'fp-bc-compact-top', 'fp-bc-empty', 'fp-bc-figure', 'fp-bc-flex', 'fp-bc-flex-figure', 'fp-bc-flex-main',
-  'fp-bc-flex-menu', 'fp-bc-flex-meta', 'fp-bc-flex-notes', 'fp-bc-fold', 'fp-bc-foot', 'fp-bc-h2',
-  'fp-bc-hero-actions', 'fp-bc-hero-figures', 'fp-bc-hero-line', 'fp-bc-hero-side', 'fp-bc-hero-sub', 'fp-bc-icon',
-  'fp-bc-income-figures', 'fp-bc-link', 'fp-bc-mark', 'fp-bc-menu-field', 'fp-bc-month', 'fp-bc-month-label',
-  'fp-bc-muted', 'fp-bc-name', 'fp-bc-name-btn', 'fp-bc-note', 'fp-bc-over', 'fp-bc-panel', 'fp-bc-panel-cell',
-  'fp-bc-panel-figure', 'fp-bc-panel-label', 'fp-bc-panel-note', 'fp-bc-pill', 'fp-bc-plain-item', 'fp-bc-plain-name',
-  'fp-bc-plain-row', 'fp-bc-plan', 'fp-bc-plan-caption', 'fp-bc-plan-day', 'fp-bc-plan-mark', 'fp-bc-plan-more',
-  'fp-bc-plan-row', 'fp-bc-plan-track', 'fp-bc-primary', 'fp-bc-round', 'fp-bc-row', 'fp-bc-rows', 'fp-bc-secondary',
-  'fp-bc-today', 'fp-bc-track', 'fp-bc-tx', 'fp-bc-tx-name', 'fp-bc-tx-row', 'fp-bc-tx-text', 'fp-report-card',
-  'fp-skill-card', 'fp-skill-card__open', 'fp-skill-card__title', 'fp-skill-card__week', 'fp-skill-mark',
-  'fp-skill-marks', 'fp-skills-trail', 'fp-skills-trail__dot', 'fp-skills-trail__list', 'fp-skills-trail__path',
-  'fp-skills-trail__stop', 'fp-why-line', 'fp-why-line__bar', 'fp-why-line__chart', 'fp-why-line__figure',
-  'fp-why-line__label', 'fp-why-line__open', 'fp-why-line__text',
+  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fp-report-card',
 ];
 const PENDING_REASON =
   'Hosted finPal stylesheet taken whole in the 2026-12 core catch-up; the page that uses it arrives in a later PR of ' +

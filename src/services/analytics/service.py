@@ -537,7 +537,7 @@ class AnalyticsService:
 
     def _get_category_spending(self, expenses, expense_splits, start=None,
                                end=None, limit=6, transaction_type='expense',
-                               amounts=None, display_code=None):
+                               amounts=None, display_code=None, by='name'):
         """Total spending per category over a window, highest first.
 
         `start`/`end` are inclusive datetime bounds; omitting both keeps the
@@ -581,8 +581,11 @@ class AnalyticsService:
             one id misses the housemate's, and a parent-and-children rollup
             (which this function does NOT do) would exceed the slice.
             """
+            # `by='id'` (the Categories page): one bucket per category id, so two housemates' "Groceries" stay two
+            # rows on a page that lists categories; the name stays the default for charts.
+            key = category_id if by == 'id' and category_id is not None else name
             bucket = category_totals.setdefault(
-                name, {'amount': 0, 'color': color, 'icon': icon, 'ids': []})
+                key, {'name': name, 'amount': 0, 'color': color, 'icon': icon, 'ids': []})
             bucket['amount'] += amount
             if category_id is not None and category_id not in bucket['ids']:
                 bucket['ids'].append(category_id)
@@ -624,7 +627,7 @@ class AnalyticsService:
         sorted_categories = sorted(
             [
                 {
-                    'name': name,
+                    'name': data['name'],
                     'amount': round(data['amount'], 2),
                     'color': data['color'],
                     'icon': data['icon'],
@@ -633,7 +636,7 @@ class AnalyticsService:
                     # a reader most wants explained.
                     'ids': data['ids'],
                 }
-                for name, data in category_totals.items()
+                for data in category_totals.values()
             ],
             key=lambda x: x['amount'],
             reverse=True

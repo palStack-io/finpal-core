@@ -76,6 +76,12 @@ export const transactionHandlers = [
     const perPage = Number(url.searchParams.get('per_page') ?? 50);
     const page = Number(url.searchParams.get('page') ?? 1);
     const total = 1;
+    // `window` is opt-in on the server: with it come `summary.window`, `summary.unsorted_count` and `days`.
+    const windowKey = url.searchParams.get('window');
+    const windowed = windowKey ? {
+      window: { key: windowKey, start: windowKey === 'all' ? null : '2026-04-01', end: '2026-04-30' },
+      unsorted_count: 0,
+    } : {};
 
     return HttpResponse.json({
       success: true,
@@ -99,6 +105,7 @@ export const transactionHandlers = [
         total_income: 0,
         total_expense: 4.5,
         net_balance: -4.5,
+        ...windowed,
       },
       pagination: {
         page,
@@ -108,6 +115,7 @@ export const transactionHandlers = [
         has_next: page * perPage < total,
         has_prev: page > 1,
       },
+      ...(windowKey ? { days: [{ date: '2026-04-01', net: -4.5 }] } : {}),
     });
   }),
 
@@ -261,9 +269,13 @@ export const budgetHandlers = [
    * predates mountains and the component must skip that one rather than invent
    * a shape for it — a fixture with only the happy case cannot show that.
    */
-  http.get(`${BASE}/api/v1/goals`, () =>
+  http.get(`${BASE}/api/v1/goals`, ({ request }) =>
     HttpResponse.json({
       success: true,
+      // `?summary=1` (the Goals hero) adds the server's three totals (`src/services/goal/summary.py`).
+      ...(new URL(request.url).searchParams.get('summary')
+        ? { summary: { currency: 'USD', saved: 1200, to_go: 8800, debt_left: 450, count: 3 } }
+        : {}),
       goals: [
         {
           id: 1,
@@ -308,6 +320,36 @@ export const budgetHandlers = [
     })
   ),
 
+  // The Budgets page's overview and its row chart, as the server sends them for a user with no rows
+  // (tests/integration/test_budget_overview_month.py, test_budget_month_compare.py). Tests override with figures.
+  http.get(`${BASE}/api/v1/budgets/overview`, () =>
+    HttpResponse.json({
+      success: true,
+      total_budget: 0, total_spent: 0, total_remaining: 0, percentage_used: 0, budget_count: 0, budgets: [],
+      groups: [['fixed', 'Fixed'], ['flexible', 'Flexible'], ['non_monthly', 'Non-Monthly']].map(([t, label]) => ({
+        spending_type: t, label, planned: 0, actual: 0, remaining: 0, budgets: [],
+        unbudgeted_actual: 0, unbudgeted_categories: [] })),
+      unsorted: { count: 0, actual: 0, categories: [], uncategorised_actual: 0, budget_count: 0, budgets: [] },
+      totals: { planned: 0, actual: 0, budgeted_actual: 0, unbudgeted_actual: 0, remaining: 0 },
+      income: null, left_to_budget: null,
+      income_section: { planned: 0, received: 0, budgets: [], still_to_come: 0 },
+      pace: { fraction: 0.5, day: 15, days_in_month: 30, as_of: '2026-04-15' },
+      days_left: 16, per_day: null, month: '2026-04', is_current_month: true,
+    })
+  ),
+  http.get(`${BASE}/api/v1/budgets/compare`, ({ request }) => {
+    const months = Number(new URL(request.url).searchParams.get('months') || 0);
+    return HttpResponse.json({
+      success: true, month: '2026-04', previous_month: '2026-03', is_current_month: true, day: 15,
+      this: 0, last_same_day: 0, last_total: 0, category: null,
+      // The last N months, oldest first, ending in April 2026 (the live month, partial).
+      ...(months ? { series: { average: 0, months: Array.from({ length: months }, (_, k) => {
+        const d = new Date(2026, 3 - (months - 1 - k), 1);
+        return { month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, total: 0, partial: k === months - 1 };
+      }) } } : {}),
+    });
+  }),
+
   http.post(`${BASE}/api/v1/budgets`, () =>
     HttpResponse.json(
       {
@@ -339,6 +381,28 @@ export const categoryHandlers = [
       ],
     })
   ),
+  // Categories: the month so far with nothing in it (the server's shape: src/services/category/summary.py).
+  http.get(`${BASE}/api/v1/categories/summary`, () => HttpResponse.json({
+    success: true, window: { key: 'month', start: '2026-12-01', end: '2026-12-11' }, currency: 'USD', came_in: null,
+    groups: {
+      fixed: { amount: 0, share_of_income: null, share_of_spending: null },
+      flexible: { amount: 0, share_of_income: null, share_of_spending: null },
+      non_monthly: { amount: 0, share_of_income: null, share_of_spending: null },
+    },
+    not_sorted: { amount: 0, count: 0 }, categories: [],
+  })),
+  // Recurring: no repeating payments yet, with the page's summary (src/services/recurring/summary.py).
+  http.get(`${BASE}/api/v1/recurring`, () => HttpResponse.json({
+    success: true, recurring: [],
+    summary: { currency: 'USD', going_out_monthly: 0, coming_in_monthly: null, share_percent: null, fixed_share: null,
+      counts: { out: 0, in: 0, yearly: 0 }, unconvertible: [], as_of: '2026-12-11' },
+  })),
+  // Rules: no rules and a quiet month by default (the server's shapes: api/v1/transaction_rules.py).
+  http.get(`${BASE}/api/v1/transaction-rules`, () => HttpResponse.json({ rules: [] })),
+  http.get(`${BASE}/api/v1/transaction-rules/activity`, () => HttpResponse.json({
+    window: { key: 'month', start: '2026-12-01', end: '2026-12-11' }, matched_transactions: 0,
+    counts: { working: 0, waiting: 0, paused: 0 }, rules: [],
+  })),
 ];
 
 // ── pointsPal ─────────────────────────────────────────────────────────────────
@@ -382,6 +446,12 @@ export const pointspalHandlers = [
     HttpResponse.json({ success: true, suggestions: [] })),
   http.get(`${BASE}/api/v1/goals/debt-plan`, () =>
     HttpResponse.json({ success: true, plan: null })),
+  // What you owe on Accounts (core's own `debt_compare.py`): no debts by default, so no orders.
+  http.get(`${BASE}/api/v1/goals/debt-compare`, () =>
+    HttpResponse.json({ success: true, compare: {
+      currency_code: 'USD', monthly_amount: null, basis: null, names: {}, debt_count: 0, compared_ids: [],
+      missing_rate_ids: [], orders: null, same_for_you: false, plan_method: null,
+    } })),
 
   http.get(`${BASE}/api/v1/analytics/categories/top`, () => HttpResponse.json({
     success: true,
@@ -390,6 +460,34 @@ export const pointspalHandlers = [
       { name: 'Groceries', amount: 283.56, color: '#dc2626', icon: '' },
     ],
   })),
+
+  // The rest of what Analytics loads on arrival, at a brand-new self-host's shapes, so the page leaves its spinner.
+  http.get(`${BASE}/api/v1/analytics/cashflow`, () => HttpResponse.json({ success: true, cashflow: [] })),
+  http.get(`${BASE}/api/v1/analytics/networth`, () => HttpResponse.json({ success: true, networth: [] })),
+  http.get(`${BASE}/api/v1/analytics/health`, () => HttpResponse.json({ success: true, health: {
+    totalIncome: 0, totalExpenses: 0, netSavings: 0, savingsRate: 0, debtToIncome: 0, emergencyFundMonths: 0,
+    liquidityRatio: 0, investmentReturn: null,
+  } })),
+
+  // Analytics' Overview for one window (core UI catch-up Task 10): the real envelope, the bars adding up to went_out.
+  http.get(`${BASE}/api/v1/analytics/overview`, ({ request }) => {
+    const key = new URL(request.url).searchParams.get('window') || '30d';
+    const days = key === '3m' ? 91 : key === 'year' ? 365 : 30;
+    return HttpResponse.json({
+      success: true,
+      window: { key, start: '2026-11-12', end: '2026-12-11', days },
+      currency: 'USD',
+      came_in: 4200, went_out: 2083.56, kept: 2116.44, kept_percent: 50,
+      where_it_went: [
+        { name: 'Housing', amount: 1800, share_percent: 86, icon_key: 'house', ids: [1], unsorted: false },
+        { name: 'Groceries', amount: 283.56, share_percent: 14, icon_key: 'shopping-basket', ids: [2], unsorted: false },
+      ],
+      in_and_out: { unit: key === 'year' ? 'month' : 'week', buckets: [
+        { start: '2026-11-12', end: '2026-11-16', came_in: 0, went_out: 1800 },
+        { start: '2026-11-17', end: '2026-12-11', came_in: 4200, went_out: 283.56 },
+      ] },
+    });
+  }),
 
   // The Dashboard's four figures. Zeros and no savings rate (nothing came in): a brand-new self-host.
   http.get(`${BASE}/api/v1/analytics/dashboard`, () => HttpResponse.json({ success: true, data: {
@@ -465,7 +563,7 @@ const reviewHandlers = [
       sections: {
         categories: { action: 'confirm', rows: [] },
         accounts: { action: 'confirm', rows: [] },
-        uncategorised: { action: 'choose', rows: [] },
+        uncategorised: { action: 'choose', rows: [], income: { count: 0, amount: 0 } },
       },
     })
   ),
@@ -488,6 +586,37 @@ export const learnpalHandlers = [
   http.get('*/api/v1/learnpal/this-week', () => HttpResponse.json({ enabled: false, lesson: null })),
   http.get('*/api/v1/learnpal/recall', () => HttpResponse.json({ enabled: false, recall: null })),
   http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: false, skills: [] })),
+  // Learn home and its topic page: a person with nothing read yet.
+  http.get('*/api/v1/learnpal/stats', () => HttpResponse.json({ success: true, stats: {
+    lessons: { read: 0, without_body: 0 }, gear: { earned: 0 }, highest: null, recent: [], next: [] } })),
+  http.get('*/api/v1/learnpal/lessons', () => HttpResponse.json({ success: true, lessons: [], read: 0, total: 0 })),
+];
+
+// ── Investments: holdings with the server's totals and pictures, an empty performance line ──
+export const investmentHandlers = [
+  http.get(`${BASE}/api/v1/investments/portfolios`, () =>
+    HttpResponse.json({ success: true, portfolios: [{ id: 1, name: 'My Portfolio', description: '' }] })),
+  http.get(`${BASE}/api/v1/investments/holdings`, () =>
+    HttpResponse.json({
+      success: true,
+      holdings: [{
+        id: 1, portfolio_id: 1, symbol: 'VTI', name: 'Total market index', shares: 9, purchase_price: 200,
+        current_price: 268, cost_basis: 1800, current_value: 2412, gain_loss: 612, gain_loss_percentage: 34,
+        purchase_date: '2026-01-02', notes: '', sector: 'Funds', industry: '', last_update: '2026-11-20T09:30:00',
+        currency_code: 'USD',
+      }],
+      totals: { worth_now: 2412, put_in: 1800, gain: 612, gain_percent: 34, count: 1 },
+      breakdown: {
+        by_holding: [{ id: 1, symbol: 'VTI', name: 'Total market index', sector: 'Funds', worth: 2412, put_in: 1800,
+          gain: 612, gain_percent: 34, since: '2026-01-02', today_change: null, a_year: null, share: 1 }],
+        by_sector: [{ sector: 'Funds', worth: 2412, share: 1 }],
+        held_since: '2026-01-02', today: null, a_year: null, notes: [],
+      },
+    })),
+  http.get(`${BASE}/api/v1/investments/performance`, () =>
+    HttpResponse.json({ success: true, currency: 'USD', period: '6mo', points: [], missing: [] })),
+  http.get(`${BASE}/api/v1/investments/history/:symbol`, () =>
+    HttpResponse.json({ success: true, history: [] })),
 ];
 
 // ── Combined ──────────────────────────────────────────────────────────────────
@@ -504,6 +633,7 @@ const groupHandlers = [
 
 export const handlers = [
   ...firstVisitHandlers,
+  ...investmentHandlers,
   ...authHandlers,
   ...guideHandlers,
   ...transactionHandlers,

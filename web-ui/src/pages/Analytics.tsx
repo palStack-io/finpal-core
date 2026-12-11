@@ -1,10 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
-import { PageHead } from '../components/PageHead';
+import { PageHero } from '../components/PageHero';
+import { PageToolbar } from '../components/PageToolbar';
+import { Segmented } from '../components/Segmented';
+import { Surface } from '../components/common/Surface';
+import { Data } from '../components/common/Data';
+import { CategoryGlyph } from '../components/CategoryGlyph';
+import { Fill, QuietEntrance, Swap, useFirstVisitThisSession } from '../motion';
+import { CATEGORY_REST, categoryColor } from '../utils/categoryColors';
+import { householdScopeNote } from '../utils/scope';
+import { apiErrorMessage } from '../utils/apiError';
+import { formatDate } from '../utils/formatDate';
 import { categoriesApi } from '../services/api/categories';
 import { spendingTypeByName, splitSpendByGroup } from '../utils/spendingGroups';
-import analyticsService from '../services/analyticsService';
-import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, flexColGap20, sectionHeaderStyle, pageContainerStyle, pageMaxWidthStyle, cardStyle, tableStyle } from '../styles/layoutStyles';
+import analyticsService, { type AnalyticsOverview as Overview, type OverviewWindow } from '../services/analyticsService';
+import { flexRowGap8, flexRowGap12, flexColGap12, flexColGap16, flexColGap20, pageContainerStyle } from '../styles/layoutStyles';
 import { formatMoney, tabular } from '../styles/money';
 import { incomeFlow, type FlowCategory, type FlowNode } from '../utils/incomeFlow';
 import IncomeFlowChart from '../components/analytics/IncomeFlowChart';
@@ -16,13 +26,10 @@ import { MemberFilter } from '../components/MemberFilter';
 import { teamService } from '../services/teamService';
 import { TeamMember } from '../types/team';
 import {
-  Line, BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, ComposedChart,
+  Line, PieChart, Pie, Cell, AreaChart, Area, ComposedChart,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import {
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
   Download,
   ArrowUpRight,
   ArrowDownRight,
@@ -32,6 +39,7 @@ import {
   Target,
   PieChart as PieChartIcon,
   BarChart3,
+  Tag,
   GitBranch,
   ArrowLeftRight,
 } from 'lucide-react';
@@ -39,33 +47,16 @@ import {
 // Tab types
 type AnalyticsTab = 'overview' | 'cashflow' | 'flow' | 'compare' | 'spending' | 'health';
 
-// Color palette for categories
-/**
- * Chart paints: the five segment tokens, in order, then one muted everything-else.
- *
- * *** THIS WAS EIGHT COLOURS CHOSEN BY NOBODY. *** Two `--accent-*` tokens
- * mixed with five raw hexes (`#a855f7`, `#f97316`, `#ec4899`, `#06b6d4`,
- * `#84cc16`) and a blue that came from Recharts' own defaults — so the same
- * category was one colour in a chart here and a different one in a budget row,
- * a category dot or a spending group. The mockup's point
- * (`coins/pages-web-3.html`) is that this page needed a decision rather than a
- * refresh.
- *
- * `--kt-seg-1…5` already existed in `finpal-theme.css` and are the paints the
- * budget rows, category dots and spending groups use, with a measured dark
- * variant. So one colour means one thing across the product, and a theme switch
- * takes the charts with it — which the raw hexes never did.
- *
- * *** SIX, NOT EIGHT, AND THE SIXTH IS DELIBERATELY DULL. *** Beyond five
- * slices a pie stops being readable, and `--text-muted` for the remainder says
- * "everything else" rather than pretending the sixth category is as
- * distinguishable as the first. A category beyond the sixth reuses the ramp
- * rather than inventing a colour.
- */
-const CATEGORY_COLORS = [
-  'var(--kt-seg-1)', 'var(--kt-seg-2)', 'var(--kt-seg-3)',
-  'var(--kt-seg-4)', 'var(--kt-seg-5)', 'var(--text-muted)',
-];
+/** The Analytics windows, resolved on the server for the Overview and by `windowsFor` for the other tabs. */
+const WINDOWS: OverviewWindow[] = ['30d', '3m', 'year'];
+const WINDOW_LABEL: Record<OverviewWindow, string> = { '30d': 'Last 30 days', '3m': 'Last 3 months', year: 'Last 12 months' };
+const WINDOW_SWITCH: Record<OverviewWindow, string> = { '30d': '30 days', '3m': '3 months', year: 'Year' };
+
+/** A bucket's label from the server's ISO start date, read as a calendar day (local noon: no zone can move it). */
+const dayOf = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12);
+};
 
 const metaTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: '13px' };
 const tooltipBoxStyle: React.CSSProperties = { background: 'var(--tooltip-bg)', border: '1px solid var(--tooltip-border)', borderRadius: '8px', padding: '12px' };
@@ -79,7 +70,15 @@ export const Analytics: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<AnalyticsTab>('overview');
   const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState<'week' | 'month' | 'year'>('month');
+  /* The full-page spinner is for the first load only: a later window or member change keeps the hero, the toolbar and
+     the window control (and its keyboard focus) in place while the figures refresh. */
+  const [firstLoadDone, setFirstLoadDone] = useState(false);
+  /* ONE window for the whole page (core UI catch-up, 2026-12-11): the Overview reads it from the server
+     (`GET /analytics/overview?window=`), the other tabs through `windowsFor`, so a tab switch never changes the span. */
+  const [windowKey, setWindowKey] = useState<OverviewWindow>('30d');
+  const quietEntrance = !useFirstVisitThisSession('analytics');
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
   /**
    * *** "LAST 30 DAYS", NOT "THIS MONTH", AND THE WINDOW IS WHY. ***
    * `windowsFor` computes a ROLLING window — `now - 30` to `now` — deliberately,
@@ -99,13 +98,13 @@ export const Analytics: React.FC = () => {
    * The fix is the label, not the window: changing the window would break the
    * like-for-like comparison the note above exists to protect.
    */
-  const rangeLabel = timeRange === 'week' ? 'Last 7 days' : timeRange === 'year' ? 'Last 12 months' : 'Last 30 days';
+  const rangeLabel = WINDOW_LABEL[windowKey];
   /* The window immediately before the selected one, named for what it IS. Not
      "last month" — `windowsFor` is rolling, so the comparison is against the
      equal-length span that ended the day the current one began, and calling
      that "last month" would be a calendar claim the data does not make. */
-  const priorLabel = timeRange === 'week' ? 'the 7 days before'
-    : timeRange === 'year' ? 'the 12 months before' : 'the 30 days before';
+  const priorLabel = windowKey === '3m' ? 'the 3 months before'
+    : windowKey === 'year' ? 'the 12 months before' : 'the 30 days before';
 
   // Data state
   const [cashFlowMonthly, setCashFlowMonthly] = useState<Array<{
@@ -160,7 +159,7 @@ export const Analytics: React.FC = () => {
     liabilities: number;
   }>>([]);
 
-  // Balance-sheet ratios. These are not scoped to timeRange — they describe a
+  // Balance-sheet ratios. These are not scoped to the window — they describe a
   // position, not a period — so the Financial Health tab says so rather than
   // borrowing the range label.
   const [health, setHealth] = useState({
@@ -250,13 +249,27 @@ export const Analytics: React.FC = () => {
 
   useEffect(() => {
     loadAnalytics();
-  }, [timeRange, memberId]);
+  }, [windowKey, memberId]);
+
+  /* The Overview's figures, every one from the server for the chosen window: never summed here. */
+  useEffect(() => {
+    let live = true;
+    analyticsService.getOverview(windowKey, memberId)
+      .then((d) => { if (live) { setOverview(d); setOverviewError(null); } })
+      .catch((err: unknown) => {
+        if (live) {
+          setOverview(null);
+          setOverviewError(apiErrorMessage(err, "We couldn't load these figures just now. Try again in a moment."));
+        }
+      });
+    return () => { live = false; };
+  }, [windowKey, memberId]);
 
   /* *** THE OPEN SLICE BELONGS TO THE WINDOW IT WAS OPENED IN. ***
      Its ids came from the old range's top categories; leaving it open
      across a change would show one window's payees under another
      window's band. */
-  useEffect(() => { setOpenSlice(null); }, [timeRange, memberId]);
+  useEffect(() => { setOpenSlice(null); }, [windowKey, memberId]);
 
   /* *** BOTH WINDOWS OR NEITHER. *** A half-applied comparison would draw one
      real period against a stale one and label it as the pair the user chose. */
@@ -285,19 +298,21 @@ export const Analytics: React.FC = () => {
    * this month against a full previous month would understate every figure, and
    * that error would look like real news.
    */
-  const windowsFor = (range: 'week' | 'month' | 'year') => {
+  const windowsFor = (range: OverviewWindow) => {
     const now = new Date();
-    const days = range === 'week' ? 7 : range === 'year' ? 365 : 30;
+    const days = range === '3m' ? 91 : range === 'year' ? 365 : 30;
 
+    /* Today included, `days` days long: the server's window for the same key (`overview.py` `resolve`), so the
+       Overview and the other tabs count the same days. (It was `now - days`, one day longer than its label.) */
     const currentStart = new Date(now);
-    currentStart.setDate(now.getDate() - days);
+    currentStart.setDate(now.getDate() - (days - 1));
     const previousStart = new Date(now);
-    previousStart.setDate(now.getDate() - days * 2);
+    previousStart.setDate(now.getDate() - (days * 2 - 1));
     const previousEnd = new Date(currentStart);
     previousEnd.setDate(currentStart.getDate() - 1);
 
     return {
-      months: range === 'year' ? 12 : range === 'week' ? 1 : 2,
+      months: range === 'year' ? 12 : range === '3m' ? 3 : 2,
       current: { start: toISO(currentStart), end: toISO(now) },
       previous: { start: toISO(previousStart), end: toISO(previousEnd) },
     };
@@ -320,7 +335,7 @@ export const Analytics: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      const { months, current, previous: prior } = windowsFor(timeRange);
+      const { months, current, previous: prior } = windowsFor(windowKey);
 
       // Expense and income totals are fetched per window. limit=50 rather than 8
       // because these sums must cover every category, not just the ones large
@@ -395,7 +410,7 @@ export const Analytics: React.FC = () => {
         name: cat.name || 'Uncategorised',
         value: cat.amount || 0,
         percentage: expenseTotal > 0 ? ((cat.amount || 0) / expenseTotal) * 100 : 0,
-        color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+        color: categoryColor(idx),
       })));
 
       // Real categories now. This was a 75/20/5 split of total income across
@@ -404,10 +419,11 @@ export const Analytics: React.FC = () => {
       setIncomeSources(currentIncome.slice(0, 8).map((cat, idx) => ({
         name: cat.name || 'Uncategorised',
         value: cat.amount || 0,
-        color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+        color: categoryColor(idx),
       })));
 
       setLoading(false);
+      setFirstLoadDone(true);
     } catch (err) {
       // Was console.error only, leaving every metric at its initial 0. A total
       // backend outage rendered as a calm dashboard of zeroes with the health
@@ -415,6 +431,7 @@ export const Analytics: React.FC = () => {
       console.error('Failed to load analytics:', err);
       setError("We couldn't load analytics. Try again in a moment.");
       setLoading(false);
+      setFirstLoadDone(true);
     }
   };
 
@@ -514,7 +531,7 @@ export const Analytics: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  if (loading) {
+  if (loading && !firstLoadDone) {
     return (
       <>
         <div style={pageContainerStyle}>
@@ -535,6 +552,21 @@ export const Analytics: React.FC = () => {
     );
   }
 
+  const code = overview?.currency || currency;
+  const money = (n: number) => formatMoney(n, { currency: code });
+  const scopeNote = householdScopeNote(members.length, selectedMember ? (selectedMember.name || selectedMember.email) : null);
+  const bars = overview?.where_it_went ?? [];
+  /* The server sorts biggest first. The line names the biggest only when it IS a category: when unsorted money leads,
+     calling the runner-up "the biggest part" would be false. */
+  const topBar = bars[0]?.name ? bars[0] : undefined;
+  const biggestBar = bars.reduce((mx, b) => Math.max(mx, b.amount), 0);
+  const buckets = overview?.in_and_out.buckets ?? [];
+  const biggestBucket = buckets.reduce((mx, b) => Math.max(mx, b.came_in, b.went_out), 0);
+  const unitWeek = overview?.in_and_out.unit !== 'month';
+  const barName = (b: Overview['where_it_went'][number]) => (b.name ? <Data>{b.name}</Data>
+    : b.unsorted ? 'Not sorted yet'
+      : `Everything else (${b.rest_count ?? 0} ${(b.rest_count ?? 0) === 1 ? 'category' : 'categories'})`);
+
   const tabs = [
     { id: 'overview' as const, label: 'Overview', icon: <BarChart3 size={18} /> },
     { id: 'cashflow' as const, label: 'Cash Flow', icon: <Activity size={18} /> },
@@ -552,67 +584,46 @@ export const Analytics: React.FC = () => {
   ];
 
   return (
-    <>
+    <QuietEntrance.Provider value={quietEntrance}>
       <div style={pageContainerStyle}>
         <div className="page-container">
-        {/* "Analytics", not "Analytics Dashboard" — the app has a Dashboard and
-            it is a different page. The mockup's sentence says what this one is
-            for, and the member filter still qualifies whose money it is. */}
-        <PageHead guide="analytics"
-          band="analytics"
+        {/* THE PAGE HERO (core UI catch-up 2026-12-11, the shape hosted finPal's Wave 2 Analytics had): ONE named window
+            and its answer, what went out against what came in and the biggest category's share of it. Every figure is
+            the server's (`GET /analytics/overview`). It cross-fades to a new window's figures (no count-up, house rule). */}
+        <PageHero
+          data-testid="analytics-hero"
+          ridge="analytics"
           title="Analytics"
-          subtitle={<>
-            Where it went, and how that compares with the months behind it.
-            {' '}
-            {selectedMember ? `${selectedMember.name}'s money.` : 'Everyone in your household.'}
-          </>}
-          right={<div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* Beside the range selector: both narrow the whole page, so they
-                belong together rather than beside any one chart. */}
-            <MemberFilter members={members} value={memberId} onChange={setMemberId} />
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {(['week', 'month', 'year'] as const).map((range) => (
-                <button
-                  key={range}
-                  onClick={() => setTimeRange(range)}
-                  style={{
-                    padding: '8px 16px',
-                    background: timeRange === range ? 'var(--brand-main-green)' : 'transparent',
-                    border: timeRange === range ? 'none' : '1px solid var(--border-medium)',
-                    borderRadius: '8px',
-                    color: 'var(--text-primary)',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  {range.charAt(0).toUpperCase() + range.slice(1)}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={handleExport}
-              style={{
-                padding: '8px 16px',
-                background: 'transparent',
-                border: '1px solid var(--border-medium)',
-                borderRadius: '8px',
-                color: 'var(--text-primary)',
-                fontSize: '14px',
-                fontWeight: '500',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.2s'
-              }}
-            >
-              <Download size={16} />
-              Export
-            </button>
-          </div>}
+          pill={rangeLabel}
+          answer={overview ? (
+            <Swap key={`${windowKey}-${memberId ?? 'all'}`}>
+              <div className="fp-hero-big">
+                <span className="fp-hero-big__figure" data-testid="analytics-went-out">{money(overview.went_out)}</span>
+                <span className="fp-hero-big__label">{overview.came_in == null
+                  ? 'went out. Nothing was recorded as coming in.'
+                  : `went out, against ${money(overview.came_in)} that came in`}</span>
+              </div>
+              {topBar && topBar.share_percent != null && (
+                <p className="fp-hero-line" data-testid="analytics-top">
+                  <Data>{topBar.name}</Data> is the biggest part: {topBar.share_percent}% of it.
+                </p>
+              )}
+            </Swap>
+          ) : undefined}
         />
+
+        {/* Whose money, the window, the member filter and Export: one row under the hero. The window narrows every
+            tab; the filter narrows every figure (D-56). */}
+        <PageToolbar guide="analytics" scope={scopeNote} data-testid="analytics-toolbar">
+          <Segmented label="Window" testId="analytics-window" value={windowKey}
+            options={WINDOWS.map((key) => ({ value: key, label: WINDOW_SWITCH[key] }))}
+            onChange={(v) => { if (v) setWindowKey(v); }} />
+          <MemberFilter members={members} value={memberId} onChange={setMemberId} />
+          <button type="button" className="fk-btn fk-btn-secondary" onClick={handleExport}>
+            <Download size={16} aria-hidden="true" />
+            Export
+          </button>
+        </PageToolbar>
 
         {/* A failed load used to be console.error only, leaving every figure at
             its initial 0 while the health ratios reported "good" — an outage that
@@ -653,32 +664,15 @@ export const Analytics: React.FC = () => {
           </div>
         )}
 
-        {/* Tabs */}
-        <div style={{
-          display: 'flex',
-          gap: '8px',
-          marginBottom: '32px',
-          borderBottom: '1px solid var(--border-light)',
-          paddingBottom: '4px'
-        }}>
+        {/* The page's views. Buttons, not links: they share one window and one filter, so they stay on one route. */}
+        <div className="fp-page-tabs" role="group" aria-label="Analytics views">
           {tabs.map(tab => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
+              className={activeTab === tab.id ? 'fp-page-tabs__tab is-active' : 'fp-page-tabs__tab'}
               onClick={() => setActiveTab(tab.id)}
-              style={{
-                padding: '12px 20px',
-                background: activeTab === tab.id ? 'var(--surface-hover)' : 'transparent',
-                border: 'none',
-                borderBottom: activeTab === tab.id ? '2px solid var(--brand-main-green)' : '2px solid transparent',
-                color: activeTab === tab.id ? 'var(--brand-main-green)' : 'var(--text-secondary)',
-                fontSize: '14px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                transition: 'all 0.2s'
-              }}
             >
               {tab.icon}
               {tab.label}
@@ -686,192 +680,78 @@ export const Analytics: React.FC = () => {
           ))}
         </div>
 
-        {/* Overview Tab */}
+        {/* Overview Tab: hosted finPal's Wave 2 Analytics (Harun's mockup W2-Analytics, 2026-11-20), every figure from
+            `GET /analytics/overview` for the chosen window: Where it went (bars labelled directly, no legend), In and
+            out per week (per month for a year), and Kept. */}
         {activeTab === 'overview' && (
-          <div>
-            {/* Summary Cards */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-              gap: '24px',
-              marginBottom: '32px'
-            }}>
-              {/* Every figure on this page is the household's, and consistently
-                  so — unlike the Dashboard, where the income card is the
-                  household's but the expense card is the caller's own share.
-                  These four come from /analytics/categories/top, whose
-                  `get_top_categories` sums full amounts over the household query
-                  for both directions, so the savings rate here divides like with
-                  like. Tagged rather than reconciled: the two pages are allowed
-                  to differ as long as each says what it is. */}
-              <MetricCard
-                title="Total Income"
-                period={rangeLabel}
-                value={formatMoney(totals.income, { currency })}
-                change={previous && pctChange(totals.income, previous.income)}
-                icon={<TrendingUp size={24} />}
-                color="#10b981"
-              />
-              <MetricCard
-                title="Total Expenses"
-                period={rangeLabel}
-                value={formatMoney(totals.expenses, { currency })}
-                change={previous && pctChange(totals.expenses, previous.expenses)}
-                higherIsBetter={false}
-                icon={<TrendingDown size={24} />}
-                color="#ef4444"
-              />
-              <MetricCard
-                title="Net Savings"
-                period={rangeLabel}
-                value={formatMoney(totals.netSavings, { currency })}
-                change={previous && pctChange(totals.netSavings, previous.netSavings)}
-                icon={<DollarSign size={24} />}
-                color="#3b82f6"
-              />
-              <MetricCard
-                title="Savings Rate"
-                period={rangeLabel}
-                value={`${totals.savingsRate.toFixed(1)}%`}
-                change={previous && pctChange(totals.savingsRate, previous.savingsRate)}
-                icon={<Target size={24} />}
-                color="var(--brand-main-green)"
-              />
-            </div>
-
-            {/* Charts */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))',
-              gap: '24px'
-            }}>
-              {/* Income vs Expenses */}
-              <ChartCard title="Income vs Expenses" subtitle={rangeLabel}>
-                {cashFlowMonthly.length === 0 ? (
-                  <div style={{ ...emptyStateStyle, padding: '90px 0' }}>
-                    <p style={{ margin: 0, fontWeight: 500, color: 'var(--text-primary)' }}>
-                      Nothing to chart yet
-                    </p>
-                    <p style={{ margin: '6px 0 0', fontSize: '14px' }}>
-                      Add a transaction or import a CSV to compare money in and out.
-                    </p>
-                  </div>
-                ) : (
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={cashFlowMonthly}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-light)" />
-                    <XAxis dataKey="month" stroke="var(--text-secondary)" />
-                    <YAxis stroke="var(--text-secondary)" />
-                    <Tooltip
-                      contentStyle={{
-                        background: 'var(--tooltip-bg)',
-                        border: '1px solid var(--tooltip-border)',
-                        borderRadius: '8px'
-                      }}
-                    />
-                    <Legend />
-                    <Bar dataKey="income" fill="#10b981" name="Income" radius={[8, 8, 0, 0]} />
-                    <Bar dataKey="expenses" fill="#ef4444" name="Expenses" radius={[8, 8, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-                )}
-              </ChartCard>
-
-              {/* Spending by Category */}
-              <ChartCard title="Spending by Category" subtitle={rangeLabel}>
-                {categorySpending.length > 0 ? (
-                  <>
-                    <ResponsiveContainer width="100%" height={200}>
-                      <PieChart>
-                        <Pie
-                          data={categorySpending}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={80}
-                          paddingAngle={2}
-                          dataKey="value"
-                        >
-                          {categorySpending.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              return (
-                                <div style={tooltipBoxStyle}>
-                                  <p style={tooltipLabelStyle}>{payload[0].name}</p>
-                                  <p style={{ color: payload[0].payload.color, margin: 0 }}>
-                                    {formatMoney(payload[0].value as number, { currency })} ({payload[0].payload.percentage.toFixed(1)}%)
-                                  </p>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div style={{ marginTop: '16px' }}>
-                      {categorySpending.slice(0, 5).map((cat, idx) => (
-                        <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-                            <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: cat.color }}></div>
-                            <span className="fp-hint">{cat.name || 'Unknown'}</span>
-                          </div>
-                          <div style={flexRowGap12}>
-                            <span style={{ color: 'var(--text-primary)', fontWeight: '600', fontSize: '14px' }}>{formatMoney(cat.value as number, { currency })}</span>
-                            <span className="fp-meta">({cat.percentage.toFixed(1)}%)</span>
-                          </div>
-                        </div>
+          <div data-testid="analytics-overview">
+            {overviewError && <div role="alert" className="fp-inline-error">{overviewError}</div>}
+            {overview && (
+              <div className="fp-an-grid">
+                <Surface title={`Where it went, ${rangeLabel.toLowerCase()}`} titleId="an-where" data-testid="analytics-where">
+                  {bars.length === 0 ? (
+                    <p className="fp-empty-line">Nothing went out in this window.</p>
+                  ) : (
+                    <ul className="fp-an-bars">
+                      {bars.map((b, i) => (
+                        <li key={`${b.name ?? 'rest'}-${i}`} className="fp-an-bar" data-testid="analytics-bar">
+                          <span className="fp-an-bar__icon" aria-hidden="true">
+                            {b.icon_key ? <CategoryGlyph icon={null} iconKey={b.icon_key} size={17} /> : <Tag size={17} strokeWidth={1.75} />}
+                          </span>
+                          <span className="fp-an-bar__name">{barName(b)}</span>
+                          <span className="fp-an-bar__amount">{money(b.amount)}</span>
+                          {/* One hue per category, by position; "not sorted yet" and "everything else" are not
+                              categories and wear the neutral. */}
+                          <Fill value={biggestBar ? b.amount / biggestBar : 0} index={i} className="fp-an-bar__fill"
+                            trackClassName="fp-an-bar__track"
+                            fillStyle={{ background: b.name ? categoryColor(i) : CATEGORY_REST }}
+                            label={`${b.share_percent ?? 0}% of what went out`} />
+                        </li>
                       ))}
-                    </div>
+                    </ul>
+                  )}
+                </Surface>
 
-                    {/* *** THE ONE SENTENCE A DONUT CANNOT SAY. ***
-                        A big housing wedge invites the reading "I overspend on
-                        housing". The honest reading is usually the opposite —
-                        the ground is expensive, and rent was never the part
-                        that could have gone differently. `spending_type` is
-                        what lets the page tell those apart, and it is the same
-                        field the Categories page sets, so sorting categories
-                        changes this sentence. That is voice rule 11 made
-                        structural rather than written as a paragraph.
+                <div className="fp-an-side">
+                  <Surface title={unitWeek ? 'In and out, by week' : 'In and out, by month'}
+                    titleId="an-inout" data-testid="analytics-inout">
+                    <ul className="fp-an-weeks">
+                      {buckets.map((b, i) => (
+                        <li key={b.start} className="fp-an-week">
+                          <span className="fp-an-week__label">{unitWeek
+                            ? formatDate(dayOf(b.start), { month: 'short', day: 'numeric' })
+                            : formatDate(dayOf(b.start), { month: 'short' })}</span>
+                          <span className="fp-an-week__bars">
+                            <Fill value={biggestBucket ? b.came_in / biggestBucket : 0} index={i} className="fp-an-week__in"
+                              trackClassName="fp-an-week__track" label={`Came in ${money(b.came_in)}`} />
+                            <Fill value={biggestBucket ? b.went_out / biggestBucket : 0} index={i} className="fp-an-week__out"
+                              trackClassName="fp-an-week__track" label={`Went out ${money(b.went_out)}`} />
+                          </span>
+                          <span className="fp-an-week__figs">
+                            <span className="is-in">{money(b.came_in)}</span>
+                            <span>{money(b.went_out)}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="fp-an-key">Green: came in. Orange: went out.</p>
+                  </Surface>
 
-                        Shown only when finPal can actually attribute the
-                        month: `movable` is null until the category table
-                        arrives, and a zero here would read as "nothing was
-                        yours to move". */}
-                    {movable && movable.total > 0 && movable.fixed > 0 && (
-                      <p style={{
-                        marginTop: '18px', paddingTop: '16px',
-                        borderTop: '1px solid var(--border-light)',
-                        fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.6,
-                      }}>
-                        <strong style={{ color: 'var(--text-primary)' }}>
-                          {(movable.fixed / movable.total * 100).toFixed(1)}% of what went out
-                          arrives whatever you do
-                        </strong>
-                        {' '}— so it is not the part you could have spent differently. What was
-                        actually yours to move was{' '}
-                        <strong style={{ color: 'var(--text-primary)' }}>
-                          {formatMoney(movable.flexible)}
-                        </strong>.
-                        {movable.unattributable.length > 0 && (
-                          <>
-                            {' '}Left out of that split, because more than one category shares
-                            the name and they are sorted differently:{' '}
-                            {movable.unattributable.join(', ')}.
-                          </>
-                        )}
-                      </p>
+                  <Surface title="Kept" titleId="an-kept" data-testid="analytics-kept">
+                    {overview.kept_percent == null ? (
+                      <p className="fp-an-kept__line">Nothing was recorded as coming in, so there is no share to show.</p>
+                    ) : (
+                      <>
+                        <p className="fp-an-kept__figure">{overview.kept_percent < 0 ? '−' : ''}{Math.abs(overview.kept_percent)}%</p>
+                        <p className="fp-an-kept__line">{overview.kept_percent < 0
+                          ? `More went out than came in, ${rangeLabel.toLowerCase()}. That happens; the next month starts clean.`
+                          : `of what came in, ${rangeLabel.toLowerCase()}: ${money(overview.kept ?? 0)}`}</p>
+                      </>
                     )}
-                  </>
-                ) : (
-                  <div style={emptyStateStyle}>No spending data</div>
-                )}
-              </ChartCard>
-            </div>
+                  </Surface>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -884,10 +764,11 @@ export const Analytics: React.FC = () => {
               gap: '24px',
               marginBottom: '32px'
             }}>
-              {/* "Monthly" was wrong whenever the range was Week or Year, and the
-                  figures are the same ones the Overview tab shows. */}
+              {/* "Monthly" was wrong whenever the range was a week or a year, so each card names the
+                  window it covers (UI audit 2026-11-20, P1-5). */}
               <MetricCard
                 title="Inflow"
+                period={rangeLabel}
                 value={formatMoney(totals.income, { currency })}
                 change={previous && pctChange(totals.income, previous.income)}
                 icon={<ArrowUpRight size={24} />}
@@ -895,6 +776,7 @@ export const Analytics: React.FC = () => {
               />
               <MetricCard
                 title="Outflow"
+                period={rangeLabel}
                 value={formatMoney(totals.expenses, { currency })}
                 change={previous && pctChange(totals.expenses, previous.expenses)}
                 higherIsBetter={false}
@@ -903,6 +785,7 @@ export const Analytics: React.FC = () => {
               />
               <MetricCard
                 title="Net Cash Flow"
+                period={rangeLabel}
                 value={formatMoney(totals.netSavings, { currency })}
                 change={previous && pctChange(totals.netSavings, previous.netSavings)}
                 icon={<Activity size={24} />}
@@ -1018,8 +901,8 @@ export const Analytics: React.FC = () => {
                     {openSlice && (
                       <SliceBreakdown
                         node={openSlice}
-                        start={windowsFor(timeRange).current.start}
-                        end={windowsFor(timeRange).current.end}
+                        start={windowsFor(windowKey).current.start}
+                        end={windowsFor(windowKey).current.end}
                         format={(amount) => formatMoney(amount, { currency })}
                         onClose={() => setOpenSlice(null)}
                       />
@@ -1241,6 +1124,45 @@ export const Analytics: React.FC = () => {
                         </div>
                       ))}
                     </div>
+
+                    {/* *** THE ONE SENTENCE A DONUT CANNOT SAY. ***
+                        A big housing wedge invites the reading "I overspend on
+                        housing". The honest reading is usually the opposite —
+                        the ground is expensive, and rent was never the part
+                        that could have gone differently. `spending_type` is
+                        what lets the page tell those apart, and it is the same
+                        field the Categories page sets, so sorting categories
+                        changes this sentence. That is voice rule 11 made
+                        structural rather than written as a paragraph.
+
+                        Shown only when finPal can actually attribute the
+                        month: `movable` is null until the category table
+                        arrives, and a zero here would read as "nothing was
+                        yours to move". */}
+                    {movable && movable.total > 0 && movable.fixed > 0 && (
+                      <p style={{
+                        marginTop: '18px', paddingTop: '16px',
+                        borderTop: '1px solid var(--border-light)',
+                        fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.6,
+                      }}>
+                        <strong style={{ color: 'var(--text-primary)' }}>
+                          {(movable.fixed / movable.total * 100).toFixed(1)}% of what went out
+                          arrives whatever you do
+                        </strong>
+                        {' '}— so it is not the part you could have spent differently. What was
+                        actually yours to move was{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>
+                          {formatMoney(movable.flexible)}
+                        </strong>.
+                        {movable.unattributable.length > 0 && (
+                          <>
+                            {' '}Left out of that split, because more than one category shares
+                            the name and they are sorted differently:{' '}
+                            {movable.unattributable.join(', ')}.
+                          </>
+                        )}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <div style={emptyStateStyle}>No spending data</div>
@@ -1484,7 +1406,7 @@ export const Analytics: React.FC = () => {
 
         </div>
       </div>
-    </>
+    </QuietEntrance.Provider>
   );
 };
 
