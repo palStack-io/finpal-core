@@ -308,6 +308,36 @@ export const budgetHandlers = [
     })
   ),
 
+  // The Budgets page's overview and its row chart, as the server sends them for a user with no rows
+  // (tests/integration/test_budget_overview_month.py, test_budget_month_compare.py). Tests override with figures.
+  http.get(`${BASE}/api/v1/budgets/overview`, () =>
+    HttpResponse.json({
+      success: true,
+      total_budget: 0, total_spent: 0, total_remaining: 0, percentage_used: 0, budget_count: 0, budgets: [],
+      groups: [['fixed', 'Fixed'], ['flexible', 'Flexible'], ['non_monthly', 'Non-Monthly']].map(([t, label]) => ({
+        spending_type: t, label, planned: 0, actual: 0, remaining: 0, budgets: [],
+        unbudgeted_actual: 0, unbudgeted_categories: [] })),
+      unsorted: { count: 0, actual: 0, categories: [], uncategorised_actual: 0, budget_count: 0, budgets: [] },
+      totals: { planned: 0, actual: 0, budgeted_actual: 0, unbudgeted_actual: 0, remaining: 0 },
+      income: null, left_to_budget: null,
+      income_section: { planned: 0, received: 0, budgets: [], still_to_come: 0 },
+      pace: { fraction: 0.5, day: 15, days_in_month: 30, as_of: '2026-04-15' },
+      days_left: 16, per_day: null, month: '2026-04', is_current_month: true,
+    })
+  ),
+  http.get(`${BASE}/api/v1/budgets/compare`, ({ request }) => {
+    const months = Number(new URL(request.url).searchParams.get('months') || 0);
+    return HttpResponse.json({
+      success: true, month: '2026-04', previous_month: '2026-03', is_current_month: true, day: 15,
+      this: 0, last_same_day: 0, last_total: 0, category: null,
+      // The last N months, oldest first, ending in April 2026 (the live month, partial).
+      ...(months ? { series: { average: 0, months: Array.from({ length: months }, (_, k) => {
+        const d = new Date(2026, 3 - (months - 1 - k), 1);
+        return { month: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, total: 0, partial: k === months - 1 };
+      }) } } : {}),
+    });
+  }),
+
   http.post(`${BASE}/api/v1/budgets`, () =>
     HttpResponse.json(
       {
