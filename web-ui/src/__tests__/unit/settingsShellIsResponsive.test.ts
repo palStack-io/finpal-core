@@ -30,8 +30,11 @@ describe('Settings shell (D-313)', () => {
   });
 
   it('the emoji picker fits a phone: auto-fill columns, not a fixed eight (408px of buttons)', () => {
-    const src = readFileSync(join(__dirname, '../../pages/Settings.tsx'), 'utf8');
-    expect(src).not.toMatch(/repeat\(8, 1fr\)/);
-    expect(src).toMatch(/repeat\(auto-fill, minmax\(44px, 1fr\)\)/);
+    // The picker moved into `components/settings/AvatarPicker.tsx` (core catch-up, 2026-12-11); its grid is the
+    // `.fp-avatar-pick__grid` rule in revamp.css.
+    const css = readFileSync(join(__dirname, '../../styles/revamp.css'), 'utf8');
+    const grid = css.match(/\.fp-avatar-pick__grid\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(grid).not.toMatch(/repeat\(8, 1fr\)/);
+    expect(grid).toMatch(/repeat\(auto-fill, minmax\(44px, 1fr\)\)/);
   });
 });

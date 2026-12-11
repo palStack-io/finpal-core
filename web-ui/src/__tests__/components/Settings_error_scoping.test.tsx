@@ -76,13 +76,13 @@ function openTab(label: string) {
  */
 async function triggerAPasswordError() {
   openTab('Security');
-  fireEvent.change(screen.getByPlaceholderText('Enter current password'),
+  fireEvent.change(screen.getByLabelText('Current password'),
     { target: { value: 'whatever' } });
-  fireEvent.change(screen.getByPlaceholderText('Enter new password'),
+  fireEvent.change(screen.getByLabelText('New password'),
     { target: { value: 'newpassword123' } });
-  fireEvent.change(screen.getByPlaceholderText('Confirm new password'),
+  fireEvent.change(screen.getByLabelText('Confirm new password'),
     { target: { value: 'DIFFERENT-password' } });
-  fireEvent.click(screen.getByText('Update Password').closest('button')!);
+  fireEvent.click(screen.getByText('Update password').closest('button')!);
   await waitFor(() =>
     expect(screen.getByText(/passwords do not match/i)).toBeTruthy()
   );

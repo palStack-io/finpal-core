@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Lock, Bell, Globe, Palette, Database, Shield, Mail, Key, Eye, EyeOff, Check, Save, Zap, Link, AlertCircle, Info, Download, Trash2, X, Users, Home, ArrowLeft, Tags } from 'lucide-react';
+import { User, Lock, Bell, Globe, Palette, Database, Mail, Key, Eye, EyeOff, Check, Save, Zap, Link, AlertCircle, Info, Download, Trash2, X, Users, Home, ArrowLeft, Tags } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import { timezoneOptions } from '../utils/timezones';
 import { NUMBER_FORMATS } from '../constants/numberFormats';
 import { Currency } from '../types/user';
 import { getBranding } from '../config/branding';
@@ -13,7 +14,9 @@ import { railTag, type RailFacts } from '../utils/settingsRailTags';
 import { ImportSources } from '../components/settings/ImportSources';
 import { AgentAccess } from '../components/settings/AgentAccess';
 import { LearningSwitch } from '../components/settings/LearningSwitch';
-import { Switch } from '../components/common/Switch';
+import { PasswordChecklist } from '../components/settings/PasswordChecklist';
+import { PageHero } from '../components/PageHero';
+import { ToggleSwitch } from '../components/common/ToggleSwitch';
 import { userService } from '../services/userService';
 import { useTheme } from '../contexts/ThemeContext';
 import { moduleRegistry } from '../modules';
@@ -27,6 +30,8 @@ import { useToast } from '../contexts/ToastContext';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 import { PageGuide } from '../components/guide/PageGuide';
 import { GuideButton } from '../components/guide/GuideButton';
+import { localISODate } from '../utils/localDate';
+import { AvatarPicker } from '../components/settings/AvatarPicker';
 
 // ---------------------------------------------------------------------------
 // ModuleCard — per-module hide/show toggle card for Settings > Modules tab
@@ -58,7 +63,7 @@ const ModuleCard: React.FC<{ manifest: ModuleManifest }> = ({ manifest }) => {
       // *** NO OPTIMISTIC UPDATE. *** The old localStorage write could not fail;
       // a request can. Flipping the switch first and rolling it back on error
       // shows the user a state the server never accepted.
-      showToast(apiErrorMessage(err, "We couldn't save that preference. Try again in a moment."), 'error');
+      showToast(apiErrorMessage(err, 'We couldn\'t save that preference. Try again in a moment.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -70,23 +75,22 @@ const ModuleCard: React.FC<{ manifest: ModuleManifest }> = ({ manifest }) => {
       padding: '16px 20px', borderRadius: 12,
       background: 'var(--bg-card)', border: '1px solid var(--border-light)',
     }}>
-      <span style={{ fontSize: 24 }}>{manifest.icon}</span>
+      <span style={{ fontSize: 24 }} aria-hidden="true">{manifest.icon}</span>
       <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 700, fontSize: 15 }}>{manifest.label}</div>
-        <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>{manifest.description}</div>
+        <div style={{ fontWeight: 600, fontSize: 15 }}>{manifest.label}</div>
+        <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 2 }}>{manifest.description}</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+        <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
           {hidden ? 'Hidden in sidebar' : 'Visible in sidebar'}
         </span>
-        {/* *** A REAL <button role="switch">, NOT A BARE <div onClick>. *** It was a div: no role, no
-            keyboard access, no accessible name. Now the shared `Switch`, the same control as "Learn as
-            you go" on Preferences (UX audit 2026-11-20 P1-8). */}
-        <Switch
+        {/* *** A REAL <button role="switch">, NOT A BARE <div onClick>. *** It was a div: no role, no keyboard access,
+            no accessible name. Now the shared ToggleSwitch (2026-11-20), which Learn as you go also uses. */}
+        <ToggleSwitch
           checked={!hidden}
           onChange={() => { void toggle(); }}
-          label={`${manifest.label} in sidebar`}
           busy={saving}
+          aria-label={`${manifest.label} in sidebar`}
         />
       </div>
     </div>
@@ -103,13 +107,12 @@ const bodyTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fon
    label is what you click and the tag is what you read. */
 const railTagStyle: React.CSSProperties = {
   marginLeft: 'auto',
-  fontSize: '11px',
+  fontSize: '12px',
   fontWeight: 600,
   color: 'var(--text-muted)',
-  letterSpacing: '0.02em',
   whiteSpace: 'nowrap',
 };
-const redTextStyle: React.CSSProperties = { color: 'var(--accent-red)', fontSize: '14px', margin: 0 };
+const redTextStyle: React.CSSProperties = { color: 'var(--re-ink)', fontSize: '14px', margin: 0 };
 const successBannerStyle: React.CSSProperties = { marginTop: '16px', padding: '12px', background: 'rgba(34, 197, 94, 0.1)', border: '1px solid rgba(34, 197, 94, 0.3)', borderRadius: '8px', color: 'var(--brand-green-glow)', fontSize: '14px' };
 
 export const Settings: React.FC = () => {
@@ -123,7 +126,7 @@ export const Settings: React.FC = () => {
   const { user, features } = useAuthStore();
   const { theme } = useTheme();
   const branding = getBranding(user?.default_currency_code || 'USD');
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -149,6 +152,8 @@ export const Settings: React.FC = () => {
     setSaveError(null);
     setSaveSuccess(false);
     setActiveTab(tabId);
+    // Held in the URL too, so a reload or a shared link opens the same tab. `replace` so tabs do not fill history.
+    setSearchParams((prev) => { const next = new URLSearchParams(prev); next.set('tab', tabId); return next; }, { replace: true });
   };
   const [isSaving, setIsSaving] = useState(false);
 
@@ -156,8 +161,8 @@ export const Settings: React.FC = () => {
     name: user?.name || '',
     email: user?.email || '',
     userColor: user?.user_color || 'var(--accent-blue)',
-    profileEmoji: user?.profile_emoji || '😊',
-    timezone: user?.timezone || 'America/New_York',
+    profileEmoji: user?.profile_emoji ?? '',
+    timezone: user?.timezone || 'UTC',
     numberLocale: user?.number_locale ?? null,  // #132
     currency: user?.default_currency_code || 'USD'
   });
@@ -168,27 +173,6 @@ export const Settings: React.FC = () => {
     confirmPassword: ''
   });
 
-  /**
-   * *** THESE ARE THE COLUMNS THE API ACTUALLY HAS. D-148. ***
-   *
-   * The four keys here used to be `budgetAlerts`, `monthlyReports`,
-   * `transactionNotifications` and `goalReminders` — hardcoded, never loaded from
-   * the user, never sent anywhere. Only ONE of them named a field the API accepts,
-   * and two named features that do not exist: there is no goal reminder because
-   * there are no savings goals, and "monthly reports" is not a separate preference
-   * (the periodic report honours `email`). So Settings and Onboarding, in the same
-   * app, did not agree on what a notification preference is.
-   *
-   * `push` is deliberately NOT offered. finPal has no push stack of any kind — no
-   * `expo-notifications`, no APNs entitlement, no device-token column, no sender —
-   * and mobile's switch saying "Push Notifications" is being removed for the same
-   * reason (owner decision B2). The column stays because removing it is a
-   * migration; offering a control for it would be the third lying affordance in
-   * this file's history.
-   *
-   * Seeded from the stored preferences rather than from `true`, so the screen shows
-   * what the account actually holds.
-   */
   /**
    * *** ONE TOGGLE, BECAUSE ONE PREFERENCE HAS A CONSUMER. D-172. ***
    *
@@ -219,7 +203,7 @@ export const Settings: React.FC = () => {
     email: 'Email notifications',
   } as const;
 
-  const [notificationSettings, setNotificationSettings] = useState({
+  const [emailPrefs, setEmailPrefs] = useState({
     email: user?.notifications?.email ?? true,
   });
 
@@ -301,8 +285,7 @@ export const Settings: React.FC = () => {
     // settings. `settingsHasNoFeatures.test.ts` fails if any of them comes back.
     { id: 'notifications', label: 'Notifications', icon: <Bell size={18} /> },
     { id: 'preferences', label: 'Preferences', icon: <Palette size={18} /> },
-    // Navigation A (hosted finPal 2026-11-21, core 2026-12-11): Categories and Rules left the menu and are found here.
-    // They stay their own pages (the features-not-settings rule holds): this tab only links to them.
+    // Navigation A (Harun 2026-11-21): Categories and Rules left the menu and live here.
     { id: 'categories-rules', label: 'Categories and rules', icon: <Tags size={18} /> },
     { id: 'data', label: 'Data & Privacy', icon: <Database size={18} /> },
     { id: 'about', label: 'About', icon: <Info size={18} /> }
@@ -317,24 +300,20 @@ export const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState(
     tabs.some((tab) => tab.id === requestedTab) ? requestedTab! : 'profile'
   );
+  // *** AND FOLLOW IT AFTERWARDS. *** A link inside Settings to another tab (the Notifications panel's "Change it under
+  // Preferences") changes only the URL; read once at mount, the page stayed where it was and the link looked dead.
+  useEffect(() => {
+    if (requestedTab && requestedTab !== activeTab && tabs.some((tab) => tab.id === requestedTab)) {
+      setSaveError(null);
+      setSaveSuccess(false);
+      setActiveTab(requestedTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a URL change should move the tab
+  }, [requestedTab]);
 
   const currencies = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'CAD', 'AUD'];
-  const timezones = [
-    'America/New_York',
-    'America/Chicago',
-    'America/Denver',
-    'America/Los_Angeles',
-    'Europe/London',
-    'Europe/Paris',
-    'Asia/Tokyo',
-    'Asia/Dubai'
-  ];
-
-  const profileEmojis = [
-    '😊', '😎', '🤓', '🦊', '🐱', '🐶', '🦁', '🐼',
-    '🦄', '🐉', '🌟', '🔥', '💎', '🎯', '🚀', '💰',
-    '🌈', '🎨', '🎵', '🏆', '⚡', '🍀', '🌺', '🦋',
-  ];
+  // Every zone, UTC first, and the stored one always present (roadmap 4k: it decides when the weekly report arrives).
+  const timezones = timezoneOptions(profileData.timezone);
 
   const savedScrollY = useRef(0);
 
@@ -345,7 +324,7 @@ export const Settings: React.FC = () => {
         name: user.name || '',
         email: user.email || '',
         userColor: user.user_color || 'var(--accent-blue)',
-        profileEmoji: user.profile_emoji || '😊',
+        profileEmoji: user.profile_emoji ?? '',
         timezone: user.timezone || 'UTC',
         numberLocale: user.number_locale ?? null,  // #132
         currency: user.default_currency_code || 'USD'
@@ -394,7 +373,7 @@ export const Settings: React.FC = () => {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error: any) {
-      setSaveError(apiErrorMessage(error, "We couldn't save your account changes. Try again in a moment."));
+      setSaveError(apiErrorMessage(error, 'We couldn\'t save your account changes. Try again in a moment.'));
     } finally {
       setIsSaving(false);
     }
@@ -438,13 +417,13 @@ export const Settings: React.FC = () => {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error: any) {
-      setSaveError(apiErrorMessage(error, "We couldn't change your password. Check your current one and try again."));
+      setSaveError(apiErrorMessage(error, 'We couldn\'t change your password. Check your current one and try again.'));
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleNotificationsSave = async () => {
+  const handleEmailPrefsSave = async () => {
     savedScrollY.current = window.scrollY;
     setIsSaving(true);
     setSaveError(null);
@@ -454,12 +433,12 @@ export const Settings: React.FC = () => {
       // D-148. This used to be the TODO comment above `setSaveSuccess(true)` — the
       // user was shown a success state for a request that was never made.
       const updated = await userService.updateProfile({
-        notifications: notificationSettings,
+        notifications: emailPrefs,
       });
       // Keep the store in step, or navigating away and back re-renders the toggles
       // from a stale user and silently undoes what was just saved.
       useAuthStore.setState({
-        user: { ...user!, notifications: { ...user!.notifications, ...notificationSettings } },
+        user: { ...user!, notifications: { ...user!.notifications, ...emailPrefs } },
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -477,13 +456,13 @@ export const Settings: React.FC = () => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `finpal-export-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `finpal-export-${localISODate()}.json`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (error: any) {
-      setSaveError(apiErrorMessage(error, "We couldn't export data. Try again in a moment."));
+      setSaveError(apiErrorMessage(error, 'We couldn\'t export data. Try again in a moment.'));
     } finally {
       setIsExporting(false);
     }
@@ -504,7 +483,7 @@ export const Settings: React.FC = () => {
       useAuthStore.getState().logout();
       window.location.href = '/login';
     } catch (error: any) {
-      setSaveError(apiErrorMessage(error, "We couldn't delete that account. Try again in a moment."));
+      setSaveError(apiErrorMessage(error, 'We couldn\'t delete that account. Try again in a moment.'));
       setIsDeleting(false);
     }
   };
@@ -524,24 +503,28 @@ export const Settings: React.FC = () => {
               background: 'none', border: 'none', cursor: 'pointer',
               color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 500,
               padding: '8px', borderRadius: '8px', width: '100%',
-              transition: 'background 0.15s, color 0.15s',
+              transition: 'background 0.15s var(--ease-out), color 0.15s var(--ease-out)',
             }}
             onMouseEnter={e => { e.currentTarget.style.background = 'var(--nav-hover)'; e.currentTarget.style.color = 'var(--text-primary)'; }}
             onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
           >
             <ArrowLeft size={18} />
-            <span>Back</span>
+            <span>{'Back'}</span>
           </button>
           <div style={{ marginTop: '16px', paddingLeft: '8px' }}>
             {/* *** THIS WAS A BARE <div>, SO SETTINGS HAD NO HEADING AT ALL ***
                 while its sections were <h2>s underneath nothing. A screen reader
                 reading the outline found five level-2 sections and no page.
                 Styling is unchanged. */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>Settings</h1>
-              <GuideButton page="settings" />
+            {/* Nova's button and its pop-out tips card, as on every other page; anchored left (this column is narrow). */}
+            <div className="fp-page-toolbar-wrap fp-guide-anchor-left">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }} aria-hidden="true">{'Settings'}</div>
+                <GuideButton page="settings" always />
+              </div>
+              <PageGuide page="settings" onDemand floating />
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>Account & preferences</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{'Account & preferences'}</div>
           </div>
         </div>
 
@@ -563,7 +546,7 @@ export const Settings: React.FC = () => {
                   a null tag must occupy nothing — an empty chip reads as a
                   value that failed to load. */}
               {railTag(tab.id, railFacts) !== null && (
-                <span style={railTagStyle}>{railTag(tab.id, railFacts)}</span>
+                <span style={railTagStyle} translate={tab.id === 'preferences' ? 'no' : undefined}>{railTag(tab.id, railFacts)}</span>
               )}
             </button>
           ))}
@@ -572,21 +555,29 @@ export const Settings: React.FC = () => {
         {/* Footer branding */}
         <div className="fp-settings-aside-footer">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <img src="/finPal.png?v=2611" alt="finPal" style={{ height: '22px', width: 'auto' }} />
-            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)' }}>finPal</span>
+            <img src="/finPal.png?v=2611" alt={'finPal'} style={{ height: '22px', width: 'auto' }} />
+            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-muted)' }}>{'finPal'}</span>
           </div>
         </div>
       </aside>
 
       {/* Content area */}
       <div className="fp-settings-content">
-        <div style={{ maxWidth: '860px' }}>
-          {/* Settings has no PageHead (a two-pane layout), so it mounts its guide directly. */}
-          <PageGuide page="settings" />
+        <div style={{ maxWidth: '1120px' }}>
+          {/* Revamp Wave 3 (2026-11-20, mockup W3-Settings): the shared hero holds the page's one h1, the person, and one
+              plain line; the tab's own title and its one save follow. Settings has no PageHead, so it mounts its guide
+              directly. */}
+          <PageHero
+            data-testid="settings-hero"
+            ridge="settings"
+            title={'Settings'}
+            pill={user?.name ? <span translate="no">{user.name}</span> : undefined}
+            answer={<p className="fp-hero-line">{'Everything you can change, in plain words. Nothing here changes your money.'}</p>}
+          />
           <div style={{ background: 'var(--bg-card)', backdropFilter: 'blur(8px)', border: '1px solid var(--border-light)', borderRadius: '16px', padding: '32px' }}>
               {activeTab === 'profile' && (
                 <div>
-                  <h2 style={sectionTitleStyle}>Account</h2>
+                  <h2 style={sectionTitleStyle}>{'Account'}</h2>
 
                   {/* Error Message */}
                   {saveError && (
@@ -600,14 +591,14 @@ export const Settings: React.FC = () => {
                       borderRadius: '8px',
                       marginBottom: '20px'
                     }}>
-                      <AlertCircle size={20} style={{ color: 'var(--accent-red)' }} />
+                      <AlertCircle size={20} style={{ color: 'var(--re-ink)' }} />
                       <p style={redTextStyle}>{saveError}</p>
                     </div>
                   )}
 
                   <div style={{ marginBottom: '24px' }}>
                     <label style={fieldLabelStyle} htmlFor="settings-name">
-                      Full Name
+                      {'Full Name'}
                     </label>
                     <input
                       id="settings-name"
@@ -618,9 +609,12 @@ export const Settings: React.FC = () => {
                     />
                   </div>
 
+                  <AvatarPicker value={profileData.profileEmoji} name={profileData.name}
+                    onChange={(v) => setProfileData({ ...profileData, profileEmoji: v })} />
+
                   <div style={{ marginBottom: '24px' }}>
                     <label style={fieldLabelStyle} htmlFor="settings-email">
-                      Email Address
+                      {'Email Address'}
                     </label>
                     <input
                       id="settings-email"
@@ -639,63 +633,8 @@ export const Settings: React.FC = () => {
                         cursor: 'not-allowed'
                       }}
                     />
-                    <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px' }}>Email cannot be changed</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px' }}>{'Email cannot be changed'}</p>
                   </div>
-
-                  <div style={{ marginBottom: '24px' }}>
-                    <label style={fieldLabelStyle}>
-                      Your emoji
-                    </label>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginBottom: '12px' }}>
-                      Pick an emoji to use as your picture
-                    </p>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '16px' }}>
-                      <div style={{
-                        width: '64px',
-                        height: '64px',
-                        borderRadius: '16px',
-                        background: 'rgba(21, 128, 61, 0.15)',
-                        border: '2px solid rgba(21, 128, 61, 0.3)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '36px',
-                        lineHeight: 1
-                      }}>
-                        {profileData.profileEmoji}
-                      </div>
-                      <span style={bodyTextStyle}>Current emoji</span>
-                    </div>
-                    {/* auto-fill, not a fixed 8 columns: 8 x 44px + gaps is 408px, wider than a 390px phone's content area (the overflow walk found it the first time it measured Settings). */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))', gap: '8px' }}>
-                      {profileEmojis.map((emoji) => (
-                        <button
-                          key={emoji}
-                          onClick={() => setProfileData({...profileData, profileEmoji: emoji})}
-                          style={{
-                            width: '44px',
-                            height: '44px',
-                            fontSize: '24px',
-                            lineHeight: 1,
-                            // A <button> inherits the browser's black, not the theme's text colour: 1.43:1 on the
-                            // dark card, which the contrast walk found the first time it captured Settings.
-                            color: 'var(--text-primary)',
-                            background: profileData.profileEmoji === emoji ? 'rgba(21, 128, 61, 0.2)' : 'var(--surface-hover)',
-                            border: profileData.profileEmoji === emoji ? '2px solid #15803d' : '1px solid var(--border-light)',
-                            borderRadius: '10px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            transition: 'all 0.2s'
-                          }}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
 
                   <button
                     onClick={handleProfileSave}
@@ -712,7 +651,7 @@ export const Settings: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
-                      transition: 'all 0.3s',
+                      transition: 'var(--t-ui)',
                       opacity: isSaving ? 0.7 : 1
                     }}
                     onMouseEnter={(e) => !isSaving && ((e.target as HTMLButtonElement).style.background = 'var(--brand-dark-green)')}
@@ -724,7 +663,7 @@ export const Settings: React.FC = () => {
 
                   {saveSuccess && (
                     <div style={successBannerStyle}>
-                      Settings saved.
+                      {'Settings saved.'}
                     </div>
                   )}
 
@@ -745,7 +684,7 @@ export const Settings: React.FC = () => {
 
               {activeTab === 'security' && (
                 <div>
-                  <h2 style={sectionTitleStyle}>Security Settings</h2>
+                  <h2 style={sectionTitleStyle}>{'Security'}</h2>
 
                   {/* Error Message */}
                   {saveError && (
@@ -759,7 +698,7 @@ export const Settings: React.FC = () => {
                       borderRadius: '8px',
                       marginBottom: '20px'
                     }}>
-                      <AlertCircle size={20} style={{ color: 'var(--accent-red)' }} />
+                      <AlertCircle size={20} style={{ color: 'var(--re-ink)' }} />
                       <p style={redTextStyle}>{saveError}</p>
                     </div>
                   )}
@@ -777,20 +716,21 @@ export const Settings: React.FC = () => {
                       marginBottom: '20px'
                     }}>
                       <Check size={20} style={{ color: 'var(--brand-green-glow)' }} />
-                      <p style={{ color: 'var(--brand-green-glow)', fontSize: '14px', fontWeight: '600', margin: 0 }}>Password changed.</p>
+                      <p style={{ color: 'var(--brand-green-glow)', fontSize: '14px', fontWeight: '600', margin: 0 }}>{'Password changed.'}</p>
                     </div>
                   )}
 
                   <div style={{ marginBottom: '24px' }}>
-                    <label style={fieldLabelStyle}>
-                      Current Password
+                    <label style={fieldLabelStyle} htmlFor="settings-current-password">
+                      {'Current password'}
                     </label>
                     <div style={{ position: 'relative' }}>
                       <input
                         type={showCurrentPassword ? 'text' : 'password'}
+                        id="settings-current-password"
+                        autoComplete="current-password"
                         value={passwordData.currentPassword}
                         onChange={(e) => setPasswordData({...passwordData, currentPassword: e.target.value})}
-                        placeholder="Enter current password"
                         style={{
                           width: '100%',
                           padding: '12px 44px 12px 12px',
@@ -805,34 +745,27 @@ export const Settings: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                        style={{
-                          position: 'absolute',
-                          right: '12px',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          padding: '4px',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
+                        className="fp-pw-eye"
+                        aria-label={showCurrentPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showCurrentPassword}
                       >
-                        {showCurrentPassword ? <EyeOff size={20} color="#64748b" /> : <Eye size={20} color="#64748b" />}
+                        {showCurrentPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
 
                   <div style={{ marginBottom: '24px' }}>
-                    <label style={fieldLabelStyle}>
-                      New Password
+                    <label style={fieldLabelStyle} htmlFor="settings-new-password">
+                      {'New password'}
                     </label>
                     <div style={{ position: 'relative' }}>
                       <input
                         type={showNewPassword ? 'text' : 'password'}
+                        id="settings-new-password"
+                        autoComplete="new-password"
+                        aria-describedby="settings-password-checks"
                         value={passwordData.newPassword}
                         onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
-                        placeholder="Enter new password"
                         style={{
                           width: '100%',
                           padding: '12px 44px 12px 12px',
@@ -847,33 +780,27 @@ export const Settings: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        style={{
-                          position: 'absolute',
-                          right: '12px',
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'none',
-                          border: 'none',
-                          cursor: 'pointer',
-                          padding: '4px',
-                          display: 'flex',
-                          alignItems: 'center'
-                        }}
+                        className="fp-pw-eye"
+                        aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showNewPassword}
                       >
-                        {showNewPassword ? <EyeOff size={20} color="#64748b" /> : <Eye size={20} color="#64748b" />}
+                        {showNewPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
 
+                  <PasswordChecklist password={passwordData.newPassword} id="settings-password-checks" />
+
                   <div style={{ marginBottom: '32px' }}>
-                    <label style={fieldLabelStyle}>
-                      Confirm New Password
+                    <label style={fieldLabelStyle} htmlFor="settings-confirm-password">
+                      {'Confirm new password'}
                     </label>
                     <input
+                      id="settings-confirm-password"
+                      autoComplete="new-password"
                       type="password"
                       value={passwordData.confirmPassword}
                       onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
-                      placeholder="Confirm new password"
                       className="fp-input"
                     />
                   </div>
@@ -890,29 +817,15 @@ export const Settings: React.FC = () => {
                       fontSize: '14px',
                       fontWeight: '600',
                       cursor: isSaving ? 'not-allowed' : 'pointer',
-                      transition: 'all 0.3s',
+                      transition: 'var(--t-ui)',
                       opacity: isSaving ? 0.7 : 1
                     }}
                     onMouseEnter={(e) => !isSaving && ((e.target as HTMLButtonElement).style.background = 'var(--brand-dark-green)')}
                     onMouseLeave={(e) => !isSaving && ((e.target as HTMLButtonElement).style.background = 'var(--brand-main-green)')}
                   >
-                    {isSaving ? 'Updating...' : 'Update Password'}
+                    {isSaving ? 'Updating...' : 'Update password'}
                   </button>
 
-                  <div style={{ marginTop: '32px', padding: '16px', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)', borderRadius: '8px' }}>
-                    <div style={{ display: 'flex', gap: '12px' }}>
-                      <Shield size={20} color="#3b82f6" style={{ flexShrink: 0 }} />
-                      <div>
-                        <p style={{ color: 'var(--accent-blue)', fontWeight: '600', fontSize: '14px', marginBottom: '4px' }}>Password Requirements</p>
-                        <ul style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: '1.6', margin: 0, paddingLeft: '20px' }}>
-                          <li>At least 8 characters long</li>
-                          <li>Contains uppercase and lowercase letters</li>
-                          <li>Includes at least one number</li>
-                          <li>Has at least one special character</li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               )}
 
@@ -923,7 +836,7 @@ export const Settings: React.FC = () => {
               {activeTab === 'integrations' && (
                 <div>
                   <h2 style={sectionTitleStyle}>
-                    Integrations
+                    {'Integrations'}
                   </h2>
                   {/* A one-line contents list. Everything below was already here and was
                       still asked for as a new feature, because the panel names did not
@@ -938,16 +851,16 @@ export const Settings: React.FC = () => {
                   {features?.simplefin !== false ? (
                     <div style={{ marginBottom: '32px' }}>
                       <h3 className="fp-section-title">
-                        SimpleFin
+                        {'SimpleFin'}
                       </h3>
                       <p className="fp-hint-block">
-                        Connect your bank accounts automatically with SimpleFin. Import transactions and keep your accounts in sync.
+                        {'Connect your bank accounts automatically with SimpleFin. Import transactions and keep your accounts in sync.'}
                       </p>
                       <SimpleFinSettings />
                     </div>
                   ) : (
                     <div style={{ marginBottom: '32px', padding: '16px', background: 'var(--surface-hover)', border: '1px solid var(--border-light)', borderRadius: '8px' }}>
-                      <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px' }}>SimpleFin</h3>
+                      <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px' }}>{'SimpleFin'}</h3>
                       <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>SimpleFin is not enabled on this server. Set <code>SIMPLEFIN_ENABLED=true</code> to activate it.</p>
                     </div>
                   )}
@@ -956,16 +869,16 @@ export const Settings: React.FC = () => {
                   {features?.investments !== false ? (
                     <div style={{ marginBottom: '32px' }}>
                       <h3 className="fp-section-title">
-                        Investment Tracking
+                        {'Investment Tracking'}
                       </h3>
                       <p className="fp-hint-block">
-                        Track your stocks, ETFs, and other investments. Monitor portfolio performance and get real-time quotes.
+                        {'Track your stocks, ETFs, and other investments. Monitor portfolio performance and get real-time quotes.'}
                       </p>
                       <InvestmentSettings />
                     </div>
                   ) : (
                     <div style={{ marginBottom: '32px', padding: '16px', background: 'var(--surface-hover)', border: '1px solid var(--border-light)', borderRadius: '8px' }}>
-                      <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px' }}>Investment Tracking</h3>
+                      <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '8px' }}>{'Investment Tracking'}</h3>
                       <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Investment tracking is not enabled on this server. Set <code>INVESTMENT_TRACKING_ENABLED=true</code> to activate it.</p>
                     </div>
                   )}
@@ -975,11 +888,10 @@ export const Settings: React.FC = () => {
                   {user?.is_admin && (
                     <div style={{ marginBottom: '32px' }}>
                       <h3 className="fp-section-title">
-                        Automatic CSV Import
+                        {'Automatic CSV Import'}
                       </h3>
                       <p className="fp-hint-block">
-                        Watch a folder on the server and import any CSV dropped into it. Import the
-                        first file of a new bank format manually so the column mapping is learned.
+                        {'Watch a folder on the server and import any CSV dropped into it. Import the first file of a new bank format manually so the column mapping is learned.'}
                       </p>
                       <ImportSources />
                     </div>
@@ -989,12 +901,10 @@ export const Settings: React.FC = () => {
                       per-user and reach only that user's own data */}
                   <div style={{ marginBottom: '32px' }}>
                     <h3 className="fp-section-title">
-                      Agent Access
+                      {'Agent Access'}
                     </h3>
                     <p className="fp-hint-block">
-                      Give an LLM or a script read access to your data, and let it
-                      propose corrections. Changes that create transactions or move
-                      budgets wait for your approval.
+                      {'Give an LLM or a script read access to your data, and let it propose corrections. Changes that create transactions or move budgets wait for your approval.'}
                     </p>
                     <AgentAccess />
                   </div>
@@ -1003,9 +913,9 @@ export const Settings: React.FC = () => {
 
               {activeTab === 'modules' && (
                 <div>
-                  <h2 style={{ fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '8px' }}>Modules</h2>
+                  <h2 style={{ fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '8px' }}>{'Modules'}</h2>
                   <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', fontSize: '14px' }}>
-                    Modules are features granted by your plan. You can hide them from the sidebar without losing access.
+                    {'Modules are features granted by your plan. You can hide them from the sidebar without losing access.'}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {moduleRegistry
@@ -1018,8 +928,10 @@ export const Settings: React.FC = () => {
               {activeTab === 'notifications' && (
                 <div>
                   <h2 style={sectionTitleStyle}>Notification Preferences</h2>
+                  {/* Core's own: the one email switch (`notification_email`), read by the CSV import review and the weekly and
+                      monthly reports. Hosted finPal's per-kind Notifications panel stays hosted. */}
 
-                  {Object.entries(notificationSettings).map(([key, value]) => (
+                  {Object.entries(emailPrefs).map(([key, value]) => (
                     <div key={key} style={{
                       padding: '16px',
                       background: 'var(--surface-hover)',
@@ -1050,7 +962,7 @@ export const Settings: React.FC = () => {
                           type="checkbox"
                           aria-label={NOTIFICATION_LABELS[key as keyof typeof NOTIFICATION_LABELS]}
                           checked={value}
-                          onChange={(e) => setNotificationSettings({...notificationSettings, [key]: e.target.checked})}
+                          onChange={(e) => setEmailPrefs({...emailPrefs, [key]: e.target.checked})}
                           style={{ opacity: 0, width: 0, height: 0 }}
                         />
                         <span style={{
@@ -1081,7 +993,7 @@ export const Settings: React.FC = () => {
                   ))}
 
                   <button
-                    onClick={handleNotificationsSave}
+                    onClick={handleEmailPrefsSave}
                     disabled={isSaving}
                     style={{
                       marginTop: '20px',
@@ -1134,17 +1046,16 @@ export const Settings: React.FC = () => {
                   endpoint for one form. */}
               {activeTab === 'preferences' && (
                 <div>
-                  <h2 style={sectionTitleStyle}>Preferences</h2>
+                  <h2 style={sectionTitleStyle}>{'Preferences'}</h2>
                   <p className="fp-hint" style={{ marginBottom: 28 }}>
-                    How finPal behaves for you. These change what you see, never
-                    what is stored.
+                    {'How finPal behaves for you. These change what you see, never what is stored.'}
                   </p>
 
-                  {/* Here rather than on the Modules tab: that tab is absent for a plan with no
-                      modules, and this switch is for everyone. */}
-                  <div style={{ marginBottom: '24px' }}>
-                    <LearningSwitch />
-                  </div>
+                  {/* *** LEARN AS YOU GO LEADS PREFERENCES (UX audit 2026-11-20 P1-8). *** It sat on Security, under
+                      two-step sign-in, where nobody looks for it; the site and the brief say "turn it off in Settings",
+                      and how finPal teaches you is how it behaves for you. Not on Modules: that tab is absent for a
+                      plan with no modules, and this switch is for everyone. */}
+                  <LearningSwitch />
 
                   <div style={{ marginBottom: '24px' }}>
                     {/* *** A <label> THAT NAMES NOTHING IS DECORATIVE TEXT. ***
@@ -1155,7 +1066,7 @@ export const Settings: React.FC = () => {
                         combo box. Associating them costs one attribute each and
                         changes nothing visually. */}
                     <label style={fieldLabelStyle} htmlFor="settings-currency">
-                      Default Currency
+                      {'Default Currency'}
                     </label>
                     <select
                       id="settings-currency"
@@ -1172,7 +1083,7 @@ export const Settings: React.FC = () => {
 
                   <div style={{ marginBottom: '32px' }}>
                     <label style={fieldLabelStyle} htmlFor="settings-timezone">
-                      Timezone
+                      {'Timezone'}
                     </label>
                     <select
                       id="settings-timezone"
@@ -1192,7 +1103,7 @@ export const Settings: React.FC = () => {
                       onboarded and would otherwise have no way to use it. */}
                   <div style={{ marginBottom: '32px' }}>
                     <label style={fieldLabelStyle} htmlFor="settings-number-format">
-                      Number format
+                      {'Number format'}
                     </label>
                     <select
                       id="settings-number-format"
@@ -1215,8 +1126,7 @@ export const Settings: React.FC = () => {
                       ))}
                     </select>
                     <p className="fp-hint">
-                      How amounts are shown throughout finPal. Typing an amount accepts
-                      either a comma or a dot whichever you choose.
+                      {'How amounts are shown throughout finPal. Typing an amount accepts either a comma or a dot whichever you choose.'}
                     </p>
                   </div>
 
@@ -1245,16 +1155,16 @@ export const Settings: React.FC = () => {
 
               {activeTab === 'categories-rules' && (
                 <div data-testid="settings-categories-rules">
-                  <h2 style={sectionTitleStyle}>Categories and rules</h2>
-                  <p className="fp-hint" style={{ marginTop: 0 }}>The names your money is sorted by, and the rules that sort new transactions for you.</p>
+                  <h2 style={sectionTitleStyle}>{'Categories and rules'}</h2>
+                  <p className="fp-hint" style={{ marginTop: 0 }}>{'The names your money is sorted by, and the rules that sort new transactions for you.'}</p>
                   <div className="fp-settings-cards">
                     <RouterLink to="/categories" className="fp-settings-card">
-                      <b>Categories</b>
-                      <span>Add, rename or group categories, and choose each one's kind: fixed, flexible or non-monthly.</span>
+                      <b>{'Categories'}</b>
+                      <span>{'Add, rename or group categories, and choose each one\'s kind: fixed, flexible or non-monthly.'}</span>
                     </RouterLink>
                     <RouterLink to="/rules" className="fp-settings-card">
-                      <b>Rules</b>
-                      <span>Sort new transactions automatically, by description, amount or account.</span>
+                      <b>{'Rules'}</b>
+                      <span>{'Sort new transactions automatically, by description, amount or account.'}</span>
                     </RouterLink>
                   </div>
                 </div>
@@ -1262,7 +1172,7 @@ export const Settings: React.FC = () => {
 
               {activeTab === 'data' && (
                 <div>
-                  <h2 style={sectionTitleStyle}>Data & Privacy</h2>
+                  <h2 style={sectionTitleStyle}>{'Data & Privacy'}</h2>
 
                   {/* *** THE STATEMENT GOES FIRST, ABOVE EXPORT AND DELETE. ***
                       Owner requirement 2026-09-14: users must know what they
@@ -1306,7 +1216,7 @@ export const Settings: React.FC = () => {
                       rel="noopener noreferrer"
                       style={{ color: 'var(--kt-green)', textDecoration: 'none' }}
                     >
-                      Privacy Policy
+                      {'Privacy Policy'}
                     </a>
                     {' · '}
                     <a
@@ -1315,7 +1225,7 @@ export const Settings: React.FC = () => {
                       rel="noopener noreferrer"
                       style={{ color: 'var(--kt-green)', textDecoration: 'none' }}
                     >
-                      Terms of Service
+                      {'Terms of Service'}
                     </a>
                   </p>
 
@@ -1331,14 +1241,14 @@ export const Settings: React.FC = () => {
                       borderRadius: '8px',
                       marginBottom: '20px'
                     }}>
-                      <AlertCircle size={20} style={{ color: 'var(--accent-red)' }} />
+                      <AlertCircle size={20} style={{ color: 'var(--re-ink)' }} />
                       <p style={redTextStyle}>{saveError}</p>
                     </div>
                   )}
 
                   <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--surface-hover)', border: '1px solid var(--border-light)', borderRadius: '8px' }}>
-                    <h3 style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600', marginBottom: '8px' }}>Export Your Data</h3>
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '12px' }}>Download all your financial data in JSON format</p>
+                    <h3 style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600', marginBottom: '8px' }}>{'Export Your Data'}</h3>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '12px' }}>{'Download all your financial data in JSON format'}</p>
                     <button
                       onClick={handleExportData}
                       disabled={isExporting}
@@ -1350,7 +1260,7 @@ export const Settings: React.FC = () => {
                         color: 'var(--btn-secondary-text)',
                         fontSize: '14px',
                         cursor: isExporting ? 'not-allowed' : 'pointer',
-                        transition: 'all 0.3s',
+                        transition: 'var(--t-ui)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
@@ -1363,8 +1273,8 @@ export const Settings: React.FC = () => {
                   </div>
 
                   <div style={{ padding: '16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px' }}>
-                    <h3 style={{ color: 'var(--accent-red)', fontSize: '16px', fontWeight: '600', marginBottom: '8px' }}>Delete Account</h3>
-                    <p style={{ color: 'var(--re-ink)', fontSize: '14px', marginBottom: '12px' }}>Permanently delete your account and all associated data</p>
+                    <h3 style={{ color: 'var(--re-ink)', fontSize: '16px', fontWeight: '600', marginBottom: '8px' }}>{'Delete Account'}</h3>
+                    <p style={{ color: 'var(--re-ink)', fontSize: '14px', marginBottom: '12px' }}>{'Permanently delete your account and all associated data'}</p>
                     <button
                       onClick={() => setShowDeleteModal(true)}
                       style={{
@@ -1372,18 +1282,18 @@ export const Settings: React.FC = () => {
                         background: 'rgba(239, 68, 68, 0.2)',
                         border: '1px solid rgba(239, 68, 68, 0.5)',
                         borderRadius: '8px',
-                        color: 'var(--accent-red)',
+                        color: 'var(--re-ink)',
                         fontSize: '14px',
                         cursor: 'pointer',
                         fontWeight: '600',
-                        transition: 'all 0.3s',
+                        transition: 'var(--t-ui)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px'
                       }}
                     >
                       <Trash2 size={16} />
-                      Delete Account
+                      {'Delete Account'}
                     </button>
                   </div>
                 </div>
@@ -1391,7 +1301,7 @@ export const Settings: React.FC = () => {
 
               {activeTab === 'about' && (
                 <div>
-                  <h2 style={sectionTitleStyle}>About finPal</h2>
+                  <h2 style={sectionTitleStyle}>{'About finPal'}</h2>
 
                   {/* *** ONBOARDING RUNS ONCE AND NOTHING LINKED BACK TO IT ***
                       (owner, 2026-09-14: "the onboaridng happens once and user
@@ -1422,10 +1332,10 @@ export const Settings: React.FC = () => {
                     }}
                   >
                     <div style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
-                      Show the introduction again
+                      {'Show the introduction again'}
                     </div>
                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.8125rem' }}>
-                      Mountains, coins, gear and badges
+                      {'Mountains, coins, gear and badges'}
                     </div>
                   </button>
 
@@ -1433,31 +1343,30 @@ export const Settings: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
                       <img
                         src="/finPal.png?v=2611"
-                        alt="finPal"
+                        alt={'finPal'}
                         style={{ height: '64px', width: 'auto' }}
                       />
                       <div>
-                        <h3 style={{ color: 'var(--text-primary)', fontSize: '20px', fontWeight: '600', marginBottom: '4px' }}>finPal</h3>
-                        <p style={bodyTextStyle}>Version 1.0.0</p>
+                        <h3 style={{ color: 'var(--text-primary)', fontSize: '20px', fontWeight: '600', marginBottom: '4px' }}>{'finPal'}</h3>
+                        <p style={bodyTextStyle}>{'Version 1.0.0'}</p>
                       </div>
                     </div>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6' }}>
-                      A modern, privacy-first personal finance management application. Track expenses, manage budgets,
-                      split shared costs with your household, and gain insights into your spending habits.
+                      {'A modern, privacy-first personal finance management application. Track expenses, manage budgets, split shared costs with your household, and gain insights into your spending habits.'}
                     </p>
                   </div>
 
                   <div style={{ marginBottom: '24px', padding: '20px', background: 'var(--surface-hover)', border: '1px solid var(--border-light)', borderRadius: '12px' }}>
-                    <h3 style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600', marginBottom: '16px' }}>Features</h3>
+                    <h3 style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600', marginBottom: '16px' }}>{'Features'}</h3>
                     <ul style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '2', paddingLeft: '20px', margin: 0 }}>
-                      <li>Multi-currency expense tracking</li>
-                      <li>Smart auto-categorization with custom rules</li>
-                      <li>Budget management with rollover support</li>
-                      <li>Bill splitting with group expense tracking</li>
-                      <li>Bank integration via SimpleFin</li>
-                      <li>Investment portfolio tracking</li>
-                      <li>Recurring transaction detection</li>
-                      <li>Detailed analytics and reports</li>
+                      <li>{'Multi-currency expense tracking'}</li>
+                      <li>{'Smart auto-categorization with custom rules'}</li>
+                      <li>{'Budget management with rollover support'}</li>
+                      <li>{'Bill splitting with group expense tracking'}</li>
+                      <li>{'Bank integration via SimpleFin'}</li>
+                      <li>{'Investment portfolio tracking'}</li>
+                      <li>{'Recurring transaction detection'}</li>
+                      <li>{'Detailed analytics and reports'}</li>
                     </ul>
                   </div>
 
@@ -1465,17 +1374,16 @@ export const Settings: React.FC = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
                       <img
                         src="/palStack.png?v=2611"
-                        alt="palStack"
+                        alt={'palStack'}
                         style={{ height: '32px', width: 'auto' }}
                       />
-                      <h3 style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600' }}>Part of {branding.parentBrand}</h3>
+                      <h3 style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: '600' }}>{`Part of ${branding.parentBrand}`}</h3>
                     </div>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: '1.6', marginBottom: '12px' }}>
-                      finPal is part of the {branding.parentBrand} ecosystem - a suite of privacy-focused
-                      productivity tools designed to help you manage your digital life.
+                      {`finPal is part of the ${branding.parentBrand} ecosystem - a suite of privacy-focused productivity tools designed to help you manage your digital life.`}
                     </p>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '13px', fontStyle: 'italic' }}>
-                      "That's what pals do – they show up and help with the everyday stuff."
+                    <p style={{ color: 'var(--text-muted)', fontSize: '14px', fontStyle: 'italic' }}>
+                      {'"That\'s what pals do – they show up and help with the everyday stuff."'}
                     </p>
                     <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '16px' }}>
                       {/* "finPal Core", not "finPal": the project is dual licensed —
@@ -1510,11 +1418,6 @@ export const Settings: React.FC = () => {
               )}
             </div>
 
-            {/* Footer */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '32px', borderTop: '1px solid var(--border-light)', marginTop: '40px' }}>
-              <img src="/palStack.png?v=2611" alt="palStack" style={{ height: '24px', width: 'auto', opacity: 0.7 }} />
-              <p className="fp-meta">Part of the {branding.parentBrand} ecosystem</p>
-            </div>
           </div>
         </div>
 
@@ -1531,7 +1434,7 @@ export const Settings: React.FC = () => {
           justifyContent: 'center',
           zIndex: 1000
         }}>
-          <div style={{
+          <div role="dialog" aria-modal="true" aria-labelledby="settings-delete-title" style={{
             background: 'var(--bg-secondary)',
             border: '1px solid rgba(239, 68, 68, 0.3)',
             borderRadius: '16px',
@@ -1540,7 +1443,7 @@ export const Settings: React.FC = () => {
             width: '90%'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h3 style={{ color: 'var(--accent-red)', fontSize: '20px', fontWeight: '600', margin: 0 }}>Delete Account</h3>
+              <h3 id="settings-delete-title" style={{ color: 'var(--re-ink)', fontSize: '20px', fontWeight: '600', margin: 0 }}>{'Delete Account'}</h3>
               <button
                 onClick={() => {
                   setShowDeleteModal(false);
@@ -1583,20 +1486,20 @@ export const Settings: React.FC = () => {
                 borderRadius: '8px',
                 marginBottom: '16px'
               }}>
-                <AlertCircle size={18} style={{ color: 'var(--accent-red)' }} />
-                <p style={{ color: 'var(--accent-red)', fontSize: '13px', margin: 0 }}>{saveError}</p>
+                <AlertCircle size={18} style={{ color: 'var(--re-ink)' }} />
+                <p style={{ color: 'var(--re-ink)', fontSize: '14px', margin: 0 }}>{saveError}</p>
               </div>
             )}
 
             <div style={{ marginBottom: '24px' }}>
               <label style={fieldLabelStyle}>
-                Enter your password to confirm
+                {'Enter your password to confirm'}
               </label>
               <input
                 type="password"
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
-                placeholder="Your password"
+                placeholder={'Your password'}
                 className="fp-input"
               />
             </div>
@@ -1620,7 +1523,7 @@ export const Settings: React.FC = () => {
                   fontWeight: '500'
                 }}
               >
-                Cancel
+                {'Cancel'}
               </button>
               <button
                 onClick={handleDeleteAccount}

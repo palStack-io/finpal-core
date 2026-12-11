@@ -1831,7 +1831,11 @@ const cases: Case[] = [
   ['accounts', Accounts as React.FC],
   // Settings (D-313): a two-pane page that was never captured, which is how a ~100px content strip at 390px went unseen.
   ['settings', Settings as React.FC],
-  ['settings-guide', withGuide(Settings as React.FC, 'settings', false), async () => findGuideCard(/Settings: how finPal works/)],
+  // Settings (core catch-up Task 14): like the Dashboard, its tips card opens only when the "?" asks, so the walk asks.
+  ['settings-guide', withGuide(Settings as React.FC, 'settings', false), async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Settings: how finPal works/);
+  }],
   ['settings-guide-button', withGuide(Settings as React.FC, 'settings', true), async () => findGuideButton()],
   // Page guides: the first-open card, then the help button once it is dismissed.
   // Accounts and Goals open their tips card from the toolbar's "?" (premium's Wave 1, core catch-up Task 8).
