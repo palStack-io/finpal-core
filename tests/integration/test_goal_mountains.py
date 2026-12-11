@@ -409,6 +409,16 @@ def _client_shared_file_paths(name):
 SHARED_CLIENT_FILES = ('mountainSilhouettes.ts',)
 
 
+# *** CORE AND THE PHONE DIFFER ON PURPOSE UNTIL THE PHONE REGENERATES (core catch-up Task 4, 2026-12-11). ***
+# Core's web now draws every mountain from the real-elevation outlines (`peakShapes.ts`, Dashboard C), as hosted
+# finPal has since 2026-11-20; finpal-mobile still holds the hand-drawn table. strict: the day the phone copies the
+# new file these pass again, and the xfail turns red to say "remove me". CI has no phone checkout and skips them.
+_PHONE_NOT_REGENERATED = pytest.mark.xfail(
+    strict=True,
+    reason='finpal-mobile keeps the hand-drawn mountainSilhouettes.ts until it is regenerated from peakShapes.ts')
+
+
+@_PHONE_NOT_REGENERATED
 @pytest.mark.parametrize('filename', SHARED_CLIENT_FILES)
 def test_THE_SHARED_CLIENT_FILES_ARE_BYTE_IDENTICAL(db, filename):
     """*** PARAMETRISED SO ADDING A SHARED FILE MEANS ADDING A NAME, NOT A TEST.
@@ -480,6 +490,7 @@ def test_PEAK_COPY_SAYS_THE_SAME_THING_ON_BOTH_CLIENTS(db):
         + json.dumps(missing, ensure_ascii=False, indent=1))
 
 
+@_PHONE_NOT_REGENERATED
 def test_THE_SILHOUETTE_TABLE_IS_BYTE_IDENTICAL_ON_BOTH_CLIENTS(db):
     """*** THE SHAPES THEMSELVES, NOT JUST THE ARITHMETIC. ***
 

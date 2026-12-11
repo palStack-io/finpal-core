@@ -38,11 +38,15 @@ describe('Everest in the range', () => {
 
   it('the range takes an everest prop and draws it', () => {
     expect(range()).toMatch(/everest\?:/);
-    expect(range()).toMatch(/everestSlot/);
+    expect(range()).toMatch(/data-testid="range-everest"/);
   });
 
-  it('puts it in the MIDDLE slot, with goals either side', () => {
-    expect(range()).toMatch(/Math\.floor\(ordered\.length \/ 2\)/);
+  it('stands it at the back, with goals either side (Dashboard C: `heroRangeLayout.ts`)', () => {
+    // Placement is the pure layout's, tested on its own in heroRangeLayout.test.ts; the drawing paints Everest
+    // before the goals so they stand in front of it.
+    const src = range();
+    expect(src.indexOf('data-testid="range-everest"')).toBeLessThan(src.indexOf('data-testid="range-peak"'));
+    expect(src).toMatch(/hasEverest: Boolean\(climb\)/);
   });
 
   it('renders for a user with NO goals, which is the whole reason', () => {
@@ -60,8 +64,8 @@ describe('Everest in the range', () => {
    */
   const everestDrawing = () => {
     const src = range();
-    const start = src.indexOf('{climb && (() => {');
-    const end = src.indexOf('Tallest first, so shorter peaks', start);
+    const start = src.indexOf('{layout.everest && (() => {');
+    const end = src.indexOf('{/* The South Col route', start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
     return src.slice(start, end);
@@ -82,16 +86,18 @@ describe('Everest in the range', () => {
   });
 
   it('labels itself in METRES, where the goals are in money', () => {
-    expect(range()).toMatch(/summit_m\.toLocaleString\(\)\} m/);
-    // The altitude line is now a ternary — metres when climbing, "base camp"
-    // at zero — so match the metres branch rather than the old literal.
-    expect(range()).toMatch(/you are at \$\{climb\.altitude_m\.toLocaleString\(\)\} m/);
+    // The words say "m", and what fills them is the altitude, not a money figure (core is English-only, so the copy is
+    // the literal; hosted finPal keeps it in its locale files).
+    expect(range()).toContain('`${climb.summit_m.toLocaleString()} m — the shared summit`');
+    // The altitude line is a ternary — metres when climbing, "base camp" at zero.
+    expect(range()).toContain('`you are at ${climb.altitude_m.toLocaleString()} m`');
   });
 
-  it('carries a marker and no progress TRACK', () => {
+  it('carries a marker on the real route and no progress TRACK', () => {
     // A track behind the marker would be a denominator, and the only one this
-    // product prints is the shop price.
-    expect(everestDrawing()).toMatch(/<circle/);
+    // product prints is the shop price. The marker is the climber, placed on the South Col route by elevation.
+    expect(range()).toMatch(/<m\.circle data-testid="range-climber"/);
+    expect(range()).toMatch(/climbPoint\(layout\.everest\.place, climb\.altitude_m/);
     expect(everestDrawing()).not.toMatch(/<rect/);
   });
 
@@ -108,8 +114,8 @@ describe('Everest in the range', () => {
   it("Everest's snow is its own token, never the card colour — a hole on the dark card", () => {
     /* Owner screenshot 2026-09-26: in dark mode the cap was `--bg-card`, so the
        summit vanished into the background. */
-    expect(range()).not.toMatch(/shape\.snow\}\s*fill="var\(--bg-card\)"/);
-    expect(range()).toMatch(/shape\.snow\}\s*fill="var\(--peak-snow\)"/);
+    expect(range()).not.toMatch(/\.snow\}\s*fill="var\(--bg-card\)"/);
+    expect(range()).toMatch(/EVEREST\.snow\}\s*fill="var\(--peak-snow\)"/);
     const css = readFileSync('src/styles/finpal-theme.css', 'utf8');
     const dark = css.slice(css.indexOf('[data-theme="dark"]'));
     const snow = dark.match(/--peak-snow:\s*([^;]+);/);
