@@ -115,6 +115,7 @@ const harness = (markup, theme) => `<!doctype html>
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp-w34.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'core-legacy.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'pointspal.css')}">
 <style>html,body{margin:0}body{background:var(--bg-primary)}
   /* Stands in for <Sidebar/>, which is position:fixed and out of flow — its width
      is reserved by .main-content's margin, so an empty box of the right class

@@ -109,6 +109,11 @@ const TEXT_FLOORS = {
      the better of the two: an icon is not text, and a contrast figure for a
      stand-in glyph was noise dressed as a measurement. */
   'learnpal-range': 16,
+  /* pointsPal redesign (ported 2026-12): the module now has two links (Overview, All cards), not five, so the
+     open sidebar is complete at 17 text elements. */
+  sidebar: 16,
+  /* All cards (ported 2026-12): a hero line, one button and two card rows of four texts each is the page complete. */
+  'pointspal-allcards': 12,
 };
 
 const DEFAULT_TEXT_FLOOR = 20;
@@ -229,6 +234,7 @@ for (const CAPTURED of CAPTURES) {
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp-w34.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'core-legacy.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'pointspal.css')}">
 <style>body{background:var(--bg-primary);margin:0}</style>
 <body>${markup}</body>
 <script src="${join(HERE, 'walk.js')}"></script>`;

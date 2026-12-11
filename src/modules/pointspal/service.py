@@ -608,6 +608,19 @@ def _default_rate() -> dict:
     }
 
 
+#: The words the Best card pickers offer (web and mobile: travel, dining, groceries, gas, shopping, pharmacy,
+#: entertainment, other) against the slugs the card catalogue uses. "shopping" and "pharmacy" match no catalogue
+#: program at all (measured on the demo catalogue 2026-10-24: online_shopping 73, drugstores 73, shopping 0,
+#: pharmacy 0), so those two chips always answered "no card covers this". An exact match still wins.
+PICKER_ALIASES = {'shopping': 'online_shopping', 'pharmacy': 'drugstores', 'travel': 'travel_portal'}
+
+
+def find_category(recommendations, category):
+    """The optimizer row for `category`: the exact slug if a card covers it, else the picker word's catalogue slug."""
+    by_category = {r['category']: r for r in recommendations}
+    return by_category.get(category) or by_category.get(PICKER_ALIASES.get(category, ''))
+
+
 def build_optimizer(user_id: str) -> list:
     """
     Return per-category card recommendations for the user.
@@ -688,6 +701,8 @@ def build_optimizer(user_id: str) -> list:
                 'card_nickname': card.card_nickname,
                 'program_name': card.program.program_name if card.program else None,
                 'issuer': card.program.issuer if card.program else None,
+                # "Cash Back", "Points" or "Miles": how a client words the rate ("2% back" vs "4x").
+                'currency_name': card.program.currency_name if card.program else None,
                 'multiplier': multiplier,
                 'effective_cpp': effective_cpp,
                 'tpg_cpp': rate['tpg_cpp'],

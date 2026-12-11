@@ -33,7 +33,7 @@ interface CardEditModalProps {
   onCancel: () => void;
 }
 
-const CardEditModal: React.FC<CardEditModalProps> = ({ card, onSave, onCancel }) => {
+export const CardEditModal: React.FC<CardEditModalProps> = ({ card, onSave, onCancel }) => {
   const { money } = useMoney();
   const [programQuery, setProgramQuery] = useState('');
   const [programs, setPrograms] = useState<Program[]>([]);
