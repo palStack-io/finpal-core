@@ -56,12 +56,12 @@ import { Eye, EyeOff } from 'lucide-react';
 import { apiErrorMessage } from '../utils/apiError';
 import AuthShell from '../components/auth/AuthShell';
 
-const PAGE = 'linear-gradient(135deg, #0E1711 0%, #16241A 100%)';
-const INK = '#ffffff';
-const SOFT = '#9CB3A3';
-const FIELD_INK = '#e2e8f0';
-const RED = '#f87171';
-const FIELD_LINE = '#517E60';
+const PAGE = 'var(--auth-page)';
+const INK = 'var(--auth-ink)';
+const SOFT = 'var(--auth-muted)';
+const FIELD_INK = 'var(--auth-label)';
+const RED = 'var(--auth-error)';
+const FIELD_LINE = 'var(--auth-line)';
 
 export const ResetPassword: React.FC = () => {
   const navigate = useNavigate();
@@ -135,7 +135,7 @@ export const ResetPassword: React.FC = () => {
 
       if (response.success) {
         setResetSuccess(true);
-        showToast("Password reset.", 'success');
+        showToast('Password reset.', 'success');
       } else {
         showToast(response.message || "We couldn't reset your password. Request a new reset link and try again.", 'error');
       }
@@ -178,12 +178,13 @@ export const ResetPassword: React.FC = () => {
     padding: '0.75rem 1.5rem',
     fontSize: '0.9375rem',
     fontWeight: 600,
-    color: INK,
+    // White on the brand green in BOTH themes (5.02:1); the themed ink is for the card, never for this button.
+    color: '#ffffff',
     background: isLoading ? '#6b7280' : '#15803d',
     border: 'none',
     borderRadius: '10px',
     cursor: isLoading ? 'not-allowed' : 'pointer',
-    transition: 'all 0.2s',
+    transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
     marginTop: '0.25rem',
   };
 
@@ -195,7 +196,7 @@ export const ResetPassword: React.FC = () => {
     fontWeight: 600,
     color: SOFT,
     textDecoration: 'none',
-    transition: 'color 0.2s',
+    transition: 'color 0.2s cubic-bezier(0.23, 1, 0.32, 1)',
   };
 
   const fieldStyle = (bad: boolean): React.CSSProperties => ({
@@ -203,11 +204,11 @@ export const ResetPassword: React.FC = () => {
     padding: '0.6875rem 2.25rem 0.6875rem 0.75rem',
     fontSize: '0.9375rem',
     color: INK,
-    background: 'rgba(255, 255, 255, 0.05)',
+    background: 'var(--auth-input)',
     border: `1px solid ${bad ? RED : FIELD_LINE}`,
     borderRadius: '10px',
     outline: 'none',
-    transition: 'all 0.2s',
+    transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
     boxSizing: 'border-box',
   });
 
@@ -241,12 +242,11 @@ export const ResetPassword: React.FC = () => {
         blurb="The trail joins up again. Your figures are exactly where you left them."
         short
       >
-        <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 700, color: INK }}>
+        <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 600, color: INK }}>
           Your password is set
         </h1>
         <p style={{ margin: '0 0 1.125rem', fontSize: '0.8125rem', color: SOFT, lineHeight: 1.6 }}>
-          Sign in with the new one. The link you just used is now spent — a further
-          change would be a fresh request.
+          Sign in with the new one. The link you just used is now spent — a further change would be a fresh request.
         </p>
         <Link to="/login" style={{ textDecoration: 'none' }}>
           <button type="button" style={primaryButton}
@@ -269,7 +269,7 @@ export const ResetPassword: React.FC = () => {
       {/* *** AN h1, WHERE BOTH STATES OF THIS PAGE OPENED AT h2 AND HAD NO h1.
           *** `every-page.spec.ts` asserts exactly one h1 per route but skips the
           signed-out pages by name, so this outline was never measured. */}
-      <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 700, color: INK }}>
+      <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 600, color: INK }}>
         Choose a new password
       </h1>
       <p style={{ margin: '0 0 1.125rem', fontSize: '0.8125rem', color: SOFT, lineHeight: 1.6 }}>
@@ -280,7 +280,7 @@ export const ResetPassword: React.FC = () => {
       </p>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
-        <label htmlFor="reset-password" style={labelStyle}>New password</label>
+        <label htmlFor="reset-password" style={labelStyle}>{'New password'}</label>
         <div style={{ position: 'relative' }}>
           <input
             id="reset-password"
@@ -291,7 +291,7 @@ export const ResetPassword: React.FC = () => {
             placeholder="Enter new password"
             autoComplete="new-password"
             style={fieldStyle(Boolean(errors.password))}
-            onFocus={(e) => { e.target.style.borderColor = errors.password ? RED : '#22c55e'; }}
+            onFocus={(e) => { e.target.style.borderColor = errors.password ? RED : 'var(--auth-link)'; }}
             onBlur={(e) => { e.target.style.borderColor = errors.password ? RED : FIELD_LINE; }}
           />
           <button
@@ -311,7 +311,7 @@ export const ResetPassword: React.FC = () => {
           At least 8 characters, with an uppercase letter, a lowercase letter and a number.
         </p>
 
-        <label htmlFor="reset-confirm" style={labelStyle}>Confirm</label>
+        <label htmlFor="reset-confirm" style={labelStyle}>{'Confirm'}</label>
         <div style={{ position: 'relative' }}>
           <input
             id="reset-confirm"
@@ -323,7 +323,7 @@ export const ResetPassword: React.FC = () => {
             autoComplete="new-password"
             style={fieldStyle(Boolean(errors.confirmPassword))}
             onFocus={(e) => {
-              e.target.style.borderColor = errors.confirmPassword ? RED : '#22c55e';
+              e.target.style.borderColor = errors.confirmPassword ? RED : 'var(--auth-link)';
             }}
             onBlur={(e) => {
               e.target.style.borderColor = errors.confirmPassword ? RED : FIELD_LINE;
