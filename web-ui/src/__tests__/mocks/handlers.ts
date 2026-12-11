@@ -558,6 +558,10 @@ export const learnpalHandlers = [
   http.get('*/api/v1/learnpal/this-week', () => HttpResponse.json({ enabled: false, lesson: null })),
   http.get('*/api/v1/learnpal/recall', () => HttpResponse.json({ enabled: false, recall: null })),
   http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: false, skills: [] })),
+  // Learn home and its topic page: a person with nothing read yet.
+  http.get('*/api/v1/learnpal/stats', () => HttpResponse.json({ success: true, stats: {
+    lessons: { read: 0, without_body: 0 }, gear: { earned: 0 }, highest: null, recent: [], next: [] } })),
+  http.get('*/api/v1/learnpal/lessons', () => HttpResponse.json({ success: true, lessons: [], read: 0, total: 0 })),
 ];
 
 // ── Investments: holdings with the server's totals and pictures, an empty performance line ──
