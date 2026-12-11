@@ -300,6 +300,41 @@ class BudgetOverview(Resource):
             return {'success': False, 'error': GENERIC_ERROR}, 500
 
 
+@ns.route('/compare')
+class BudgetMonthCompare(Resource):
+    @ns.doc('get_budget_month_compare', security='Bearer')
+    @jwt_required()
+    def get(self):
+        """This month against last month (optionally one category): the Budgets page's small chart."""
+        from src.services.budget.compare import month_compare
+        from src.models.category import Category
+        from src.utils.household import read_scope
+        user_id = get_jwt_identity()
+        month = None
+        raw = request.args.get('month')
+        if raw:
+            try:
+                month = datetime.strptime(raw, '%Y-%m')
+            except ValueError:
+                return {'success': False, 'error': 'month must be YYYY-MM'}, 400
+        category_id = request.args.get('category_id', type=int)
+        if category_id is not None:
+            # A category the caller cannot read is a 404, never a zero.
+            cat = db.session.get(Category, category_id)
+            if cat is None or cat.user_id not in read_scope(user_id):
+                return {'success': False, 'error': 'Category not found'}, 404
+        try:
+            body = month_compare(user_id, month=month, category_id=category_id)
+            # `?months=6`: the last N months as bars (the Budgets row chart), oldest first.
+            n = request.args.get('months', type=int)
+            if n:
+                from src.services.budget.compare import month_series
+                body['series'] = month_series(user_id, category_id=category_id, months=n)
+            return {'success': True, **body}, 200
+        except Exception:
+            logger.exception('BudgetMonthCompare.get failed')
+            return {'success': False, 'error': GENERIC_ERROR}, 500
+
 @ns.route('/<int:id>/progress')
 @ns.param('id', 'Budget ID')
 class BudgetProgress(Resource):
