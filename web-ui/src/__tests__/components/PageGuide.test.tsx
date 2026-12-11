@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PageGuide } from '../../components/guide/PageGuide';
 import { GuideButton } from '../../components/guide/GuideButton';
-import { useGuideStore } from '../../store/guideStore';
+import { guideAutoOpens, useGuideStore } from '../../store/guideStore';
 
 const service = vi.hoisted(() => ({ getGuides: vi.fn(), dismissGuide: vi.fn(), completeTour: vi.fn() }));
 vi.mock('../../services/onboardingService', () => ({ onboardingService: service }));
@@ -62,6 +62,29 @@ describe('PageGuide', () => {
     expect(screen.queryByRole('button', { name: /show me around/i })).toBeNull();
   });
 
+  it('floating (the toolbar\'s pop-up): opens from the "?" over the page, and the X or Escape puts it back', async () => {
+    ready(['goals']);
+    useGuideStore.setState({ reopened: 'goals' } as never);
+    const { container } = render(<PageGuide page="goals" onDemand floating />);
+    expect(container.querySelector('.fp-guide-card--pop')).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Close the tips' }));
+    expect(useGuideStore.getState().reopened).toBeNull();
+    useGuideStore.setState({ reopened: 'goals' } as never);
+    const card = await screen.findByRole('region');
+    fireEvent.keyDown(card, { key: 'Escape' });
+    expect(useGuideStore.getState().reopened).toBeNull();
+  });
+
+  it('"Hide these tips on every page" dismisses every page the guide knows (polish audit X-09)', async () => {
+    ready();
+    service.dismissGuide.mockImplementation(async (page: string) => ({ dismissed: [...useGuideStore.getState().dismissed, page], toured: [] }));
+    render(<PageGuide page="goals" />);
+    await userEvent.click(screen.getByTestId('guide-hide-all'));
+    expect(service.dismissGuide).toHaveBeenCalledWith('goals');
+    expect(service.dismissGuide).toHaveBeenCalledWith('accounts');
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
   it('is decorative: the picture is hidden from assistive technology', () => {
     ready();
     const { container } = render(<PageGuide page="goals" />);
@@ -110,5 +133,33 @@ describe('GuideButton', () => {
     await userEvent.click(screen.getByRole('button', { name: /got it/i }));
     expect(service.dismissGuide).not.toHaveBeenCalled();     // closing a reopened card is not a second dismissal
     expect(screen.queryByRole('region')).toBeNull();
+  });
+});
+
+describe('the tips card folds after the first dismissal anywhere (critique C3)', () => {
+  const state = (dismissed: string[]) => ({ status: 'ready' as const, pages: { goals: GOALS, accounts: ACCOUNTS },
+    dismissed: dismissed as never });
+
+  it('opens by itself only before any card was put away, and never on a phone', () => {
+    expect(guideAutoOpens(state([]), 'goals', false)).toBe(true);
+    expect(guideAutoOpens(state(['accounts']), 'goals', false)).toBe(false);
+    expect(guideAutoOpens(state([]), 'goals', true)).toBe(false);
+    expect(guideAutoOpens({ ...state([]), status: 'loading' as never }, 'goals', false)).toBe(false);
+  });
+
+  it('after Accounts was dismissed, Goals shows no card but offers the "?", which opens it', async () => {
+    ready(['accounts']);
+    render(<><GuideButton page="goals" /><PageGuide page="goals" /></>);
+    expect(screen.queryByRole('region')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /about this page/i }));
+    expect(screen.getByRole('region', { name: /goals: every goal is a mountain/i })).toBeInTheDocument();
+  });
+
+  it('has no filled button: the tour is a ghost button', () => {
+    ready();
+    render(<PageGuide page="goals" />);
+    const tour = screen.getByRole('button', { name: /show me around/i });
+    expect(tour.className).toContain('fp-guide-ghost');
+    expect(tour.getAttribute('style') ?? '').not.toContain('background');
   });
 });
