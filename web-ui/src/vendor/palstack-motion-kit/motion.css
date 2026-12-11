@@ -52,3 +52,12 @@ html[data-motion="reduced"] .mk-lift { will-change: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--mk-fast); animation-timing-function: var(--mk-ease); }
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"])::view-transition-old(root), html:not([data-motion="full"])::view-transition-new(root) { animation: none; } }
 html[data-motion="reduced"]::view-transition-old(root), html[data-motion="reduced"]::view-transition-new(root) { animation: none; }
+
+/* Loading placeholders (from finPal, 2026-11-19): grey blocks in the page's shape that breathe slowly, instead of a
+   spinner. No shimmer sweep. The colour is the app's: --mk-skeleton, else --mk-track. Reduced: the blocks hold still.
+   The one infinite animation the kit allows outside a spinner, because it only runs while something is loading. */
+@keyframes mk-breathe { 50% { opacity: 0.55; } }
+.mk-skeleton { display: block; background: var(--mk-skeleton, var(--mk-track, rgba(127, 127, 127, 0.2))); border-radius: 8px;
+  animation: mk-breathe calc(var(--mk-slow) * 4) var(--mk-ease) infinite; }
+html[data-motion="reduced"] .mk-skeleton { animation: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .mk-skeleton { animation: none; } }

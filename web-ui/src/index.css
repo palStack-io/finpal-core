@@ -265,3 +265,6 @@ textarea:focus-visible {
   background-color: var(--primary-green);
   color: white;
 }
+
+/* The shared motion kit's loading placeholders (mk-skeleton) take the theme's light border colour. */
+:root { --mk-skeleton: var(--border-light); }
