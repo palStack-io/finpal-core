@@ -339,6 +339,12 @@ export const categoryHandlers = [
       ],
     })
   ),
+  // Rules: no rules and a quiet month by default (the server's shapes: api/v1/transaction_rules.py).
+  http.get(`${BASE}/api/v1/transaction-rules`, () => HttpResponse.json({ rules: [] })),
+  http.get(`${BASE}/api/v1/transaction-rules/activity`, () => HttpResponse.json({
+    window: { key: 'month', start: '2026-12-01', end: '2026-12-11' }, matched_transactions: 0,
+    counts: { working: 0, waiting: 0, paused: 0 }, rules: [],
+  })),
 ];
 
 // ── pointsPal ─────────────────────────────────────────────────────────────────

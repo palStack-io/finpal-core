@@ -72,7 +72,8 @@ const PAGES_USING_STATCARD = [
   'src/pages/BudgetsMinimal.tsx',
   'src/pages/Accounts.tsx',
   'src/components/CategoryManagement.tsx',
-  'src/components/TransactionRules.tsx',
+  // TransactionRules.tsx left this list on 2026-12-11 (premium's Wave 3): its one answer is in the shared PageHero
+  // (rules working this month, from GET /transaction-rules/activity), not a stat row.
 ];
 
 /** The `.sidebar-nav { … }` rule body. */

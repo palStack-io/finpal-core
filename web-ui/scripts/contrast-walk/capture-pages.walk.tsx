@@ -662,6 +662,13 @@ beforeEach(() => {
           created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
       ],
     })),
+    // This month's matches per rule: the server's shape (src/services/transaction_rule/activity.py). The Rules hero
+    // and its Working / Paused lists read it.
+    http.get('*/api/v1/transaction-rules/activity', () => HttpResponse.json({
+      window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, matched_transactions: 41,
+      counts: { working: 1, waiting: 0, paused: 1 },
+      rules: [{ id: 1, matched: 41, state: 'working' }, { id: 2, matched: 0, state: 'paused' }],
+    })),
     http.get('*/api/v1/transaction-rules/stats', () => HttpResponse.json({
       success: true,
       stats: {
@@ -1760,7 +1767,7 @@ const cases: Case[] = [
     // the button re-enables whether or not anything rendered.
     await screen.findByText(/Salary deposit from the employer payroll run/);
   }],
-  ['rules', TransactionRules as React.FC],
+  ['rules', TransactionRules as React.FC, async () => { await screen.findByTestId('rules-working'); }],
   ['learnpal-range', LearnPalRange as React.FC],
   /**
    * DRIVEN: see the handler's own note. Waits on a sentence from inside the
