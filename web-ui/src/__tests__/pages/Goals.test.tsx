@@ -22,6 +22,13 @@ import { useAuthStore } from '../../store/authStore';
 import { Goals } from '../../pages/Goals';
 import { useGuideStore } from '../../store/guideStore';
 
+/** Wave 1 (2026-11-20): a goal card's Edit and Archive live in its ⋯ ("Options for <name>"). */
+async function openGoalMenu(name: string) {
+  const buttons = await screen.findAllByRole('button', { name: new RegExp(`^Options for ${name}`, 'i') });
+  await userEvent.click(buttons[0]);
+}
+
+
 vi.mock('../../contexts/ToastContext', () => ({
   useToast: () => ({ showToast: vi.fn() }),
   ToastProvider: ({ children }: any) => children,
@@ -366,6 +373,7 @@ describe('Goals page — a goal that spans several accounts (B12)', () => {
     // through its own routes rather than the PUT, so it can live in a panel
     // whose submit sends no account keys. Opening the panel is the new step;
     // nothing about what is asserted below changed.
+    await openGoalMenu('');
     await userEvent.click(await screen.findByRole('button', { name: /^Edit /i }));
     await userEvent.click(await screen.findByRole('button', { name: /Add another account/i }));
     expect(screen.queryByRole('button', { name: /Remove/i })).not.toBeInTheDocument();
@@ -394,6 +402,7 @@ describe('Goals page — a goal that spans several accounts (B12)', () => {
     // through its own routes rather than the PUT, so it can live in a panel
     // whose submit sends no account keys. Opening the panel is the new step;
     // nothing about what is asserted below changed.
+    await openGoalMenu('');
     await userEvent.click(await screen.findByRole('button', { name: /^Edit /i }));
     await userEvent.click(await screen.findByRole('button', { name: /Manage accounts/i }));
     await userEvent.click(screen.getByRole('button', { name: /Add Store card/i }));
@@ -426,6 +435,7 @@ describe('Goals page — a goal that spans several accounts (B12)', () => {
     // through its own routes rather than the PUT, so it can live in a panel
     // whose submit sends no account keys. Opening the panel is the new step;
     // nothing about what is asserted below changed.
+    await openGoalMenu('');
     await userEvent.click(await screen.findByRole('button', { name: /^Edit /i }));
     await userEvent.click(await screen.findByRole('button', { name: /Manage accounts/i }));
     await userEvent.click(screen.getByRole('button', { name: /Add Emergency fund/i }));
@@ -444,6 +454,7 @@ describe('Goals page — a goal that spans several accounts (B12)', () => {
     // through its own routes rather than the PUT, so it can live in a panel
     // whose submit sends no account keys. Opening the panel is the new step;
     // nothing about what is asserted below changed.
+    await openGoalMenu('');
     await userEvent.click(await screen.findByRole('button', { name: /^Edit /i }));
     await userEvent.click(await screen.findByRole('button', { name: /Manage accounts/i }));
     // *** U+2212 MINUS SIGN, NOT A HYPHEN. *** `formatMoney` renders a real
@@ -537,6 +548,13 @@ describe('Goals page — the mountain, when the server sends one', () => {
     expect(screen.getByText(
       /Ben Nevis · 1,345 m · \$13\.33 a month in interest · 19\.99% APR/,
     )).toBeInTheDocument();
+  });
+
+  it('tells the mountain\'s fact on the card, under the goal\'s name (2026-11-21)', async () => {
+    mockGoals([peakGoal(COST_PEAK)]);
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    const fact = await screen.findByTestId(/^goal-fact-/);
+    expect(fact).toHaveTextContent('Ben Nevis · 1,345 m. The summit is the collapsed rim of an ancient volcano.');
   });
 
   it('paints the bar with the COST variable, which is what carries the rule', async () => {
@@ -660,7 +678,8 @@ describe('Goals page — a finished goal reads the WATERMARK', () => {
       { status: 'achieved', progress: 1 },
     )]);
     render(<MemoryRouter><Goals /></MemoryRouter>);
-    expect(await screen.findByText('Pay off Chase Amazon')).toBeInTheDocument();
+    // The name is on the card and on the hero's range (Wave 1), so find the card's.
+    expect(await screen.findByTestId('goal-1')).toHaveTextContent('Pay off Chase Amazon');
     expect(screen.queryByText(/Hardest it ever got/)).toBeNull();
     expect(screen.queryByText(/That is finished/)).toBeNull();
   });
@@ -680,6 +699,7 @@ describe('Goals page — editing a goal', () => {
   it('opens the panel prefilled from the goal', async () => {
     mockGoals([PAYOFF_GOAL], []);
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -706,6 +726,7 @@ describe('Goals page — editing a goal', () => {
     );
 
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
     const name = screen.getByLabelText(/Name/i);
     await userEvent.clear(name);
@@ -733,9 +754,11 @@ describe('Goals page — editing a goal', () => {
     await userEvent.click(screen.getByLabelText('Close panel'));
 
     // ...editing must not, or it is an affordance whose changes are thrown away.
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(screen.getByRole('button', { name: /Edit Pay off Chase Amazon/i }));
     expect(screen.queryByLabelText('Chase Amazon')).toBeNull();
   });
+
 
   it('surfaces the server’s refusal instead of closing as if it saved', async () => {
     mockGoals([PAYOFF_GOAL], []);
@@ -745,6 +768,7 @@ describe('Goals page — editing a goal', () => {
         { status: 403 })),
     );
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
     await userEvent.click(screen.getByRole('button', { name: /Save changes/i }));
 
@@ -759,6 +783,7 @@ describe('Goals page — editing a goal', () => {
     // the user never touched.
     mockGoals([{ ...PAYOFF_GOAL, target_date: '2027-06-30T00:00:00' }], []);
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
     expect((screen.getByLabelText(/Target date/i) as HTMLInputElement).value)
       .toBe('2027-06-30');
@@ -788,8 +813,9 @@ describe('Goals page — the shared page shell', () => {
 
     const shell = container.querySelector('.page-container');
     expect(shell).not.toBeNull();
+    // Wave 1 (2026-11-20): the revamped pages share `.fp-page` (24 px, 16 px side gutters on a phone, revamp.css).
     const outer = shell!.parentElement as HTMLElement;
-    expect(outer.style.padding).toBe('24px');
+    expect(outer.classList.contains('fp-page')).toBe(true);
   });
 });
 
@@ -812,7 +838,7 @@ describe('Goals page — the card opens the editor, and delete asks first', () =
     mockGoals([PAYOFF_GOAL], []);
     server.use(
       http.get(`${BASE}/api/v1/goals/1/contributions`, () =>
-        HttpResponse.json({ success: true, contributions: [] })),
+        HttpResponse.json({ success: true, currency_code: 'USD', contributions: [] })),
       // *** THE ARCHIVE CALL HAS TO BE MOCKED OR THE WHOLE RUN EXITS 1. ***
       // Clicking a real control means a real request, and MSW's
       // `onUnhandledRequest: 'error'` raises OUTSIDE the test: every test still
@@ -827,6 +853,8 @@ describe('Goals page — the card opens the editor, and delete asks first', () =
 
     await userEvent.click(screen.getByRole('button', { name: /Who contributed/i }));
     expect(screen.queryByRole('dialog')).toBeNull();
+
+    await openGoalMenu('Pay off Chase Amazon');
 
     await userEvent.click(screen.getByRole('button', { name: /Archive Pay off Chase Amazon/i }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -861,6 +889,7 @@ describe('Goals page — the card opens the editor, and delete asks first', () =
       }),
     );
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
 
     // First click only ARMS it — nothing has been sent.
@@ -887,6 +916,7 @@ describe('Goals page — the card opens the editor, and delete asks first', () =
       }),
     );
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
     await userEvent.click(screen.getByRole('button', { name: /Delete this goal/i }));
     await userEvent.click(screen.getByRole('button', { name: /Keep it/i }));
@@ -903,11 +933,13 @@ describe('Goals page — the card opens the editor, and delete asks first', () =
   it('does not carry an armed confirm from one goal to another', async () => {
     mockGoals([PAYOFF_GOAL, { ...PAYOFF_GOAL, id: 2, name: 'Emergency fund' }], []);
     render(<MemoryRouter><Goals /></MemoryRouter>);
+    await openGoalMenu('Pay off Chase Amazon');
     await userEvent.click(await screen.findByRole('button', { name: /Edit Pay off Chase Amazon/i }));
     await userEvent.click(screen.getByRole('button', { name: /Delete this goal/i }));
     expect(screen.getByText(/cannot be undone/i)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Close panel/i }));
+    await openGoalMenu('Emergency fund');
     await userEvent.click(screen.getByRole('button', { name: /Edit Emergency fund/i }));
     expect(screen.queryByText(/cannot be undone/i)).toBeNull();
     expect(screen.getByRole('button', { name: /Delete this goal/i })).toBeInTheDocument();
@@ -970,7 +1002,7 @@ describe('Goals page — learnPal is OFF (what most self-hosters run)', () => {
     // *** THE MOUNTAIN IS CORE AND SURVIVES. *** That is the whole C1c redesign:
     // turn learnPal off and a goal keeps its peak, its band and its subline.
     expect(screen.getByText(/What's costing you/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ben Nevis/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Ben Nevis/).length).toBeGreaterThan(0);
   });
 
   it('*** A learnPal FAILURE MUST NOT BREAK THE GOALS PAGE ***', async () => {
@@ -989,34 +1021,17 @@ describe('Goals page — learnPal is OFF (what most self-hosters run)', () => {
 });
 
 describe('Goals page — learnPal is ON', () => {
-  it('shows the range banner with both units and a divider', async () => {
+  /* *** CHANGED ON PURPOSE (Wave 1, 2026-11-20; critique: "fold the Your range strip into the hero"). *** The range
+     banner left this page: the hero draws the person's range itself (the Dashboard's drawing, sized by each goal,
+     marked by its progress), and lessons are not counted here any more. */
+  it('draws the range in the hero, and no range banner', async () => {
     mockGoals([PAYOFF_GOAL], [], RANGE);
     render(<MemoryRouter><Goals /></MemoryRouter>);
-    expect(await screen.findByTestId('range-banner')).toBeInTheDocument();
-
-    // *** EACH SIDE PRINTS ITS OWN UNIT. *** At banner size the clusters sit
-    // close enough that somebody could read one against the other, and they
-    // share no unit.
-    expect(screen.getByText(/a month, in interest/)).toBeInTheDocument();
-    expect(screen.getByText(/still to save/)).toBeInTheDocument();
-    expect(screen.getByTestId('banner-side-cost')).toBeInTheDocument();
-    expect(screen.getByTestId('banner-side-build')).toBeInTheDocument();
-  });
-
-  it('names the next lesson rather than only counting what is done', async () => {
-    mockGoals([PAYOFF_GOAL], [], RANGE);
-    render(<MemoryRouter><Goals /></MemoryRouter>);
-    await screen.findByTestId('range-banner');
-    expect(screen.getByText(/3 lessons read/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Avalanche or snowball/).length).toBeGreaterThan(0);
-  });
-
-  it('shows the ground under both sides, once', async () => {
-    mockGoals([PAYOFF_GOAL], [], RANGE);
-    render(<MemoryRouter><Goals /></MemoryRouter>);
-    await screen.findByTestId('range-banner');
-    // One strip, not one per side: you stand on it before climbing either.
-    expect(screen.getAllByText(/a month before you climb anything/)).toHaveLength(1);
+    expect(await screen.findByTestId('goals-range')).toBeInTheDocument();
+    expect(screen.getByTestId('goals-hero')).toContainElement(screen.getByTestId('goals-range'));
+    expect(screen.queryByTestId('range-banner')).toBeNull();
+    expect(screen.getByTestId('goals-hero-line')).toHaveTextContent('One climb on the way');
+    expect(screen.getByTestId('goals-height-rule')).toHaveTextContent(/sized by the goal/);
   });
 
   it('shows the per-goal strip with locked gear still visible', async () => {
@@ -1060,12 +1075,12 @@ describe('goals page — its guide', () => {
     status: 'ready', lang: 'en', pages: { goals: COPY }, dismissed: dismissed as never, toured: [],
   });
 
-  it('mounts the guide card itself, and tags what its tour points at', async () => {
+  it('keeps the tips card for the "?" (Goals option A: no card stack before the goals), and tags what its tour points at', async () => {
     prime([]);
     mockGoals([PAYOFF_GOAL]);
     render(<MemoryRouter><Goals /></MemoryRouter>);
-    expect(await screen.findByRole('region', { name: /goals: every goal is a mountain/i })).toBeInTheDocument();
     await screen.findByText('Pay off Chase Amazon');
+    expect(screen.queryByRole('region', { name: /goals: every goal is a mountain/i })).not.toBeInTheDocument();
     expect(document.querySelector('[data-guide="goal-new"]')).not.toBeNull();
     expect(document.querySelector('[data-guide="goal-list"]')).not.toBeNull();
   });
@@ -1092,5 +1107,97 @@ describe('Goals page — the tour must not point at an empty list (review findin
     render(<MemoryRouter><Goals /></MemoryRouter>);
     await screen.findByText('Pay off Chase Amazon');
     expect(document.querySelector('[data-guide="goal-list"]')).not.toBeNull();
+  });
+});
+
+describe('Goals page — the starting point is said (warmth audit, rule 9)', () => {
+  const SAVING = {
+    ...PAYOFF_GOAL, id: 9, name: 'Trip to Lisbon', kind: 'savings', direction: 'accumulate',
+    account_id: null, account_name: null, target_amount: 7000, start_amount: 1750,
+    current_amount: 3500, progress: 0.33,
+  };
+
+  it('"€3,500 of €7,000 · 33%" says where the 33% is measured from', async () => {
+    mockGoals([SAVING]);
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    expect(await screen.findByTestId('goal-added-9')).toHaveTextContent('$1,750.00 added since you began');
+  });
+
+  it('says nothing when the goal started from nothing (the percentage is then just the fraction)', async () => {
+    mockGoals([{ ...SAVING, start_amount: 0, current_amount: 650, progress: 0.09 }]);
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    await screen.findByText('Trip to Lisbon');
+    expect(screen.queryByTestId('goal-added-9')).toBeNull();
+  });
+});
+
+
+
+describe('Goals page, Wave 1 (2026-11-20): one card per goal, a calm summit card', () => {
+  it('a reached goal is a summit card: said once, no bar, and the next step', async () => {
+    mockGoals([{ ...PAYOFF_GOAL, id: 7, name: 'Holiday fund', status: 'achieved', progress: 1 }]);
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    const card = await screen.findByTestId('goal-7');
+    expect(within(card).getByText('Summit reached')).toBeInTheDocument();
+    expect(within(card).queryByRole('progressbar')).toBeNull();
+    await userEvent.click(within(card).getByRole('button', { name: 'Start a new climb' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('an active card carries its mini mountain, its server percentage and its ⋯', async () => {
+    mockGoals([PAYOFF_GOAL], []);
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    const card = await screen.findByTestId('goal-1');
+    expect(within(card).getByRole('progressbar')).toBeInTheDocument();
+    expect(within(card).getByText('60%')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Options for Pay off Chase Amazon' })).toBeInTheDocument();
+  });
+});
+
+describe('Goals page — the hero (core catch-up, Task 8)', () => {
+  it('shows the server\'s three totals from GET /goals?summary=1, never a browser sum', async () => {
+    let asked: string | null = null;
+    server.use(
+      http.get(`${BASE}/api/v1/goals`, ({ request }) => {
+        asked = new URL(request.url).searchParams.get('summary');
+        return HttpResponse.json({
+          success: true,
+          goals: [PAYOFF_GOAL],
+          // Deliberately unrelated to the goal's own figures: the page must print these, not work them out.
+          summary: { currency: 'USD', saved: 1234.5, to_go: 4321, debt_left: 450, count: 1 },
+        });
+      }),
+      http.get(`${BASE}/api/v1/accounts`, () => HttpResponse.json({ success: true, accounts: [] })),
+      http.get(`${BASE}/api/v1/learnpal/range`, () =>
+        HttpResponse.json({ success: false, error: 'Not Found' }, { status: 404 })),
+    );
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    const totals = await screen.findByTestId('goals-totals');
+    expect(asked).toBe('1');
+    expect(totals).toHaveTextContent('Saved toward goals');
+    expect(totals).toHaveTextContent('$1,234.50');
+    expect(totals).toHaveTextContent('$4,321.00');
+    expect(totals).toHaveTextContent('Debt left');
+    expect(totals).toHaveTextContent('$450.00');
+    expect(screen.getByTestId('goals-hero-line')).toHaveTextContent('One climb on the way');
+  });
+
+  it('an empty user: no totals, the empty range, and one way in', async () => {
+    server.use(
+      http.get(`${BASE}/api/v1/goals`, () => HttpResponse.json({
+        success: true, goals: [],
+        summary: { currency: 'USD', saved: 0, to_go: 0, debt_left: 0, count: 0 },
+      })),
+      http.get(`${BASE}/api/v1/accounts`, () => HttpResponse.json({ success: true, accounts: [] })),
+      http.get(`${BASE}/api/v1/learnpal/range`, () =>
+        HttpResponse.json({ success: false, error: 'Not Found' }, { status: 404 })),
+    );
+    render(<MemoryRouter><Goals /></MemoryRouter>);
+    expect(await screen.findByText(/No goals yet. Choose one thing to work toward/)).toBeInTheDocument();
+    expect(screen.getByTestId('goals-hero-line'))
+      .toHaveTextContent('No goals yet. Each goal is a mountain: pick one and start climbing.');
+    expect(screen.queryByTestId('goals-totals')).toBeNull();
+    expect(screen.queryByTestId('goals-height-rule')).toBeNull();
+    expect(screen.getByRole('button', { name: 'New goal' })).toBeInTheDocument();
   });
 });

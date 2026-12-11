@@ -39,12 +39,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
     d: 'M0,52 L100,34 L190,52 L300,28 L410,52 L520,36 L640,52 L780,26 L880,52 L1010,38 L1100,52 Z',
     opacity: 0.33,
   },
-  /* Goals is the page the range vocabulary comes from, so its ridge is the most
-     mountainous of the three. */
-  goals: {
-    d: 'M0,52 L90,22 L160,52 L250,30 L330,52 L440,14 L540,52 L660,26 L750,52 L880,32 L970,52 L1100,36 L1100,52 Z',
-    opacity: 0.45,
-  },
   /* The only band with a base: a solid bar across the bottom, because this page
      IS the ground. The ridges sit behind it, quieter than anywhere else. */
   recurring: {

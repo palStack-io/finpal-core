@@ -130,6 +130,9 @@ export interface DebtCompare {
   plan_method: 'avalanche' | 'snowball' | null;
 }
 
+/** Saved toward goals, still to go and debt left, in the reader's currency (server `src/services/goal/summary.py`). */
+export interface GoalsSummary { currency: string; saved: number; to_go: number; debt_left: number; count: number }
+
 export const goalService = {
 
   /** Both payoff orders on the person's debts; `monthly` tries an amount without saving it. */
@@ -183,6 +186,12 @@ export const goalService = {
     const plan = await goalService.getDebtPlan();
     return plan as DebtPlan;
   },
+  /** The list plus the hero's three totals (`?summary=1`, server `src/services/goal/summary.py`). */
+  async getGoalsWithSummary(): Promise<{ goals: Goal[]; summary: GoalsSummary | null }> {
+    const response = await api.get<{ success: boolean; goals: Goal[]; summary?: GoalsSummary }>('/api/v1/goals', { params: { summary: 1 } });
+    return { goals: response.data.goals, summary: response.data.summary ?? null };
+  },
+
   async getGoals(): Promise<Goal[]> {
     const response = await api.get<{ success: boolean; goals: Goal[] }>('/api/v1/goals');
     return response.data.goals;

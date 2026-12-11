@@ -261,9 +261,13 @@ export const budgetHandlers = [
    * predates mountains and the component must skip that one rather than invent
    * a shape for it — a fixture with only the happy case cannot show that.
    */
-  http.get(`${BASE}/api/v1/goals`, () =>
+  http.get(`${BASE}/api/v1/goals`, ({ request }) =>
     HttpResponse.json({
       success: true,
+      // `?summary=1` (the Goals hero) adds the server's three totals (`src/services/goal/summary.py`).
+      ...(new URL(request.url).searchParams.get('summary')
+        ? { summary: { currency: 'USD', saved: 1200, to_go: 8800, debt_left: 450, count: 3 } }
+        : {}),
       goals: [
         {
           id: 1,

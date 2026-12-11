@@ -125,6 +125,12 @@ const withTour = (Page: React.FC, page: 'budgets' | 'goals', phone = false): Rea
 
 /** Start the tour and return THE TOUR'S dialog (not merely some dialog). */
 const openTour = async (stepTitle: string) => {
+  // Accounts and Goals open their tips card from the "?" (core catch-up Task 8): ask for it first when the tour button
+  // is not already showing, then start the tour from it.
+  if (!screen.queryByRole('button', { name: /show me around/i })) {
+    const help = screen.queryByRole('button', { name: /about this page/i });
+    if (help) await userEvent.click(help);
+  }
   await userEvent.click(await screen.findByRole('button', { name: /show me around/i }, { timeout: 6000 }));
   const dialog = await screen.findByRole('dialog', { name: /page tour/i });
   await within(dialog).findByText(stepTitle);
@@ -761,8 +767,8 @@ const cases: Case[] = [
       await screen.findByRole('button', { name: /New goal/ }, { timeout: 6000 });
       await userEvent.click(screen.getByRole('button', { name: /New goal/ }));
       const dialog = (await screen.findByRole('dialog')) as HTMLElement;
-      await userEvent.selectOptions(
-        await screen.findByLabelText(/What kind of goal is this/), 'payoff');
+      // The kind is a set of tiles (radios), not a select.
+      await userEvent.click(await screen.findByRole('radio', { name: /Debt paydown/ }));
       // Wait for the step's own fetch to land, or the capture is of a panel
       // mid-load — the empty-while-loading trap `settled()` exists for.
       await screen.findByTestId('debt-order');
@@ -781,8 +787,8 @@ const cases: Case[] = [
       await screen.findByRole('button', { name: /New goal/ }, { timeout: 6000 });
       await userEvent.click(screen.getByRole('button', { name: /New goal/ }));
       const dialog = (await screen.findByRole('dialog')) as HTMLElement;
-      await userEvent.selectOptions(
-        await screen.findByLabelText(/What kind of goal is this/), 'sinking');
+      // The kind is a set of tiles (radios), not a select.
+      await userEvent.click(await screen.findByRole('radio', { name: /Bills that are not monthly/ }));
       await screen.findByTestId('sinking-calculator');
       return dialog;
     },
@@ -797,6 +803,9 @@ const cases: Case[] = [
     name: 'slidepanel-goal-edit',
     Page: Goals as React.FC,
     open: async () => {
+      // A goal's Edit lives in its row's options menu ("Options for <name>").
+      await userEvent.click(await screen.findByRole(
+        'button', { name: /Options for Clear the John Lewis Partnership Mastercard/ }, { timeout: 6000 }));
       const edit = await screen.findByRole(
         'button', { name: /Edit Clear the John Lewis Partnership Mastercard/ },
         { timeout: 6000 });

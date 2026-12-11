@@ -1,27 +1,33 @@
+import { Data, ServerCopy } from '../components/common/Data';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Archive, Loader2, Pencil, Plus, Target, Trash2, Users } from 'lucide-react';
+import { Archive, CalendarDays, Loader2, Pencil, Plus, Target, Trash2, Users } from 'lucide-react';
+import { FkActions, FkAmount, FkRow, FkRows, FkTiles } from '../components/forms/kit';
 import { useAuthStore } from '../store/authStore';
 import { formatMoney } from '../styles/money';
+import { formatDate } from '../utils/formatDate';
 import { goalFigures } from '../utils/goalFigures';
 import { goalTrackingLabel } from '../utils/goalTracking';
-import { MountainSilhouette } from '../components/MountainSilhouette';
-import { PageHead } from '../components/PageHead';
+import { PageHero } from '../components/PageHero';
+import { PageToolbar } from '../components/PageToolbar';
 import { WhyCard } from '../modules/learnpal/WhyCard';
-import { heightForMagnitude } from '../utils/mountainGeometry';
+import { Surface } from '../components/common/Surface';
+import { RowMenu } from '../components/list/RowMenu';
+import { MiniPeak } from '../components/goals/MiniPeak';
+import { GoalRange } from '../components/dashboard/GoalRange';
+import EmptyRange from '../components/dashboard/EmptyRange';
+import { useEverest } from '../contexts/CoinAwardContext';
 import {
-  UNMEASURED_SUBLINE, peakColorVar, peakEyebrow, peakHardestLine,
+  UNMEASURED_SUBLINE, peakColorVar, peakElevation, peakEyebrow, peakHardestLine,
   peakSubline, peakSummitLine,
 } from '../utils/peakCopy';
 import { GoalAccountsControl } from '../components/goals/GoalAccountsControl';
 import { SlidePanel } from '../components/SlidePanel';
-import { pageContainerStyle } from '../styles/layoutStyles';
 import { learnpalService } from '../modules/learnpal/service';
 import { useNavigate } from 'react-router-dom';
-import { RangeBanner } from '../modules/learnpal/RangeBanner';
 import { GoalStrip } from '../modules/learnpal/GoalStrip';
 import { RangeHiddenNote, rangeIsHiddenByChoice } from '../modules/learnpal/RangeHiddenNote';
 import type { LearnRange, RangeStrip } from '../types/learnpal';
-import { goalService } from '../services/goalService';
+import { goalService, type GoalsSummary } from '../services/goalService';
 import { accountService, type Account } from '../services/accountService';
 import type { Goal, GoalContribution } from '../types/goal';
 import { useToast } from '../contexts/ToastContext';
@@ -35,9 +41,15 @@ import { DebtPlanStatus } from '../components/goals/DebtPlanStatus';
 import {
   GOAL_KIND_OPTIONS, storedKind, type GoalKindChoice,
 } from '../utils/goalKinds';
+import { Count, FillBar, QuietEntrance, useFirstVisitThisSession } from '../motion';
 
 /**
- * Goals.
+ * Goals (core catch-up Task 8): the range in the hero with the server's three totals (`GET /goals?summary=1`), one
+ * summit-list row per climb with its mini mountain (`MiniPeak`, sized by `peak.size`, marked at `progress`), the
+ * summits reached folded under their own line, and the height rule.
+ *
+ * Ported from finpal-premium f42f57a: web-ui/src/pages/Goals.tsx, English, without goal sharing, the plan day, the
+ * automatic transfer, the milestone ticks or the small-win line (hosted only; core's server has none of them).
  *
  * *** THE PERCENTAGE ON THIS PAGE IS THE SERVER'S. *** `goal.progress`,
  * `goal.direction` and `goal.current_amount` arrive computed and are rendered as
@@ -50,20 +62,9 @@ import {
  * overshoot is real information and the bar is what has to stop at 100%.
  */
 
-const fieldLabelStyle: React.CSSProperties = {
-  display: 'block', color: 'var(--text-secondary)', fontSize: '14px',
-  fontWeight: '500', marginBottom: '8px',
-};
-
-const cardStyle: React.CSSProperties = {
-  background: 'var(--bg-secondary)',
-  border: '1px solid var(--border-light)',
-  borderRadius: '12px',
-  padding: '20px',
-};
 
 const mutedSmallStyle: React.CSSProperties = {
-  color: 'var(--text-muted)', fontSize: '13px',
+  color: 'var(--text-muted)', fontSize: '14px',
 };
 
 /* Inline, not a class. *** TAILWIND IS GONE AND A CLASS THAT MATCHES NO RULE
@@ -87,12 +88,6 @@ const secondaryButtonStyle: React.CSSProperties = {
   fontSize: '15px',
 };
 
-const iconButtonStyle: React.CSSProperties = {
-  padding: '6px', background: 'transparent',
-  border: '1px solid var(--border-light)', borderRadius: '8px',
-  color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex',
-  alignItems: 'center',
-};
 
 /* `--g-ink`, not `--brand-main-green`. *** THE CONTRAST WALK CAUGHT THIS AND IT IS
    THE SECOND HALF OF D-103's LESSON. *** `--brand-main-green` is #15803d in BOTH
@@ -101,7 +96,7 @@ const iconButtonStyle: React.CSSProperties = {
    #5fce8b dark, ~7:1 either way. Measure a colour, never match it. */
 const linkButtonStyle: React.CSSProperties = {
   padding: 0, background: 'none', border: 'none', color: 'var(--g-ink)',
-  cursor: 'pointer', fontSize: '13px', textDecoration: 'underline',
+  cursor: 'pointer', fontSize: '14px', textDecoration: 'underline',
 };
 
 /**
@@ -134,7 +129,61 @@ const progressBarColor = (goal: Goal): string => {
 };
 
 /** A percentage for display. The server's number, only rounded. */
+
 const percentLabel = (progress: number): string => `${Math.round(progress * 100)}%`;
+
+/**
+ * Who put money toward a linked goal (core's own `GET /goals/<id>/contributions`, kept from core's earlier Goals
+ * page; hosted finPal shows its deposits list instead). Loaded on request, inside the row's Details.
+ */
+const GoalContributions: React.FC<{ goal: Goal }> = ({ goal }) => {
+  const [contributions, setContributions] = useState<GoalContribution[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const toggle = async () => {
+    if (contributions !== null) { setContributions(null); return; }
+    setLoading(true);
+    try {
+      setContributions((await goalService.getContributions(goal.id)).contributions);
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <div style={{ marginTop: 12 }}>
+      <button type="button" onClick={toggle} style={linkButtonStyle}>
+        {contributions === null ? 'Who contributed?' : 'Hide contributions'}
+      </button>
+      {loading && <Loader2 size={14} className="animate-spin" />}
+      {contributions !== null && (
+        contributions.length === 0
+          // An empty list, never a row reading $0.00: a zero beside a name reads as a measurement.
+          ? <p style={mutedSmallStyle}>No contributions recorded yet. Add one when you move money toward this goal.</p>
+          : (
+            <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
+              {contributions.map((row) => (
+                <li key={row.user_id} style={{
+                  display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 13,
+                  color: 'var(--text-secondary)',
+                }}>
+                  <span>
+                    {row.display_name}
+                    {/* Shown, not dropped: an imported row credits the importer rather than the payer. */}
+                    {row.imported && (
+                      <span style={{ ...mutedSmallStyle, marginLeft: 6 }}
+                        title="Some of these rows were imported, so they are credited to whoever imported them rather than to whoever paid.">
+                        (includes imported rows)
+                      </span>
+                    )}
+                  </span>
+                  <span>{formatMoney(row.amount, { currency: goal.currency_code })}</span>
+                </li>
+              ))}
+            </ul>
+          )
+      )}
+    </div>
+  );
+};
 
 interface GoalRowProps {
   goal: Goal;
@@ -155,351 +204,154 @@ interface GoalRowProps {
   onAccountsChanged: () => void | Promise<void>;
 }
 
-const GoalRow: React.FC<GoalRowProps> = ({
-  goal, strip, onEdit, onArchive, onDelete, accounts, onAccountsChanged,
+const GoalRow: React.FC<GoalRowProps & { onNew: () => void }> = ({
+  goal, strip, onEdit, onArchive, onDelete, accounts, onAccountsChanged, onNew,
 }) => {
-  const [contributions, setContributions] = useState<GoalContribution[] | null>(null);
-  const [loadingContributions, setLoadingContributions] = useState(false);
-  const barWidth = Math.min(100, Math.max(0, goal.progress * 100));
+  void onDelete; void accounts; // delete lives in the edit panel's two-step confirm; accounts in its control
+  // Research wave 5 (4d): real progress from the first dollar. Any real progress is at least a visible sliver
+  // (presentation only: the label still says exactly what is in).
+  const rawWidth = Math.min(100, Math.max(0, goal.progress * 100));
+  const barWidth = goal.progress > 0 ? Math.max(rawWidth, 1.5) : rawWidth;
   const figures = goalFigures(goal, (amount) => formatMoney(amount, { currency: goal.currency_code }));
-
-  // C1c. `undefined` is load-bearing: see the comment beside the eyebrow.
   const peak = goal.peak;
-  // The summit note reads the WATERMARK, never the current band -- the mountain
-  // shrinks as the goal succeeds, so a cleared goal sits on the smallest one.
+  // The summit note reads the WATERMARK, never the current band.
   const cleared = goal.status === 'achieved';
   const summitLine = peak && cleared ? peakSummitLine(peak) : null;
   const hardestLine = peak && cleared ? peakHardestLine(peak) : null;
-  // Height is the CLIENT's half of the split: the server picked the mountain,
-  // this turns its one number into pixels. `heightForMagnitude` is byte-identical
-  // in mobile and its ceilings are gated against the seeded band table (D-185).
-  const peakHeight = peak ? heightForMagnitude(peak.magnitude, peak.scale) : 0;
+  const editable = goal.status !== 'archived';
 
-  const loadContributions = async () => {
-    if (contributions !== null) {
-      setContributions(null);
-      return;
-    }
-    setLoadingContributions(true);
-    try {
-      const result = await goalService.getContributions(goal.id);
-      setContributions(result.contributions);
-    } finally {
-      setLoadingContributions(false);
-    }
-  };
+  const menu = editable ? (
+    <RowMenu label={`Options for ${goal.name}`} items={[
+      { key: 'edit', label: `Edit ${goal.name}`, icon: <Pencil size={16} aria-hidden="true" />,
+        onSelect: () => onEdit(goal) },
+      { key: 'archive', label: `Archive ${goal.name}`, icon: <Archive size={16} aria-hidden="true" />,
+        onSelect: () => onArchive(goal) },
+    ]} />
+  ) : null;
+
+  const pills = (
+    <>
+      {goal.scope === 'household' && (
+        <span className="fp-goal-pill" title={'Shared with everyone in your household'}>
+          <Users size={12} aria-hidden="true" /> {'Shared'}
+        </span>
+      )}
+      {goal.status === 'archived' && <span className="fp-goal-pill">{'Archived'}</span>}
+    </>
+  );
+
+  /* *** A CALM SUMMIT CARD (brief: celebrations are quiet; mockup W1-Goals). *** A reached goal says so once, in green
+     ink, with its summit note (the watermark) and the next step, and no bar: there is nothing left to climb. */
+  if (cleared) {
+    return (
+      <article className="fp-goal-row fp-goal-row--summit" data-testid={`goal-${goal.id}`}>
+        <div className="fp-goal-card__head">
+          <div className="fp-goal-card__text">
+            <h2 className="fp-goal-card__name" translate="no">{goal.name}</h2>
+            <p className="fp-goal-card__summit-label">{'Summit reached'} {pills}</p>
+          </div>
+          <MiniPeak goal={goal} />
+          {menu}
+        </div>
+        <p className="fp-goal-card__sentence">
+          {summitLine
+            ? (peak?.hardest_mountain?.summit_note ? <ServerCopy>{summitLine}</ServerCopy> : summitLine)
+            : `${figures.primary}, all of it. That one is yours to spend, or to roll into the next climb.`}
+          {hardestLine && <span className="fp-goal-card__quiet">{' · '}<ServerCopy>{hardestLine}</ServerCopy></span>}
+        </p>
+        <div className="fp-goal-card__actions">
+          <button type="button" className="fp-text-btn" onClick={onNew}>{'Start a new climb'}</button>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <div
-      style={{
-        ...cardStyle, position: 'relative', overflow: 'hidden',
-        cursor: goal.status === 'archived' ? undefined : 'pointer',
-      }}
+    <article
+      className="fp-goal-row"
       data-testid={`goal-${goal.id}`}
-      /*
-       * *** A PROGRESSIVE ENHANCEMENT, NOT THE ACCESSIBLE PATH. *** The pencil
-       * button is still there and is what a keyboard or screen-reader user uses;
-       * this only saves a mouse user aiming at a 16px icon. So the card is
-       * deliberately NOT given `role="button"` or a tabindex: announcing a card
-       * that contains its own buttons, links and checkboxes as one button would
-       * make the real controls inside it unreachable, which is worse than not
-       * having the shortcut.
-       *
-       * *** AND IT MUST NOT SWALLOW THE CONTROLS IT CONTAINS. *** The card holds
-       * the archive button, the contributions toggle, the account pills and their
-       * remove buttons; `closest()` is what stops a click on any of them also
-       * opening the editor. Without it, removing an account would open a panel
-       * over the thing you were using.
-       */
+      /* A progressive enhancement for a mouse: a click on the card opens the editor; the ⋯ is the keyboard path, and
+         a click on any control inside the card is left to that control. */
+      style={{ cursor: editable ? 'pointer' : undefined }}
       onClick={(event) => {
-        if (goal.status === 'archived') return;
+        if (!editable) return;
         const target = event.target as HTMLElement;
-        if (target.closest('button, a, input, select, textarea, label')) return;
+        if (target.closest('button, a, input, select, textarea, label, [role="group"]')) return;
         onEdit(goal);
       }}
     >
-      {/* C1c. *** THE SILHOUETTE IS ANCHORED TO THE FIGURES, NOT TO THE CARD. ***
-          The approved mockup puts it "behind the figures, bottom-right", and on
-          the mockup's card those are the same place because the card ends just
-          below the progress bar. THE REAL CARD DOES NOT: it carries the account
-          pills, the add-account list and the contributions table underneath, so
-          anchoring to the card's own bottom edge put an Everest behind a table
-          of names -- which read as an accident rather than as a design. Found by
-          RENDERING IT AND LOOKING, which no gate here can do: the contrast walk
-          reads computed colours and never composites an SVG sitting behind text.
-
-          So the header and the progress bar are wrapped in their own positioning
-          context and the mountain stands on the bar's baseline.
-
-          `aria-hidden`, and it never carries a fact on its own -- every number it
-          stands behind is also written out in the subline. Absent entirely when
-          `peak` is, so a card from a pre-mountain backend is untouched. */}
-      {/* *** THE MOUNTAIN HAS ITS OWN COLUMN NOW, AND THAT IS WHY IT CAN BE
-          SEEN. *** It used to be absolutely positioned UNDER the figures at
-          `--peak-backdrop-opacity` (0.16). The faintness was not a style
-          choice, it was a constraint: anything stronger and the progress
-          figures sitting on top lost contrast, which the comment above records
-          discovering by rendering it. Measured on the live page, the peaks came
-          out between 46x14 and 104x68 — at 14px the Holiday fund's was not a
-          mountain, it was a smudge.
-
-          The mockup's answer is not a higher opacity, it is to stop putting
-          text over it at all. Text and artwork are now two columns of one flex
-          row, so the peak draws at full strength at whatever size it needs and
-          contends with nothing. The card's height is unchanged because the text
-          column was always the taller of the two.
-
-          Still `aria-hidden`: every figure the picture stands for is written in
-          the subline beside it, so a screen reader loses nothing. Absent
-          entirely when `peak` is, so a card from a pre-mountain backend is
-          untouched. */}
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16 }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <strong style={{ color: 'var(--text-primary)', fontSize: 16 }}>{goal.name}</strong>
-            {goal.scope === 'household' && (
-              <span
-                title="Shared with everyone in your household"
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 4,
-                  fontSize: 12, padding: '2px 8px', borderRadius: 999,
-                  background: 'var(--bg-primary)', color: 'var(--text-secondary)',
-                }}
-              >
-                <Users size={12} /> Shared
-              </span>
-            )}
-            {goal.status === 'achieved' && (
-              <span
-                style={{
-                  /* `--brand-main-green` (#15803d), not the #22c55e accent: white
-                     on #22c55e measures 2.28:1 and this is 12px text, so it needs
-                     4.5:1. The brand green gives 5.02:1 and is already what every
-                     white-on-green button in the app uses. */
-                  fontSize: 12, padding: '2px 8px', borderRadius: 999,
-                  background: 'var(--brand-main-green)', color: 'white',
-                }}
-              >
-                Achieved
-              </span>
-            )}
-            {goal.status === 'archived' && (
-              <span style={{ ...mutedSmallStyle, padding: '2px 8px' }}>Archived</span>
-            )}
-          </div>
-          <div style={mutedSmallStyle}>
-            {/* B12: NAMES every linked account, where the server's `account_name`
-                can only say "2 accounts" — it has to degrade, because a client
-                that has not migrated cannot be handed one card's name out of
-                three. `goalTrackingLabel` is duplicated in mobile and the two
-                case tables are identical on purpose; see its header. */}
-            {goalTrackingLabel(goal)}
-          </div>
-          {/* C1c. *** RENDERS NOTHING WITHOUT `peak`, WHICH IS A THIRD STATE AND
-              NOT A FLAVOUR OF UNMEASURED. *** No peak means the backend predates
-              mountains, and that card must look exactly as it did before this
-              feature — not like a goal whose rate we failed to find. */}
-          {peak && (
-            <div style={{ marginTop: 6 }}>
-              <div style={{
-                fontSize: 11.5, fontWeight: 600, letterSpacing: 0.3,
-                textTransform: 'uppercase', color: peakColorVar(peak),
-              }}>
-                {peakEyebrow(peak)}
-              </div>
-              {/* *** ON A CLEARED GOAL THE SUMMIT NOTE REPLACES THE SUBLINE,
-                  IT DOES NOT JOIN IT. *** Rendering both printed "Table Mountain
-                  · 1,085 m · $0.00 still to save" above the congratulation --
-                  every figure correct and the pair reading as a shrug. Nothing
-                  is lost: the subline describes what is left to do, and there is
-                  nothing left to do. */}
-              {summitLine ? (
-                <div style={{ ...mutedSmallStyle, marginTop: 2,
-                              color: 'var(--text-primary)' }}>
-                  {summitLine}
-                  {hardestLine && (
-                    <span style={{ color: 'var(--text-muted)' }}>
-                      {` · ${hardestLine}`}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <div style={{
-                  ...mutedSmallStyle,
-                  marginTop: 2,
-                  fontStyle: peak.unmeasured ? 'italic' : undefined,
-                }}>
-                  {peak.unmeasured
-                    ? UNMEASURED_SUBLINE
-                    : peakSubline(peak, (amount) => formatMoney(
-                        amount, { currency: goal.currency_code })) }
-                </div>
-              )}
+      {/* GOALS OPTION A, "SUMMIT LIST" (Harun 2026-11-21, "love the summit A"): one row per goal, the essentials only
+          (peak, name, progress, amount, menu); everything else a goal carries sits in its Details fold, nothing lost. */}
+      <div className="fp-goal-row__main">
+        <span className="fp-goal-row__peak"><MiniPeak goal={goal} /></span>
+        <div className="fp-goal-row__text">
+          <h2 className="fp-goal-card__name" translate="no">{goal.name}</h2>
+          <p className="fp-goal-card__sub">
+            {peak && <span style={{ color: peakColorVar(peak), fontWeight: 600 }}>{peakEyebrow(peak)}</span>}
+            {peak && ' · '}
+            {/* B12: names every linked account (`goalTrackingLabel`, duplicated in mobile on purpose). */}
+            <span>{goalTrackingLabel(goal)}</span>
+            {pills}
+          </p>
+          {/* The mountain this goal is, with its checked fact (Harun 2026-11-21: "in goals we do tell them some facts
+              about the mountain they climb"; the summit-list redesign had dropped it). Server copy, verbatim. */}
+          {peak?.mountain?.fact && (
+            <p className="fp-goal-row__fact" data-testid={`goal-fact-${goal.id}`}>
+              <b translate="no">{peak.mountain.name} · {peakElevation(peak.mountain.elevation_m)}.</b>{' '}
+              <ServerCopy>{peak.mountain.fact}</ServerCopy>
+            </p>
+          )}
+        </div>
+        <div className="fp-goal-progress fp-goal-row__progress">
+          <div className="fp-goal-bar">
+            <div
+              className="fp-goal-bar__track"
+              role="progressbar"
+              aria-valuenow={Math.round(goal.progress * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`${goal.name} progress`}
+            >
+              <FillBar value={barWidth / 100} style={{ background: progressBarColor(goal) }} />
             </div>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {/* *** THERE WAS NO WAY TO EDIT A GOAL AT ALL, AND IT WAS NOT A
-              MISSING ENDPOINT. *** `PUT /goals/<id>` has always existed and
-              `goalService.updateGoal` was already written -- with NO caller
-              anywhere in this client. So a goal's name, target and date were
-              unchangeable through the UI while the whole path sat there ready.
-              A dead service method is the tell: it is the shape of a feature
-              whose last step was never wired. */}
-          {goal.status !== 'archived' && (
-            <button
-              type="button"
-              onClick={() => onEdit(goal)}
-              aria-label={`Edit ${goal.name}`}
-              style={iconButtonStyle}
-            >
-              <Pencil size={16} />
-            </button>
-          )}
-          {goal.status !== 'archived' && (
-            <button
-              type="button"
-              onClick={() => onArchive(goal)}
-              aria-label={`Archive ${goal.name}`}
-              style={iconButtonStyle}
-            >
-              <Archive size={16} />
-            </button>
-          )}
-          {/* *** THE BARE TRASH ICON IS GONE, AND THAT IS A SAFETY FIX RATHER
-              THAN A TIDY-UP. *** It called `deleteGoal` on a single click with
-              NO confirmation of any kind — one mis-click destroyed a goal and
-              its whole contribution history, with nothing to undo it. Delete now
-              lives inside the edit panel behind a two-step confirm, which is
-              also where the owner asked for it. Archive stays here because it is
-              reversible. */}
-        </div>
-      </div>
-
-      <div style={{ marginTop: 14 }}>
-        <div
-          style={{
-            height: 10, borderRadius: 999, background: 'var(--progress-track)',
-            overflow: 'hidden',
-          }}
-          role="progressbar"
-          aria-valuenow={Math.round(goal.progress * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`${goal.name} progress`}
-        >
-          <div style={{ width: `${barWidth}%`, height: '100%', background: progressBarColor(goal) }} />
-        </div>
-        <div
-          style={{
-            display: 'flex', justifyContent: 'space-between', marginTop: 8,
-            fontSize: 13, color: 'var(--text-secondary)',
-          }}
-        >
-          {/* D-179: the phrasing follows `direction`. "X of Y" is written for an
-              accumulation, and reusing it for a paydown is how this line came to
-              read "-$800.00 of $0.00" — every figure right, the sentence
-              meaningless. `goalFigures` is duplicated in mobile on purpose; see
-              its header. */}
-          <span>
-            {figures.primary}
-            {figures.separator !== null && ` ${figures.separator} ${figures.secondary}`}
-          </span>
-          {/* The server's percentage, rounded for display and nothing else. */}
-          <span>{percentLabel(goal.progress)}</span>
-        </div>
-        </div>
-        </div>
-
-        {/* The artwork column. Flush to the card's right edge, standing on the
-            same baseline as the progress bar, with nothing on top of it. */}
-        {peak && (
-          <div
-            aria-hidden="true"
-            data-testid={`goal-peak-${goal.id}`}
-            style={{ flexShrink: 0, lineHeight: 0, pointerEvents: 'none' }}
-          >
-            <MountainSilhouette
-              band={peak.band}
-              height={peakHeight}
-              scale={peak.scale}
-              unmeasured={peak.unmeasured}
-              maxPixelHeight={116}
-              decorative
-            />
           </div>
-        )}
+          <div className="fp-goal-card__line">
+            {/* The server's percentage, rounded for display and nothing else. */}
+            <span className="fp-goal-card__pct">{goal.progress > 0 && goal.progress < 0.005 ? 'Started' : percentLabel(goal.progress)}</span>
+            <span>{goal.target_date ? `by ${formatDate(goal.target_date)}` : ''}</span>
+          </div>
+        </div>
+        {/* D-179: the phrasing follows `direction` ("X of Y" or "X still to pay"), from `goalFigures`. */}
+        <p className="fp-goal-card__figures fp-goal-row__figures">
+          <b>{figures.primary}</b>
+          {figures.separator !== null && <span>{`${figures.separator} ${figures.secondary}`}</span>}
+        </p>
+        <span className="fp-goal-row__menu">{menu}</span>
       </div>
 
-      {strip && <GoalStrip strip={strip} goalId={goal.id} />}
-
-      {/* *** THE PLAN STATUS LIVES BESIDE THE THING IT DESCRIBES. *** When the
-          method picker moved into the create panel (2026-09-20) the status had
-          to stay somewhere readable, or the plan would have become write-once
-          — and `plan_status` exists precisely so that "every week we tell them
-          how they are doing" has a home. `direction`, not `kind`: the arrow of
-          a goal is DERIVED from its amounts, and every goal made before the
-          kind field existed was stored as `savings` whatever it actually was. */}
-      {goal.direction === 'paydown' && goal.status !== 'archived' && (
-        <DebtPlanStatus
-          currency={goal.currency_code}
-          onChangePlan={() => onEdit(goal)}
-        />
-      )}
-
-      {goal.account_id !== null && (
-        <div style={{ marginTop: 12 }}>
-          {/* *** THE ACCOUNTS CONTROL MOVED INTO THE EDIT PANEL. *** The owner
-              asked to change a goal's accounts while editing it, and it belongs
-              there: it was the only editing affordance living on the card, so
-              "edit" meant two different places. It still works through its OWN
-              routes rather than the PUT, which is why it can sit in a panel
-              whose submit deliberately sends no account keys. */}
-          <button type="button" onClick={loadContributions} style={linkButtonStyle}>
-            {contributions === null ? 'Who contributed?' : 'Hide contributions'}
-          </button>
-          {loadingContributions && <Loader2 size={14} className="animate-spin" />}
-          {contributions !== null && (
-            contributions.length === 0
-              // An empty list, never a row reading $0.00 -- a zero beside a name
-              // reads as a measurement when the truth is there is nothing to show.
-              ? <p style={mutedSmallStyle}>No contributions recorded yet. Add one when you move money toward this goal.</p>
-              : (
-                <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
-                  {contributions.map((row) => (
-                    <li
-                      key={row.user_id}
-                      style={{
-                        display: 'flex', justifyContent: 'space-between',
-                        padding: '4px 0', fontSize: 13, color: 'var(--text-secondary)',
-                      }}
-                    >
-                      <span>
-                        {row.display_name}
-                        {/* *** SHOWN, NOT DROPPED. *** `paid_by` defaults to whoever
-                            created the row, so an imported one credits the importer
-                            rather than the payer. Rendering the amount without this
-                            tells one partner they contributed money the other paid. */}
-                        {row.imported && (
-                          <span
-                            style={{ ...mutedSmallStyle, marginLeft: 6 }}
-                            title="Some of these rows were imported, so they are credited to whoever imported them rather than to whoever paid."
-                          >
-                            (includes imported rows)
-                          </span>
-                        )}
-                      </span>
-                      <span>{formatMoney(row.amount, { currency: goal.currency_code })}</span>
-                    </li>
-                  ))}
-                </ul>
-              )
+      <details className="fp-goal-row__more">
+        <summary>{'Details'}</summary>
+        <div className="fp-goal-row__more-body">
+          {/* The mountain in words: its name, real elevation and what is left (or the rate to ask for). */}
+          {peak && (
+            <p className="fp-goal-card__quiet" style={{ fontStyle: peak.unmeasured ? 'italic' : undefined }}>
+              {peak.unmeasured ? UNMEASURED_SUBLINE : peakSubline(peak, (amount) => formatMoney(amount, { currency: goal.currency_code }))}
+            </p>
           )}
+          {/* The percentage counts from where the goal started; say so when something was already there (rule 9). */}
+          {goal.direction === 'accumulate' && goal.start_amount > 0 && goal.current_amount > goal.start_amount && (
+            <p className="fp-goal-card__quiet" data-testid={`goal-added-${goal.id}`}>
+              {`${formatMoney(goal.current_amount - goal.start_amount, { currency: goal.currency_code })} added since you began`}
+            </p>
+          )}
+          {strip && <GoalStrip strip={strip} goalId={goal.id} />}
+          {goal.direction === 'paydown' && goal.status !== 'archived' && (
+            <DebtPlanStatus currency={goal.currency_code} onChangePlan={() => onEdit(goal)} />
+          )}
+          {goal.account_id !== null && <GoalContributions goal={goal} />}
         </div>
-      )}
-    </div>
+      </details>
+    </article>
   );
 };
 
@@ -510,6 +362,8 @@ export const Goals: React.FC = () => {
   const { user } = useAuthStore();
   const { showToast } = useToast();
   const [goals, setGoals] = useState<Goal[]>([]);
+  /** The hero's three totals, from the server (null on an older server: the hero then shows only its line). */
+  const [summary, setSummary] = useState<GoalsSummary | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -548,8 +402,8 @@ export const Goals: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [fetchedGoals, fetchedAccounts, fetchedRange] = await Promise.all([
-        goalService.getGoals(),
+      const [fetchedList, fetchedAccounts, fetchedRange] = await Promise.all([
+        goalService.getGoalsWithSummary(),
         // Only to populate the link picker. A failure here must not hide the goals.
         accountService.getAccounts().catch(() => [] as Account[]),
         /*
@@ -561,11 +415,14 @@ export const Goals: React.FC = () => {
          */
         learnpalService.getRange().catch(() => null),
       ]);
+
+      const fetchedGoals = fetchedList.goals;
+      setSummary(fetchedList.summary);
       setGoals(fetchedGoals);
       setAccounts(fetchedAccounts);
       setRange(fetchedRange);
     } catch (err) {
-      setError(apiErrorMessage(err, "We couldn't load your goals just now. Try again in a minute."));
+      setError(apiErrorMessage(err, 'We couldn\'t load your goals just now. Try again in a minute.'));
     } finally {
       setLoading(false);
     }
@@ -637,7 +494,7 @@ export const Goals: React.FC = () => {
       closePanel();
       await load();
     } catch (err) {
-      setFormError(apiErrorMessage(err, "We couldn't delete this goal. Try again in a moment."));
+      setFormError(apiErrorMessage(err, 'We couldn\'t delete this goal. Try again in a moment.'));
       setConfirmingDelete(null);
     } finally {
       setSaving(false);
@@ -667,7 +524,7 @@ export const Goals: React.FC = () => {
       closePanel();
       await load();
     } catch (err) {
-      setFormError(apiErrorMessage(err, "We couldn't save this goal. Try again in a moment."));
+      setFormError(apiErrorMessage(err, 'We couldn\'t save this goal. Try again in a moment.'));
     } finally {
       setSaving(false);
     }
@@ -703,7 +560,7 @@ export const Goals: React.FC = () => {
       setScope('personal');
       await load();
     } catch (err) {
-      setFormError(apiErrorMessage(err, "We couldn't create this goal. Try again in a moment."));
+      setFormError(apiErrorMessage(err, 'We couldn\'t create this goal. Try again in a moment.'));
     } finally {
       setSaving(false);
     }
@@ -714,7 +571,7 @@ export const Goals: React.FC = () => {
       await goalService.archiveGoal(goal.id);
       await load();
     } catch (err) {
-      showToast(apiErrorMessage(err, "We couldn't archive this goal. Try again in a moment."), 'error');
+      showToast(apiErrorMessage(err, 'We couldn\'t archive this goal. Try again in a moment.'), 'error');
     }
   };
 
@@ -723,7 +580,7 @@ export const Goals: React.FC = () => {
       await goalService.deleteGoal(goal.id);
       await load();
     } catch (err) {
-      showToast(apiErrorMessage(err, "We couldn't delete this goal. Try again in a moment."), 'error');
+      showToast(apiErrorMessage(err, 'We couldn\'t delete this goal. Try again in a moment.'), 'error');
     }
   };
 
@@ -744,6 +601,25 @@ export const Goals: React.FC = () => {
     }
   }
 
+  /* Active climbs first, nearest finish first (no date last), then the summits reached. Ordering only, no figures. */
+  const ordered = useMemo(() => {
+    const climbing = active.filter((g) => g.status !== 'achieved');
+    const done = active.filter((g) => g.status === 'achieved');
+    const when = (g: Goal) => (g.target_date ? new Date(g.target_date).getTime() : Number.POSITIVE_INFINITY);
+    return [...climbing.sort((x, y) => when(x) - when(y)), ...done];
+  }, [active]);
+  const climbing = ordered.filter((g) => g.status !== 'achieved');
+  const reached = ordered.filter((g) => g.status === 'achieved');
+  const climbs = climbing.length;
+  const summits = ordered.length - climbs;
+  const heroLine = ordered.length === 0
+    ? 'No goals yet. Each goal is a mountain: pick one and start climbing.'
+    : summits > 0
+      ? `${climbs === 1 ? 'One climb on the way' : `${climbs} climbs on the way`}, ${summits === 1 ? 'one summit reached' : `${summits} summits reached`}.`
+      : (climbs === 1 ? 'One climb on the way' : `${climbs} climbs on the way`);
+  const everest = useEverest();
+  const quietEntrance = !useFirstVisitThisSession('goals');
+
   const editingGoal = editingId === null
     ? null
     : goals.find((candidate) => candidate.id === editingId) ?? null;
@@ -757,36 +633,40 @@ export const Goals: React.FC = () => {
        accounts/budgets/transactions 264px. The owner saw it as "padded to the
        side nav weirdly", which is exactly what a missing gutter looks like when
        only one page is missing it. */
-    <div style={pageContainerStyle}>
+    <QuietEntrance.Provider value={quietEntrance}>
+    <div className="fp-page">
       <div className="page-container">
-      {/* The most mountainous band in the set, because this is the page the
-          range vocabulary comes from. The card bodies below already carry the
-          mockup's artwork, subline and summit note from an earlier pass — the
-          head is what was left. */}
-      <PageHead guide="goals"
-        band="goals"
-        title="Goals"
-        subtitle="Link a goal to an account and finPal works the progress out from the balance, so the number is never one you typed."
-        right={
-          <button type="button" data-guide="goal-new" style={primaryButtonStyle} onClick={() => openCreate()}>
-            <Plus size={16} /> New goal
-          </button>
-        }
+      {/* THE HERO (Wave 1, approved mockup W1-Goals): the page's one answer is how many climbs are under way and how
+          many summits are reached (counts, not money), with "New goal" under it; the art is the person's own range,
+          the same drawing as the Dashboard's (sized by each goal, marked by its progress; Everest's climber from acts). */}
+      <PageHero
+        data-testid="goals-hero"
+        title={'Goals'}
+        answer={<p className="fp-hero-line" data-testid="goals-hero-line">{heroLine}</p>}
+        /* Goals option A (Harun 2026-11-21): the three totals ride the hero's bottom edge, all from the server. */
+        foot={summary && summary.count > 0 ? (
+          <dl className="fp-goals-totals" data-testid="goals-totals">
+            <div><dt>{'Saved toward goals'}</dt><dd><Count value={summary.saved} format={(n: number) => formatMoney(n, { currency: summary.currency })} /></dd></div>
+            <div><dt>{'Still to go'}</dt><dd><Count value={summary.to_go} format={(n: number) => formatMoney(n, { currency: summary.currency })} /></dd></div>
+            {summary.debt_left > 0 && (
+              <div><dt>{'Debt left'}</dt><dd><Count value={summary.debt_left} format={(n: number) => formatMoney(n, { currency: summary.currency })} /></dd></div>
+            )}
+          </dl>
+        ) : undefined}
+        art={<div style={{ height: '100%' }} data-testid="goals-range">
+          {(active.length > 0 || everest) ? (
+            <GoalRange goals={active} currency={currency} everest={everest} />
+          ) : (
+            <EmptyRange />
+          )}
+        </div>}
       />
-
-      {/* *** THE CALCULATORS LEFT THIS PAGE ON 2026-09-20 AND ONLY THIS ROW
-          STAYED. *** Owner: the advice panels *"need to show only when a user
-          is trying to create a goal... currently it just takin alot of real
-          estate"*. Three always-on cards were roughly half the first screen,
-          spent on advice most visits do not need. They now live inside the
-          create panel, where the target field they exist to fill is directly
-          below them.
-
-          A suggestion cannot move with them, because a suggestion is what
-          makes somebody OPEN the panel. It shrank to one line instead, and it
-          preselects its own kind. */}
-      <WhyCard screen="goals" />
-      <GoalSuggestions onStart={openCreate} />
+      {/* The tips card only on request (the "?"): Goals was three cards deep before the first goal (Harun 2026-11-21). */}
+      <PageToolbar guide="goals" guideOnDemand scope={'Link a goal to an account and finPal works the progress out from the balance, so the number is never one you typed.'}>
+        <button type="button" data-guide="goal-new" className="btn-brand fp-goals-new" onClick={() => openCreate()}>
+          <Plus size={18} aria-hidden="true" /> {'New goal'}
+        </button>
+      </PageToolbar>
 
       {/* *** THE FORM COMES IN FROM THE SIDE, LIKE EVERY OTHER PAGE'S. ***
           `SlidePanel` is already used by Accounts, Transactions, Budgets, Groups
@@ -800,7 +680,7 @@ export const Goals: React.FC = () => {
         title={editingId === null ? 'New goal' : 'Edit goal'}
       >
         <form onSubmit={editingId === null ? handleCreate : handleUpdate}>
-          <div style={{ display: 'grid', gap: 16 }}>
+          <div className="fk-form">
             {/* *** THE KIND COMES FIRST, BECAUSE IT DECIDES WHAT THE REST OF
                 THE FORM SHOWS. *** Owner, 2026-09-20. It is create-only for
                 the same reason the accounts control is: `PUT /goals/<id>`
@@ -808,20 +688,17 @@ export const Goals: React.FC = () => {
                 field that looks saved and is not — D-05's class. */}
             {editingId === null && (
             <div>
-              <label htmlFor="goal-kind" style={fieldLabelStyle}>
-                What kind of goal is this
-              </label>
-              <select
-                id="goal-kind" className="fp-input" value={kind}
-                onChange={(e) => setKind(e.target.value as GoalKindChoice)}
-              >
-                {GOAL_KIND_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-              <p className="fp-hint">
-                {GOAL_KIND_OPTIONS.find((o) => o.value === kind)?.hint}
-              </p>
+              <FkTiles<GoalKindChoice>
+                name="goal-kind" label={'What kind of goal is this'}
+                options={GOAL_KIND_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                value={kind} onChange={(next) => {
+                  setKind(next);
+                  // A life goal starts with a name the person can keep or change; never over what they already typed.
+                  const suggested = GOAL_KIND_OPTIONS.find((o) => o.value === next)?.suggestedName;
+                  if (suggested && !name.trim()) setName(suggested);
+                }}
+              />
+              <p className="fk-hint">{GOAL_KIND_OPTIONS.find((o) => o.value === kind)?.hint}</p>
             </div>
             )}
 
@@ -870,14 +747,15 @@ export const Goals: React.FC = () => {
               />
             )}
 
-            <div>
-              <label htmlFor="goal-name" style={fieldLabelStyle}>Name</label>
-              <input
-                id="goal-name" className="fp-input" value={name} required
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Pay off Chase Amazon"
-              />
-            </div>
+            <FkRows>
+              <FkRow icon={<Pencil size={15} />} green label={'Name'} htmlFor="goal-name">
+                <input
+                  id="goal-name" className="fk-row-control is-text" value={name} required
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={'Pay off Chase Amazon'}
+                />
+              </FkRow>
+            </FkRows>
             {/* *** ONLY WHEN CREATING, BECAUSE `PUT /goals/<id>` DELIBERATELY
                 IGNORES ACCOUNT CHANGES. *** Moving a goal's accounts would
                 rewrite the denominator of a percentage the user has already been
@@ -888,7 +766,7 @@ export const Goals: React.FC = () => {
                 `GoalAccountsControl` is the real path, through its own routes. */}
             {editingId === null && (
             <div>
-              <span style={fieldLabelStyle}>Accounts</span>
+              <span className="fk-amount-label" style={{ marginBottom: 8 }}>{'Accounts'}</span>
               {/* *** A CHECKBOX LIST, NOT `<select multiple>`. *** The native
                   multi-select needs a modifier key nobody discovers, shows two
                   rows by default, and has no accessible name per option. A goal
@@ -896,23 +774,19 @@ export const Goals: React.FC = () => {
                   the control that expresses it has to be obvious. */}
               {accounts.length === 0 ? (
                 <p className="fp-hint">
-
-                  No accounts yet. You can still track this goal by hand.
+                  {'No accounts yet. You can still track this goal by hand.'}
                 </p>
               ) : (
                 <div
                   role="group"
-                  aria-label="Accounts this goal tracks"
-                  style={{ display: 'grid', gap: 8 }}
+                  aria-label={'Accounts this goal tracks'}
+                  className="fk-rows"
                 >
                   {accounts.map((account) => (
                     <label
                       key={account.id}
                       htmlFor={`goal-account-${account.id}`}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 10,
-                        color: 'var(--text-primary)', fontSize: 14, cursor: 'pointer',
-                      }}
+                      className="fk-check-row"
                     >
                       <input
                         id={`goal-account-${account.id}`}
@@ -924,7 +798,7 @@ export const Goals: React.FC = () => {
                             : current.filter((id) => id !== account.id)
                         ))}
                       />
-                      {account.name}
+                      <Data>{account.name}</Data>
                     </label>
                   ))}
                 </div>
@@ -934,39 +808,42 @@ export const Goals: React.FC = () => {
                     Several accounts, one percentage — and they must be on the
                     same side of zero, which the server enforces and names.
                     Unticking everything is a positive choice, not an omission. */}
-                Pick as many as you like — three cards under one payoff goal, or
-                two savings accounts under one fund. They must all be the same
-                kind: money you are paying down, or money you are building up.
-                finPal snapshots where each account starts from now, and that
-                snapshot never changes. Leave them all unticked to track this
-                goal by hand.
+                {'Pick as many as you like — three cards under one payoff goal, or two savings accounts under one fund. They must all be the same kind: money you are paying down, or money you are building up. finPal snapshots where each account starts from now, and that snapshot never changes. Leave them all unticked to track this goal by hand.'}
               </p>
             </div>
             )}
             <div>
-              <label htmlFor="goal-target" style={fieldLabelStyle}>
-                Target amount ({currency})
-              </label>
-              <input
-                id="goal-target" className="fp-input" value={targetAmount} required
-                inputMode="decimal"
-                onChange={(e) => setTargetAmount(e.target.value)}
-                placeholder="10000"
-              />
-              <p className="fp-hint">
-                For paying a card off, the target is 0 — a card you owe money on has
-                a negative balance.
+              <FkAmount id="goal-target" label={`Target amount (${currency})`}>
+                <input
+                  id="goal-target" className="fk-amount-input" value={targetAmount} required
+                  inputMode="decimal"
+                  onChange={(e) => setTargetAmount(e.target.value)}
+                  placeholder="10,000"
+                />
+              </FkAmount>
+              <p className="fk-hint">
+                {'For paying a card off, the target is 0 — a card you owe money on has a negative balance.'}
               </p>
             </div>
             <div>
-              <label htmlFor="goal-scope" style={fieldLabelStyle}>Who is this for</label>
+              <FkRows>
+              <FkRow icon={<Users size={15} />} label={'Who is this for'} htmlFor="goal-scope">
               <select
-                id="goal-scope" className="fp-input" value={scope}
+                id="goal-scope" className="fk-row-control"
+                value={scope}
                 onChange={(e) => setScope(e.target.value as 'personal' | 'household')}
               >
-                <option value="personal">Just me</option>
-                <option value="household">Everyone in my household</option>
+                <option value="personal">{'Just me'}</option>
+                <option value="household">{'Everyone in my household'}</option>
               </select>
+              </FkRow>
+              <FkRow icon={<CalendarDays size={15} />} label={'Target date (optional)'} htmlFor="goal-target-date">
+                <input
+                  id="goal-target-date" className="fk-row-control" type="date" value={targetDate}
+                  onChange={(e) => setTargetDate(e.target.value)}
+                />
+              </FkRow>
+              </FkRows>
               {/* *** SAYS WHAT THIS DOES AND, BY OMISSION, WHAT IT DOES NOT. ***
                   The owner asked to "reassign it to others". finPal has no owner
                   transfer -- `GoalInput` accepts name, kind, scope, accounts,
@@ -974,20 +851,9 @@ export const Goals: React.FC = () => {
                   real answer and the hint has to be honest about being sharing
                   rather than handing over. Promising a transfer here would be a
                   field whose effect nobody built (D-05's class). */}
-              <p className="fp-hint">
-                Sharing shows this goal to everyone in your household and lets an
-                admin change it. It stays yours — finPal cannot hand a goal over
-                to somebody else.
+              <p className="fk-hint">
+                {'Sharing shows this goal to everyone in your household and lets an admin change it. It stays yours — finPal cannot hand a goal over to somebody else.'}
               </p>
-            </div>
-            <div>
-              <label htmlFor="goal-target-date" style={fieldLabelStyle}>
-                Target date (optional)
-              </label>
-              <input
-                id="goal-target-date" className="fp-input" type="date" value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-              />
             </div>
             {/* *** CHANGING ACCOUNTS GOES THROUGH ITS OWN ROUTES, NOT THE PUT. ***
                 `PUT /goals/<id>` refuses `account_ids` and ignores `account_id`,
@@ -1003,7 +869,7 @@ export const Goals: React.FC = () => {
             {editingGoal && editingGoal.status === 'active'
               && editingGoal.account_id !== null && (
               <div>
-                <span style={fieldLabelStyle}>Accounts this goal tracks</span>
+                <span className="fk-amount-label" style={{ marginBottom: 8 }}>{'Accounts this goal tracks'}</span>
                 <GoalAccountsControl
                   goal={editingGoal}
                   accounts={accounts}
@@ -1014,14 +880,6 @@ export const Goals: React.FC = () => {
             {formError && (
               <div role="alert" style={{ color: '#ef4444', fontSize: 14 }}>{formError}</div>
             )}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="submit" style={primaryButtonStyle} disabled={saving}>
-                {saving ? 'Saving…' : editingId === null ? 'Create goal' : 'Save changes'}
-              </button>
-              <button type="button" style={secondaryButtonStyle} onClick={closePanel}>
-                Cancel
-              </button>
-            </div>
 
               {/* *** DELETE LIVES HERE, BEHIND TWO CLICKS, AND IT REPLACES A BARE
                   TRASH ICON THAT HAD NO CONFIRMATION AT ALL. *** One mis-click on
@@ -1034,15 +892,11 @@ export const Goals: React.FC = () => {
                   confirm left armed on one goal cannot fire on the next one
                   opened. */}
               {editingId !== null && (
-                <div style={{
-                  marginTop: 4, paddingTop: 16,
-                  borderTop: '1px solid var(--border-light)',
-                }}>
+                <div className="fk-danger-zone">
                   {confirmingDelete === editingId ? (
                     <div style={{ display: 'grid', gap: 10 }}>
                       <p style={{ ...mutedSmallStyle, color: 'var(--text-primary)' }}>
-                        Delete <strong>{name || 'this goal'}</strong> for good? Its
-                        contribution history goes with it and this cannot be undone.
+                        <>Delete <strong>{name || 'this goal'}</strong> for good? Its contribution history goes with it and this cannot be undone.</>
                       </p>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <button
@@ -1060,7 +914,7 @@ export const Goals: React.FC = () => {
                           style={secondaryButtonStyle}
                           onClick={() => setConfirmingDelete(null)}
                         >
-                          Keep it
+                          {'Keep it'}
                         </button>
                       </div>
                     </div>
@@ -1070,59 +924,87 @@ export const Goals: React.FC = () => {
                       onClick={() => setConfirmingDelete(editingId)}
                       style={{ ...secondaryButtonStyle, color: 'var(--danger-text)' }}
                     >
-                      <Trash2 size={16} /> Delete this goal
+                      <Trash2 size={16} /> {'Delete this goal'}
                     </button>
                   )}
                 </div>
               )}
+            <FkActions
+              cancelLabel={'Cancel'} onCancel={closePanel} busy={saving}
+              submitLabel={saving ? 'Saving…' : editingId === null ? 'Create goal' : 'Save changes'}
+            />
           </div>
         </form>
       </SlidePanel>
 
-      {/* learnPal only, and absent entirely when the module is off. */}
-      {range && <RangeBanner range={range} />}
-      {/* *** THE GAP EXPLAINS ITSELF, BUT ONLY WHEN THE USER OWNS THE SWITCH.
-          *** `rangeIsHiddenByChoice` is true for exactly one state: learnPal is
-          granted to this user AND they hid it in Settings. A deployment that
-          does not run learnPal, or a user never entitled to it, gets nothing —
-          see the note in `RangeHiddenNote.tsx` for why a prompt there would be
-          the same mistake `service.ts` already refuses to make. */}
+      {/* The range banner left this page (critique: it is folded into the hero, which draws the range itself).
+          A person who hid the range in Settings is told so, and only they are. */}
       {!range && rangeIsHiddenByChoice(user) && <RangeHiddenNote />}
 
-      {loading && <Loader2 size={20} className="animate-spin" aria-label="Loading goals" />}
-      {error && <div role="alert" style={{ color: '#ef4444' }}>{error}</div>}
+      {loading && <Loader2 size={20} className="animate-spin" aria-label={'Loading goals'} />}
+      {error && <div role="alert" className="fp-inline-error">{error}</div>}
 
       {!loading && !error && goals.length === 0 && (
-        <div style={{ ...cardStyle, textAlign: 'center' }}>
-          <Target size={28} style={{ color: 'var(--text-muted)' }} />
-          <p style={{ color: 'var(--text-secondary)', marginTop: 8 }}>
-
-            No goals yet. Choose one thing to work toward, then link it to an account or track it by hand.
-          </p>
-        </div>
+        <Surface>
+          <div className="fp-empty">
+            <Target size={28} aria-hidden="true" />
+            <p>{'No goals yet. Choose one thing to work toward, then link it to an account or track it by hand.'}</p>
+          </div>
+        </Surface>
       )}
 
-      <div data-guide={active.length > 0 ? 'goal-list' : undefined} style={{ display: 'grid', gap: 16 }}>
-        {active.map((goal) => (
-          <GoalRow
-            key={goal.id}
-            goal={goal}
-            strip={stripsByGoal.get(goal.id)}
-            onEdit={openEdit}
-            onArchive={handleArchive}
-            onDelete={handleDelete}
-            accounts={accounts}
-            onAccountsChanged={load}
-          />
-        ))}
-      </div>
+      {/* Goals option A, "Summit list": one row per climb in one surface, nearest finish first; the summits reached fold
+          away under their own line (Harun 2026-11-21). */}
+      {climbing.length > 0 && (
+        <div data-guide="goal-list" className="fp-goal-list" data-testid="goal-list">
+          {climbing.map((goal) => (
+            <GoalRow
+              key={goal.id}
+              goal={goal}
+              strip={stripsByGoal.get(goal.id)}
+              onEdit={openEdit}
+              onArchive={handleArchive}
+              onDelete={handleDelete}
+              accounts={accounts}
+              onAccountsChanged={load}
+              onNew={() => openCreate()}
+            />
+          ))}
+        </div>
+      )}
+      {reached.length > 0 && (
+        <details className="fp-goal-summits" data-testid="goal-summits">
+          <summary>{(reached.length === 1 ? `Summit reached (${reached.length})` : `Summits reached (${reached.length})`)}</summary>
+          <div className="fp-goal-list">
+            {reached.map((goal) => (
+              <GoalRow
+                key={goal.id}
+                goal={goal}
+                strip={stripsByGoal.get(goal.id)}
+                onEdit={openEdit}
+                onArchive={handleArchive}
+                onDelete={handleDelete}
+                accounts={accounts}
+                onAccountsChanged={load}
+                onNew={() => openCreate()}
+              />
+            ))}
+          </div>
+        </details>
+      )}
+
+      {/* ONE lesson line at the foot, then the one-line suggestion (Goals option A). */}
+      <div className="fp-lesson-slot"><WhyCard screen="goals" /></div>
+      <GoalSuggestions onStart={openCreate} />
+
+      {goals.length > 0 && <p className="fp-height-rule" data-testid="goals-height-rule">{'Each goal is a mountain sized by the goal. How far up you are is your progress. Your height on Everest comes only from what you do, never from your money.'}</p>}
 
       {archived.length > 0 && (
         <div style={{ marginTop: 32 }}>
           <h2 style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 12 }}>
-            Archived
+            {'Archived'}
           </h2>
-          <div style={{ display: 'grid', gap: 16 }}>
+          <div className="fp-goal-grid">
             {/* *** NO STRIP ON AN ARCHIVED GOAL, DELIBERATELY. *** The range
                 excludes archived goals server-side, so `stripsByGoal` would
                 answer `undefined` here regardless -- but it is passed nowhere
@@ -1139,6 +1021,7 @@ export const Goals: React.FC = () => {
                 onDelete={handleDelete}
                 accounts={accounts}
                 onAccountsChanged={load}
+                onNew={() => openCreate()}
               />
             ))}
           </div>
@@ -1146,6 +1029,7 @@ export const Goals: React.FC = () => {
       )}
       </div>
     </div>
+    </QuietEntrance.Provider>
   );
 };
 

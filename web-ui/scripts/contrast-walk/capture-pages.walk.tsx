@@ -499,6 +499,8 @@ beforeEach(() => {
                   mountain: null, hardest_band: null, hardest_mountain: null,
                   apr: null } },
       ],
+      // The Goals hero's three totals (`GET /goals?summary=1`), so the walk measures the hero's foot too.
+      summary: { currency: 'USD', saved: 6100, to_go: 7650, debt_left: 1062.25, count: 4 },
     })),
     /*
      * B12. The Goals page loads accounts to build its picker and its
@@ -1705,7 +1707,10 @@ const cases: Case[] = [
   ['accounts-guide-button', withGuide(Accounts as React.FC, 'accounts', true), async () => findGuideButton()],
   ['budgets-guide', withGuide(BudgetsMinimal as React.FC, 'budgets', false), async () => findGuideCard(/Budgets: a plan/)],
   ['budgets-guide-button', withGuide(BudgetsMinimal as React.FC, 'budgets', true), async () => findGuideButton()],
-  ['goals-guide', withGuide(Goals as React.FC, 'goals', false), async () => findGuideCard(/Goals: every goal/)],
+  ['goals-guide', withGuide(Goals as React.FC, 'goals', false), async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Goals: every goal/);
+  }],
   ['goals-guide-button', withGuide(Goals as React.FC, 'goals', true), async () => findGuideButton()],
   // Dashboard C: the Dashboard draws its tips card only when the "?" asks, so the walk asks.
   ['dashboard-guide', withGuide(Dashboard as React.FC, 'dashboard', false), async () => {
