@@ -176,12 +176,11 @@ describe('a var() with a fallback is deliberate, not a finding', () => {
     expect(names(without)).toEqual(['--card-bg']);
   });
 
-  it('names the two tokens that are read with a fallback on purpose', () => {
-    // `--coin-gold` is defined on `feat/coins-and-gear` and not on main;
-    // `Review.tsx` reads it with the hex beside it so the page works either
-    // way. Listed so that branch landing does not look like a new finding.
+  it('Review no longer reads --coin-gold with a fallback (its coin chips left with hosted Wave 2)', () => {
+    // Coins are quiet (one receipt line), so the one deliberate fallback that lived on Review went with its chips.
+    // If coins come back to this page they use the token, not a new fallback.
     const review = readFileSync(join(SRC, 'pages/Review.tsx'), 'utf8');
-    expect(review).toContain('var(--coin-gold, #8A6A2F)');
+    expect(review).not.toMatch(/var\(--coin-gold,/);
   });
 });
 

@@ -36,6 +36,8 @@ export interface ReviewAccountRow {
   name: string;
   type: string | null;
   balance: number | null;
+  /** The account's own currency; null for an account that never named one. */
+  currency_code?: string | null;
   reason: string;
 }
 
@@ -47,6 +49,19 @@ export interface ReviewTransactionRow {
   currency_code: string | null;
   date: string | null;
   transaction_type: string | null;
+  /** finPal's guess and what it is based on; absent when it has no basis for one. */
+  guess?: ReviewGuess;
+}
+
+export interface ReviewGuess {
+  category_id: number;
+  category_name: string;
+  icon_key: string | null;
+  spending_type: string | null;
+  /** `history`: `count` earlier payments with the same name are in this category; `rule`: your rule `pattern`. */
+  basis: 'history' | 'rule';
+  count?: number;
+  pattern?: string;
 }
 
 /**
@@ -70,7 +85,10 @@ export interface ReviewPayload {
   sections: {
     categories: ReviewSection<ReviewCategoryRow>;
     accounts: ReviewSection<ReviewAccountRow>;
-    uncategorised: ReviewSection<ReviewTransactionRow>;
+    uncategorised: ReviewSection<ReviewTransactionRow> & {
+      /** Unsorted rows recorded as money coming in, over all of them, in the reader's currency. */
+      income?: { count: number; amount: number };
+    };
   };
   /** Present only on a confirm reply: whether that call changed a row.
    *  `false` is not an error — two tabs open, or a second click. */

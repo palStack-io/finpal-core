@@ -882,8 +882,8 @@ const cases: Case[] = [
     name: 'slidepanel-add-transaction',
     Page: Transactions as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Transaction/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Transaction/ }));
+      await screen.findByRole('button', { name: /Add a transaction/i }, { timeout: 6000 });
+      await userEvent.click(screen.getByRole('button', { name: /Add a transaction/i }));
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },

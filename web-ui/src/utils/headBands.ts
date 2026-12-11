@@ -38,12 +38,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
     d: 'M0,52 L130,24 L230,52 L360,32 L470,52 L600,20 L720,52 L860,30 L960,52 L1100,38 L1100,52 Z',
     opacity: 0.38,
   },
-  /* The quietest band in the set. Transactions is the density test — many rows,
-     and a loud ridge behind the first one competes with them. */
-  transactions: {
-    d: 'M0,52 L100,34 L190,52 L300,28 L410,52 L520,36 L640,52 L780,26 L880,52 L1010,38 L1100,52 Z',
-    opacity: 0.33,
-  },
   /* Goals is the page the range vocabulary comes from, so its ridge is the most
      mountainous of the three. */
   goals: {
@@ -68,12 +62,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
   analytics: {
     d: 'M0,52 L110,32 L200,52 L320,26 L430,52 L560,34 L680,52 L820,24 L920,52 L1040,36 L1100,52 Z',
     opacity: 0.34,
-  },
-  /* Review is the way up: the sharpest ridge in the set, because clearing it is
-     what makes every other figure in the app worth reading. */
-  review: {
-    d: 'M0,52 L120,28 L210,52 L320,18 L430,52 L560,30 L660,52 L800,22 L900,52 L1100,34 L1100,52 Z',
-    opacity: 0.4,
   },
   /* The dashboard's own band is the quietest of all: the goal range sits
      directly below it and two ranges competing is one too many. */

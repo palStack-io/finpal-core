@@ -39,10 +39,10 @@ describe('one figure, one value', () => {
     expect(read('src/pages/Analytics.tsx').match(/period=\{rangeLabel\}/g)?.length).toBe(4);
   });
 
-  it('Transactions totals say they are all time', () => {
+  it('Transactions totals say their window (the hero pill names the server window)', () => {
     const src = read('src/pages/Transactions.tsx');
-    const totals = src.slice(src.indexOf('<TotalsRow cells={['), src.indexOf(']} />', src.indexOf('<TotalsRow cells={[')));
-    expect(totals.match(/note: 'All time'/g)?.length).toBe(3);
+    expect(src).toMatch(/pill=\{windowLabel\(windowKey\)\}/);
+    expect(src).toMatch(/window: windowKey/);
   });
 
   it('no money is a currency symbol glued to toLocaleString (that dropped cents: "$432.6")', () => {
