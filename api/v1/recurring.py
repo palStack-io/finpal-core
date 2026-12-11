@@ -82,6 +82,10 @@ class RecurringList(Resource):
         if errors:
             return validation_error_response(errors)
 
+        from src.utils.category_access import category_refused, refused_response
+        if category_refused(current_user_id, validated.get('category_id')):
+            return refused_response()
+
         try:
             success, message, recurring = recurring_service.add_recurring(
                 user_id=current_user_id,

@@ -101,6 +101,10 @@ class CategoryList(Resource):
         if errors:
             return validation_error_response(errors)
 
+        from src.utils.category_access import category_refused, refused_response
+        if category_refused(current_user_id, validated.get('parent_id')):
+            return refused_response('parent_id')
+
         try:
             new_category = Category(
                 name=validated['name'],

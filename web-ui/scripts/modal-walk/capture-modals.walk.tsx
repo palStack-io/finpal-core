@@ -794,7 +794,11 @@ const cases: Case[] = [
   {
     name: 'guide-tour-budgets',
     Page: withTour(BudgetsMinimal as React.FC, 'budgets'),
-    open: async () => openTour('Pick the month'),
+    // Budgets C: the guide card (and its tour button) opens from the hero's help button.
+    open: async () => {
+      await userEvent.click(await screen.findByRole('button', { name: /about this page/i }, { timeout: 6000 }));
+      return openTour('Pick the month');
+    },
     floor: 6,
   },
   {
@@ -878,8 +882,8 @@ const cases: Case[] = [
     name: 'slidepanel-add-transaction',
     Page: Transactions as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Transaction/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Transaction/ }));
+      await screen.findByRole('button', { name: /Add a transaction/i }, { timeout: 6000 });
+      await userEvent.click(screen.getByRole('button', { name: /Add a transaction/i }));
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },

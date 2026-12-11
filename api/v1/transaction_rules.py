@@ -169,6 +169,10 @@ class TransactionRuleList(Resource):
             if not data.get('pattern'):
                 return {'error': 'Pattern is required'}, 400
 
+            from src.utils.category_access import category_refused, refused_response
+            if category_refused(identity, data.get('auto_category_id')):
+                return refused_response('auto_category_id')
+
             try:
                 narrowing = narrowing_fields(data)
             except FieldError as exc:
@@ -249,6 +253,10 @@ class TransactionRuleDetail(Resource):
 
             if not rule:
                 return {'error': 'Rule not found'}, 404
+
+            from src.utils.category_access import category_refused, refused_response
+            if 'auto_category_id' in data and category_refused(identity, data['auto_category_id']):
+                return refused_response('auto_category_id')
 
             try:
                 narrowing = narrowing_fields(data, rule=rule)
