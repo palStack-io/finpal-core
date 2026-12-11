@@ -689,8 +689,10 @@ class AnalyticsService:
             month_date = datetime.now() - timedelta(days=30*i)
             expenses = scope_query(household_ids).filter(
                 Expense.date >= datetime(month_date.year, month_date.month, 1),
-                Expense.date < datetime(month_date.year, month_date.month + 1, 1) if month_date.month < 12
-                    else datetime(month_date.year + 1, 1, 1)
+                # Parenthesised: without them the conditional swallowed the comparison and December's
+                # filter was a bare datetime (500 all month; tests/integration/test_trends_in_december.py).
+                Expense.date < (datetime(month_date.year, month_date.month + 1, 1) if month_date.month < 12
+                                else datetime(month_date.year + 1, 1, 1))
             ).all()
             # D-156: the same rule as every other figure. Built inside the loop
             # rather than hoisted because `RateTable` reads the currencies table
