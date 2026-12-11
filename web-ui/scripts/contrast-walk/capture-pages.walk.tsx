@@ -30,6 +30,9 @@ import CapTracker from '../../src/modules/pointspal/pages/CapTracker';
 import BestCard from '../../src/modules/pointspal/pages/BestCard';
 import MyCards from '../../src/modules/pointspal/pages/MyCards';
 import Redeem from '../../src/modules/pointspal/pages/Redeem';
+import PointsPalHome from '../../src/modules/pointspal/pages/Home';
+import PointsPalCardPage from '../../src/modules/pointspal/pages/CardPage';
+import PointsPalAllCards from '../../src/modules/pointspal/pages/AllCards';
 import { Sidebar } from '../../src/components/layout/Sidebar';
 import EmptyRange from '../../src/components/dashboard/EmptyRange';
 import IncomeFlowChart from '../../src/components/analytics/IncomeFlowChart';
@@ -1080,8 +1083,58 @@ const cardFace = (id: number, name: string, program: string, color: string) => (
   est_value_usd: 1263.15, annual_fee: 95, expiry_alert: null, stale: false,
 });
 
+/* The pointsPal home and a card page (ported 2026-12): realistic figures in the server's own shape, so the hero's big
+   figure, the quick answer box, the three cards, the interest warning and the card tiles all render and get measured. */
+const PP_CARD = { id: 1, card_name: 'Sapphire Preferred', issuer: 'Chase', program: 'Chase Ultimate Rewards',
+  issuer_color: 'chase', last_four: '4021', points: 84210, est_value_usd: 1263.15, est_value: 1263.15, cash_value: 842.1,
+  value_currency: 'USD', annual_fee: 95, avg_rate_ytd: 2.8, verified_at: '2026-08-01', stale_status: 'ok',
+  expiry_alert: null, earn_caps: [], submitted_to_community: false, community_pr_url: null };
+const PP_HOME = {
+  has_cards: true, value_currency: 'USD',
+  hero: { value: 1355.5, partner_value: 2481.4, points: 135550, earned_month: 12480, missed_month: 3120,
+    caps_near_full: 1, expiring: null },
+  use_now: [
+    { category: 'dining', card_id: 2, card_name: 'Gold Card', multiplier: 4, cap_near_full: false },
+    { category: 'groceries', card_id: 2, card_name: 'Gold Card', multiplier: 4, cap_near_full: true },
+    { category: 'travel_portal', card_id: 1, card_name: 'Sapphire Preferred', multiplier: 5, cap_near_full: false },
+  ],
+  missed: { points: 3120, value: 31.2, category: 'dining', card_name: 'Sapphire Preferred',
+    better_card_name: 'Gold Card', better_multiplier: 4, cap_reached: false },
+  use_points: { cash: 1355.5, best: 2481.4, best_move: { card_id: 1, card_name: 'Sapphire Preferred', points: 84210,
+    kind: 'partner', gain: 842.1 } },
+  caps_near_full: [{ category: 'groceries', multiplier: 4, fallback: 1, cap_amount: 25000, cap_period: 'annual',
+    spent: 21400, pct: 85.6, status: 'warning', room_left: 3600, resets: '2027-01-01', card_id: 2, card_name: 'Gold Card' }],
+  interest: { account: 'Freedom Visa', apr: 24.99, balance: 1840, monthly_interest: 38.32, currency: 'USD' },
+  cards: [PP_CARD, { ...PP_CARD, id: 2, card_name: 'Gold Card', program: 'Amex Membership Rewards', issuer_color: 'amex',
+    points: 51340, cash_value: 513.4 }],
+};
+const PP_PAGE = {
+  card: PP_CARD, name: 'Sapphire Preferred', value_currency: 'USD', points: 84210, cash_value: 842.1, best_value: 1684.2,
+  rates_known: true, best_for: ['travel_portal', 'dining'], use_other: { card_id: 3, card_name: 'Double Cash', multiplier: 2 },
+  earn: [
+    { category: 'travel_portal', multiplier: 5, cap: null },
+    { category: 'dining', multiplier: 3, cap: { category: 'dining', multiplier: 3, fallback: 1, cap_amount: 6000,
+      cap_period: 'quarterly', spent: 4100, pct: 68.3, status: 'ok', room_left: 1900, resets: '2026-10-01' } },
+    { category: 'groceries', multiplier: 1, cap: { category: 'groceries', multiplier: 1, fallback: 1, cap_amount: 1500,
+      cap_period: 'monthly', spent: 1380, pct: 92, status: 'warning', room_left: 120, resets: '2026-09-01' } },
+    { category: 'other', multiplier: 1, cap: null },
+  ],
+  ways: [{ kind: 'partner', name: 'United MileagePlus', cpp: 2, value: 1684.2 },
+    { kind: 'cash', name: null, cpp: 1, value: 842.1 }],
+  fee: { annual_fee_usd: 95, annual_fee: 95, earned_12m: 612.4, earned_12m_best: 1224.8 },
+  recent: [
+    { id: 11, date: '2026-08-12', description: 'Whole Foods Market', amount: 107.02, category: 'groceries', multiplier: 1,
+      better: { card_name: 'Gold Card', multiplier: 4 }, est_points: 107 },
+    { id: 12, date: '2026-08-11', description: 'Delta Air Lines', amount: 620, category: 'travel_portal', multiplier: 5,
+      better: null, est_points: 3100 },
+  ],
+  recent_points_est: 3207, linked: true, rates_status: 'checked', checked_at: '2026-08-01T00:00:00',
+};
+
 beforeEach(() => {
   server.use(
+    http.get('*/api/v1/pointspal/home', () => HttpResponse.json(PP_HOME)),
+    http.get('*/api/v1/pointspal/cards/:id/page', () => HttpResponse.json(PP_PAGE)),
     http.get('*/api/v1/pointspal/overview', () => HttpResponse.json({
       total_value_usd: 2481.4, pts_earned_this_month: 12480,
       pts_missed_this_month: 3120, active_cap_alerts: 2, max_redeemable_usd: 1980.25,
@@ -1775,6 +1828,17 @@ const cases: Case[] = [
     await screen.findByText(/whatever covers the next thing that breaks/);
   }],
   ['investments', Investments as React.FC],
+  ['pointspal-home', PointsPalHome as React.FC, async () => {
+    await screen.findByTestId('pp-interest');
+    await screen.findByText('Gold Card, 4x');
+  }],
+  ['pointspal-card', PointsPalCardPage as React.FC, async () => {
+    await screen.findByTestId('pp-recent-total');
+  }, { pattern: '/pointspal/cards/:id', url: '/pointspal/cards/1' }],
+  // Two cards, a hero and one button: about 40 elements is the page complete, so the stub floor is 30.
+  ['pointspal-allcards', PointsPalAllCards as React.FC, async () => {
+    await screen.findByTestId('pp-all-cards');
+  }, undefined, 30],
   ['pointspal-overview', PointsPalOverview as React.FC],
   ['pointspal-caps', CapTracker as React.FC],
   /**

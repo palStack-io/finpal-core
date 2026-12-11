@@ -112,6 +112,8 @@ const TEXT_FLOORS = {
   /* pointsPal redesign (ported 2026-12): the module now has two links (Overview, All cards), not five, so the
      open sidebar is complete at 17 text elements. */
   sidebar: 16,
+  /* All cards (ported 2026-12): a hero line, one button and two card rows of four texts each is the page complete. */
+  'pointspal-allcards': 12,
 };
 
 const DEFAULT_TEXT_FLOOR = 20;
