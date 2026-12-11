@@ -23,8 +23,10 @@ const Tile: React.FC<{ topic: LearnTopic }> = ({ topic }) => {
     <div className={`fp-topic${topic.locked ? ' is-locked' : ''}`} data-testid={`topic-${topic.id}`}>
       <b className="fp-topic__title">{topic.locked && <Lock size={14} aria-hidden="true" />}{topic.title}</b>
       <span className="fp-topic__line">{topic.line}</span>
-      {topic.done !== null && topic.total !== null && (
-        <span className="fp-topic__count">{`${topic.done} of ${topic.total} understood`}</span>
+      {/* A count, never "N of M" (design decision 5, pinned by e2e/coins.spec.ts): the six skills are finPal's choice,
+          not a target the person set. Hosted finPal still prints "N of M understood" (2026-12-11). */}
+      {topic.done !== null && topic.done > 0 && (
+        <span className="fp-topic__count">{`${topic.done} understood so far`}</span>
       )}
       {!topic.locked && (
         <span className="fp-topic__bar" aria-hidden="true"><i style={{ width: `${pct}%` }} /></span>

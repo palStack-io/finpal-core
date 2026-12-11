@@ -82,7 +82,7 @@ describe('Learn home C', () => {
     });
     drawHome();
     const core = await screen.findByTestId('topic-core');
-    await waitFor(() => expect(within(core).getByText('2 of 6 understood')).toBeInTheDocument());
+    await waitFor(() => expect(within(core).getByText('2 understood so far')).toBeInTheDocument());
     const tiles = within(screen.getByTestId('learn-topics')).getAllByTestId(/^topic-/);
     expect(tiles.map((t) => t.getAttribute('data-testid'))).toEqual(['topic-core']);
     expect(within(core).getByText('Money basics')).toBeInTheDocument();
