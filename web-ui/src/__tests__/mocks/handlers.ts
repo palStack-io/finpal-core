@@ -491,6 +491,17 @@ export const learnpalHandlers = [
 ];
 
 // ── Combined ──────────────────────────────────────────────────────────────────
+// ── Groups ───────────────────────────────────────────────────────────────────
+// A brand-new self-host has no groups: the list is empty and the settlement is
+// zeros (never a 404). The settlement handler is listed before any `groups/:id`
+// pattern a test adds, so `/groups/settlement` is never read as a group id.
+const groupHandlers = [
+  http.get(`${BASE}/api/v1/groups/settlement`, () =>
+    HttpResponse.json({ you_owe: 0, you_are_owed: 0, owed_by: [], you_owe_to: [], unreadable: [] })
+  ),
+  http.get(`${BASE}/api/v1/groups`, () => HttpResponse.json({ groups: [] })),
+];
+
 export const handlers = [
   ...firstVisitHandlers,
   ...authHandlers,
@@ -503,4 +514,5 @@ export const handlers = [
   ...importHandlers,
   ...reviewHandlers,
   ...learnpalHandlers,
+  ...groupHandlers,
 ];
