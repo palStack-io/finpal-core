@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -66,6 +66,29 @@ describe('Group detail, Wave 3', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: /Add member/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Group settings/i })).toBeInTheDocument();
+  });
+});
+
+describe('Settle up', () => {
+  it('records a settlement by user id in this group, and never posts an expense', async () => {
+    const settled: unknown[] = [];
+    const expenses: unknown[] = [];
+    server.use(
+      http.post('*/api/v1/groups/4/settlements', async ({ request }) => {
+        settled.push(await request.json());
+        return HttpResponse.json({ settlement: { id: 1 } }, { status: 201 });
+      }),
+      http.post('*/api/v1/transactions/', async ({ request }) => {
+        expenses.push(await request.json());
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    mount();
+    await userEvent.click(await screen.findByRole('button', { name: /Settle up with Sam/ }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Record payment' }));
+    await waitFor(() => expect(settled).toHaveLength(1));
+    expect(settled).toEqual([{ from_id: SAM, to_id: ME, amount: 128.4 }]);
+    expect(expenses).toEqual([]);
   });
 });
 

@@ -100,6 +100,7 @@ class Group(db.Model):
         settlements = Settlement.query.filter(
             Settlement.payer_id.in_(member_ids),
             Settlement.receiver_id.in_(member_ids),
+            db.or_(Settlement.group_id == self.id, Settlement.group_id.is_(None)),
         ).all()
         for s in settlements:
             net[s.payer_id][s.receiver_id] = max(
@@ -158,6 +159,9 @@ class Settlement(db.Model):
     amount = db.Column(db.Numeric(18, 2), nullable=False)
     date = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     description = db.Column(db.String(200), nullable=True, default="Settlement")
+    # The group the payment settles (2026-12-11, from hosted finPal). NULL on rows written before it existed: those
+    # still count in every group both people share, as they always did. Added at boot by `schema_reconcile`.
+    group_id = db.Column(db.Integer, db.ForeignKey('groups.id', name='fk_settlement_group'), nullable=True, index=True)
     
     # Relationships
     payer = db.relationship('User', foreign_keys=[payer_id], backref=db.backref('settlements_paid', lazy=True))

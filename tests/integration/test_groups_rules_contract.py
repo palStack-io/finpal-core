@@ -612,6 +612,8 @@ CAPTURED_SURFACE = {
     ('/api/v1/groups', 'GET'),
     ('/api/v1/groups', 'POST'),
     ('/api/v1/groups/<int>', 'GET'),
+    # Settle up (2026-12-11, from hosted finPal): a Settlement row by user id, pinned in test_group_settle_up.py.
+    ('/api/v1/groups/<int>/settlements', 'POST'),
     ('/api/v1/groups/<int>', 'PUT'),
     ('/api/v1/groups/<int>', 'PATCH'),
     ('/api/v1/groups/<int>', 'DELETE'),
@@ -740,4 +742,4 @@ def test_the_captured_surface_is_still_the_whole_surface(app):
     assert live == CAPTURED_SURFACE, (
         f'added since capture: {sorted(live - CAPTURED_SURFACE)}; '
         f'gone since capture: {sorted(CAPTURED_SURFACE - live)}')
-    assert len(CAPTURED_SURFACE) == 18
+    assert len(CAPTURED_SURFACE) == 19

@@ -218,19 +218,15 @@ export const GroupDetail: React.FC = () => {
     if (!selectedBalance) return;
 
     try {
-      // Core records a settlement the way it always has: a payment in the group. Hosted finPal moved this to a
-      // Settlement row by user id (POST /groups/<id>/settlements); core has no such route yet.
-      await api.post('/api/v1/transactions/', {
-        description: `Settlement: ${selectedBalance.from} paid ${selectedBalance.to}`,
-        amount: selectedBalance.amount,
-        date: new Date().toISOString(),
-        transaction_type: 'expense',
-        group_id: parseInt(id || '0'),
-        paid_by: selectedBalance.from,
-        split_method: 'custom',
-        splits: {
-          [selectedBalance.to]: selectedBalance.amount
-        }
+      // A Settlement row by user id (POST /groups/<id>/settlements, 2026-12-11, from hosted finPal). It used to post
+      // an expense with display NAMES as `paid_by`, which the server refused for anyone with a name, and which would
+      // have counted the payment as the payer's spending.
+      if (!selectedBalance.from_id || !selectedBalance.to_id) {
+        showToast('We couldn\'t record settlement. Try again in a moment.', 'error');
+        return;
+      }
+      await groupsApi.settle(Number(id), {
+        from_id: selectedBalance.from_id, to_id: selectedBalance.to_id, amount: selectedBalance.amount,
       });
 
       showToast('Settlement recorded.', 'success');

@@ -91,6 +91,11 @@ export const groupsApi = {
     return response.data.balances || [];
   },
 
+  /** Record that `from_id` paid `to_id` in this group: a Settlement row by user id, never an expense. */
+  settle: async (id: number, line: { from_id: string; to_id: string; amount: number }): Promise<void> => {
+    await api.post(`/api/v1/groups/${id}/settlements`, line);
+  },
+
   // Get all groups
   /** What the caller owes and is owed, summed on the server (`src/services/group/settlement.py`); one group with `id`. */
   settlement: async (id?: number): Promise<GroupSettlement> => {
