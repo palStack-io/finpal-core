@@ -111,6 +111,9 @@ html[data-motion="reduced"] .fp-hero-btn:active { transform: none; }
   /* The stacked art spans the hero's own width: the theme's -24 px side margins belong to the 24 px tablet padding,
      and at 18 px they ran 6 px past the hero's edge. */
   .fp-page-hero__art { height: 104px; margin: 6px -18px 0; }
+  /* The goal range draws at least 200 px tall (GoalRange MIN_HEIGHT; its labels stack in that room). In a 104 px slot it
+     drew 96 px upward, behind the four figures (Everest showed through Savings Rate). Give it its own height. */
+  .fp-page-hero__art:has(.fp-hero-range) { height: 200px; }
   .fp-goals-hero { gap: 10px; }
   .fp-goals-hero .fp-hero-line { font-size: 16px; }
   .fp-hero-figures { gap: 4px 16px; }
