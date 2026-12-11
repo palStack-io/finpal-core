@@ -45,10 +45,6 @@ const DELIBERATELY_UNREFERENCED: Record<string, string> = {
     'more — so there is no single card shell to adopt. Picking either would ' +
     'resize half of them. Converging the two is a design decision, not a ' +
     'consolidation, so the class waits rather than guessing.',
-  'btn-brand':
-    'RECONCILED to what ships (two-stop dark green, white text) but not yet ' +
-    'adopted: the 14 primary buttons also carry per-site hover handlers, and ' +
-    'moving those is its own slice. It is now SAFE to adopt, which it was not.',
 };
 
 /**
@@ -58,7 +54,7 @@ const DELIBERATELY_UNREFERENCED: Record<string, string> = {
  */
 const PENDING_CATCH_UP = [
   'basecamp__bubble', 'basecamp__camp', 'basecamp__cards', 'basecamp__facts', 'basecamp__object',
-  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants', 'fk-hint', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fp-report-card', 'fp-skill-card', 'fp-skill-card__open', 'fp-skill-card__title', 'fp-skill-card__week', 'fp-skill-mark', 'fp-skill-marks', 'fp-skills-trail', 'fp-skills-trail__dot', 'fp-skills-trail__list', 'fp-skills-trail__path', 'fp-skills-trail__stop',
+  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fp-report-card', 'fp-skill-card', 'fp-skill-card__open', 'fp-skill-card__title', 'fp-skill-card__week', 'fp-skill-mark', 'fp-skill-marks', 'fp-skills-trail', 'fp-skills-trail__dot', 'fp-skills-trail__list', 'fp-skills-trail__path', 'fp-skills-trail__stop',
 ];
 const PENDING_REASON =
   'Hosted finPal stylesheet taken whole in the 2026-12 core catch-up; the page that uses it arrives in a later PR of ' +

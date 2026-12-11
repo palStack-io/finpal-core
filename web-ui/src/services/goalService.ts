@@ -107,7 +107,40 @@ export interface DebtPlan {
   status?: DebtPlanStatus | null;
 }
 
+/** One payoff order from `GET /goals/debt-compare` (core's `debt_compare.py`): `never` = not cleared at this amount. */
+export interface DebtCompareOrder {
+  ids: number[];
+  months: number | null;
+  interest_total: number | null;
+  never: boolean;
+}
+
+/** `GET /api/v1/goals/debt-compare`: What you owe, both orders, neither recommended. Every figure in `currency_code`. */
+export interface DebtCompare {
+  currency_code: string;
+  monthly_amount: number | null;
+  basis: 'asked' | 'plan' | 'minimums' | null;
+  /** Every balance owed, by id (string keys). */
+  names: Record<string, string>;
+  debt_count: number;
+  compared_ids: number[];
+  missing_rate_ids: number[];
+  orders: { avalanche: DebtCompareOrder; snowball: DebtCompareOrder } | null;
+  same_for_you: boolean;
+  plan_method: 'avalanche' | 'snowball' | null;
+}
+
+/** Saved toward goals, still to go and debt left, in the reader's currency (server `src/services/goal/summary.py`). */
+export interface GoalsSummary { currency: string; saved: number; to_go: number; debt_left: number; count: number }
+
 export const goalService = {
+
+  /** Both payoff orders on the person's debts; `monthly` tries an amount without saving it. */
+  async getDebtCompare(monthly?: number): Promise<DebtCompare | null> {
+    const response = await api.get<{ success: boolean; compare: DebtCompare }>('/api/v1/goals/debt-compare',
+      { params: monthly !== undefined ? { monthly } : {} });
+    return response.data.compare ?? null;
+  },
 
   /** `null` when finPal cannot say — never a zero target. */
   async getBufferPicture(): Promise<BufferPicture | null> {
@@ -153,6 +186,12 @@ export const goalService = {
     const plan = await goalService.getDebtPlan();
     return plan as DebtPlan;
   },
+  /** The list plus the hero's three totals (`?summary=1`, server `src/services/goal/summary.py`). */
+  async getGoalsWithSummary(): Promise<{ goals: Goal[]; summary: GoalsSummary | null }> {
+    const response = await api.get<{ success: boolean; goals: Goal[]; summary?: GoalsSummary }>('/api/v1/goals', { params: { summary: 1 } });
+    return { goals: response.data.goals, summary: response.data.summary ?? null };
+  },
+
   async getGoals(): Promise<Goal[]> {
     const response = await api.get<{ success: boolean; goals: Goal[] }>('/api/v1/goals');
     return response.data.goals;

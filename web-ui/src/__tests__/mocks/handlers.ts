@@ -269,9 +269,13 @@ export const budgetHandlers = [
    * predates mountains and the component must skip that one rather than invent
    * a shape for it — a fixture with only the happy case cannot show that.
    */
-  http.get(`${BASE}/api/v1/goals`, () =>
+  http.get(`${BASE}/api/v1/goals`, ({ request }) =>
     HttpResponse.json({
       success: true,
+      // `?summary=1` (the Goals hero) adds the server's three totals (`src/services/goal/summary.py`).
+      ...(new URL(request.url).searchParams.get('summary')
+        ? { summary: { currency: 'USD', saved: 1200, to_go: 8800, debt_left: 450, count: 3 } }
+        : {}),
       goals: [
         {
           id: 1,
@@ -442,6 +446,12 @@ export const pointspalHandlers = [
     HttpResponse.json({ success: true, suggestions: [] })),
   http.get(`${BASE}/api/v1/goals/debt-plan`, () =>
     HttpResponse.json({ success: true, plan: null })),
+  // What you owe on Accounts (core's own `debt_compare.py`): no debts by default, so no orders.
+  http.get(`${BASE}/api/v1/goals/debt-compare`, () =>
+    HttpResponse.json({ success: true, compare: {
+      currency_code: 'USD', monthly_amount: null, basis: null, names: {}, debt_count: 0, compared_ids: [],
+      missing_rate_ids: [], orders: null, same_for_you: false, plan_method: null,
+    } })),
 
   http.get(`${BASE}/api/v1/analytics/categories/top`, () => HttpResponse.json({
     success: true,
@@ -550,9 +560,37 @@ export const learnpalHandlers = [
   http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: false, skills: [] })),
 ];
 
+// ── Investments: holdings with the server's totals and pictures, an empty performance line ──
+export const investmentHandlers = [
+  http.get(`${BASE}/api/v1/investments/portfolios`, () =>
+    HttpResponse.json({ success: true, portfolios: [{ id: 1, name: 'My Portfolio', description: '' }] })),
+  http.get(`${BASE}/api/v1/investments/holdings`, () =>
+    HttpResponse.json({
+      success: true,
+      holdings: [{
+        id: 1, portfolio_id: 1, symbol: 'VTI', name: 'Total market index', shares: 9, purchase_price: 200,
+        current_price: 268, cost_basis: 1800, current_value: 2412, gain_loss: 612, gain_loss_percentage: 34,
+        purchase_date: '2026-01-02', notes: '', sector: 'Funds', industry: '', last_update: '2026-11-20T09:30:00',
+        currency_code: 'USD',
+      }],
+      totals: { worth_now: 2412, put_in: 1800, gain: 612, gain_percent: 34, count: 1 },
+      breakdown: {
+        by_holding: [{ id: 1, symbol: 'VTI', name: 'Total market index', sector: 'Funds', worth: 2412, put_in: 1800,
+          gain: 612, gain_percent: 34, since: '2026-01-02', today_change: null, a_year: null, share: 1 }],
+        by_sector: [{ sector: 'Funds', worth: 2412, share: 1 }],
+        held_since: '2026-01-02', today: null, a_year: null, notes: [],
+      },
+    })),
+  http.get(`${BASE}/api/v1/investments/performance`, () =>
+    HttpResponse.json({ success: true, currency: 'USD', period: '6mo', points: [], missing: [] })),
+  http.get(`${BASE}/api/v1/investments/history/:symbol`, () =>
+    HttpResponse.json({ success: true, history: [] })),
+];
+
 // ── Combined ──────────────────────────────────────────────────────────────────
 export const handlers = [
   ...firstVisitHandlers,
+  ...investmentHandlers,
   ...authHandlers,
   ...guideHandlers,
   ...transactionHandlers,

@@ -399,8 +399,15 @@ class GoalList(Resource):
             dirty = _stamp(goal, svc) or dirty
         if dirty:
             db.session.commit()
-        return {'success': True,
-                'goals': [_serialize(g, svc) for g in goals]}, 200
+        body = {'success': True, 'goals': [_serialize(g, svc) for g in goals]}
+        # `?summary=1` (opt-in, so the plain list is unchanged): the Goals hero's three totals
+        # (`src/services/goal/summary.py`), over the same goals the list returns, in the reader's currency.
+        if request.args.get('summary') in ('1', 'true'):
+            from src.models.user import User
+            from src.services.goal.summary import goals_summary
+            reader = db.session.get(User, caller)
+            body['summary'] = goals_summary(goals, svc, getattr(reader, 'default_currency_code', None))
+        return body, 200
 
     @ns.doc('create_goal', security='Bearer')
     @ns.expect(goal_model)
@@ -972,6 +979,62 @@ class GoalSuggestions(Resource):
             logger.exception('Goal suggestions failed')
             suggestions = []
         return {'success': True, 'suggestions': suggestions}, 200
+
+
+@ns.route('/debt-compare')
+class DebtCompareResource(Resource):
+    """What you owe, both payoff orders, neither recommended (Accounts > What you owe, core catch-up Task 8).
+
+    Core's own figures: `src/services/goal/debt_compare.py` (`debt_comparison`), never premium's debt view. Debts are
+    the caller's balances owed with a recorded rate, in the base currency; the monthly amount is `?monthly=` when
+    the person is trying one (`basis: 'asked'`), else their plan's, else the sum of the minimums when every debt has
+    one, else none (then `orders` is null and the page asks for an amount). Read only: choosing an order saves through
+    `PUT /goals/debt-plan`.
+    """
+
+    @ns.doc('get_debt_compare', security='Bearer')
+    @ns.param('monthly', 'An amount a month to try instead of the plan\'s (optional)')
+    @jwt_required()
+    def get(self):
+        from src.models.debt_plan import DebtPlan
+        from src.services.goal.debt_compare import compare_methods, debt_comparison, method_order
+
+        caller = get_jwt_identity()
+        asked = request.args.get('monthly', type=float)
+        if asked is not None and not (0 < asked <= 1e9):
+            return {'success': False, 'error': 'monthly is an amount above 0.'}, 400
+        c = debt_comparison(caller)
+        budget, basis, methods = c.budget, c.basis, c.methods
+        if asked is not None:
+            budget, basis = Decimal(str(asked)), 'asked'
+            methods = compare_methods(c.debts, budget) if c.debts else None
+
+        def money(x):
+            return float(x) if x is not None else None
+
+        orders, same_for_you = None, False
+        if methods is not None:
+            orders = {m: {'ids': method_order(c.debts, m), 'months': methods[m]['months'],
+                          'interest_total': money(methods[m]['interest_total']), 'never': methods[m]['never']}
+                      for m in ('avalanche', 'snowball')}
+            a, s = orders['avalanche'], orders['snowball']
+            # The two orders come to the same thing for this person: one line, not two columns to choose between.
+            same_for_you = a['ids'] == s['ids'] or (
+                not a['never'] and not s['never'] and abs(a['interest_total'] - s['interest_total']) < 10)
+        rated = {d.id for d in c.debts}
+        plan = DebtPlan.query.filter_by(user_id=caller).first()
+        return {'success': True, 'compare': {
+            'currency_code': c.currency,
+            'monthly_amount': money(budget),
+            'basis': basis,
+            'names': {str(i): n for i, n in c.names.items()},
+            'debt_count': len(c.names),
+            'compared_ids': sorted(rated),
+            'missing_rate_ids': sorted(i for i in c.names if i not in rated),
+            'orders': orders,
+            'same_for_you': same_for_you,
+            'plan_method': plan.method if plan is not None else None,
+        }}, 200
 
 
 @ns.route('/debt-plan')

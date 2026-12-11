@@ -273,11 +273,37 @@ const DEFAULT_LAID_OUT_FLOOR = 20;
 
 const MUST_SCROLL_AT_390 = {
   'pointspal-mycards': 'the manual earn-rates table (130px 52px 90px 90px 52px)',
-  investments: 'the holdings <table>',
   'pointspal-bestcard': 'RecommendTable',
   'pointspal-redeem': 'the redemption options <table>',
 };
 const scrollProof = {};
+
+/* *** PAGES WHOSE TABLE BECAME STACKED ROWS (revamp Wave 3, 2026-11-20). *** Investments lists one row per holding
+   instead of a <table> that scrolled sideways at 390px. Deleting it from MUST_SCROLL_AT_390 alone would leave the data
+   unchecked, so it is asserted the other way round: at 390px every row's named parts are laid out (non-zero size) and
+   sit wholly inside the viewport, with nothing to scroll to. `parts` are selectors inside each row. */
+const MUST_STACK_AT_390 = {
+  investments: {
+    what: 'each holding row (value and gain since added)',
+    rows: '[data-testid^="holding-"]',
+    parts: ['.fp-list-row__amount', '.fp-gain'],
+  },
+};
+const stackProof = {};
+const stackProbe = (spec) => `(() => {
+  const vw = document.documentElement.clientWidth;
+  const rows = [...document.querySelectorAll(${JSON.stringify(spec.rows)})];
+  const bad = [];
+  for (const row of rows) {
+    for (const sel of ${JSON.stringify(spec.parts)}) {
+      const shown = [...row.querySelectorAll(sel)].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+      if (!shown.length) { bad.push((row.textContent || '').slice(0, 40) + ' :: ' + sel + ' not laid out'); continue; }
+      for (const el of shown) { const r = el.getBoundingClientRect();
+        if (r.left < 0 || r.right > vw + 0.5) bad.push((row.textContent || '').slice(0, 40) + ' :: ' + sel + ' at ' + Math.round(r.left) + '-' + Math.round(r.right)); }
+    }
+  }
+  return JSON.stringify({ rows: rows.length, bad, docScroll: document.documentElement.scrollWidth, vw });
+})()`;
 
 for (const page of PAGES) {
   const name = page.replace('.html', '');
@@ -322,6 +348,10 @@ for (const page of PAGES) {
       seen[scope] = new Set();
       if (width === 390 && MUST_SCROLL_AT_390[name]) {
         scrollProof[`${name}:${theme}`] = out.scrollers;
+      }
+      if (width === 390 && MUST_STACK_AT_390[name]) {
+        const probe = await send('Runtime.evaluate', { expression: stackProbe(MUST_STACK_AT_390[name]), returnByValue: true }, sessionId);
+        stackProof[`${name}:${theme}`] = JSON.parse(probe.result?.result?.value || '{"rows":0,"bad":["probe did not run"]}');
       }
 
       // Tier 4: text covered inside a page head. Its own line, because it is
@@ -384,8 +414,21 @@ if (WIDTHS.includes(390)) {
       }
     }
   }
+  console.log('\nTier 3b — stacked rows that must fit 390px with nothing to scroll to:');
+  for (const [page, spec] of Object.entries(MUST_STACK_AT_390)) {
+    for (const theme of THEMES) {
+      const p = stackProof[`${page}:${theme}`];
+      if (p === undefined) continue;
+      if (!p.rows || p.bad.length || p.docScroll > p.vw) {
+        console.error(`  MISSING [${page}/${theme}] ${spec.what}: ${p.rows} row(s), doc ${p.docScroll}/${p.vw}; ${p.bad.slice(0, 3).join('; ')}`);
+        missing += 1;
+      } else {
+        console.log(`  ok      [${page}/${theme}] ${p.rows} rows, every ${spec.parts.join(' and ')} inside ${p.vw}px`);
+      }
+    }
+  }
   if (missing) {
-    console.error(`\n${missing} table(s) with no horizontal scroll at 390px — the data is unreachable, not merely ugly.`);
+    console.error(`\n${missing} table(s) or stacked list(s) unreachable at 390px — the data is unreachable, not merely ugly.`);
     process.exit(1);
   }
 }

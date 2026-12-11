@@ -33,17 +33,6 @@ export interface HeadBand {
 }
 
 export const HEAD_BANDS: Record<string, HeadBand> = {
-  /* Tall and open — Accounts is where the debt figures live and the page is short. */
-  accounts: {
-    d: 'M0,52 L130,24 L230,52 L360,32 L470,52 L600,20 L720,52 L860,30 L960,52 L1100,38 L1100,52 Z',
-    opacity: 0.38,
-  },
-  /* Goals is the page the range vocabulary comes from, so its ridge is the most
-     mountainous of the three. */
-  goals: {
-    d: 'M0,52 L90,22 L160,52 L250,30 L330,52 L440,14 L540,52 L660,26 L750,52 L880,32 L970,52 L1100,36 L1100,52 Z',
-    opacity: 0.45,
-  },
   /* Analytics is charts: the quietest ridge after Transactions, so it does not
      compete with a donut and two bar charts. */
   analytics: {
@@ -56,16 +45,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
   groups: {
     d: 'M0,52 L150,32 L270,52 L400,26 L520,52 L670,30 L790,52 L930,24 L1030,52 L1100,38 L1100,52 Z',
     opacity: 0.34,
-  },
-  /* Investments RISES left to right — the only band that trends, because the
-     page is about a gap that has grown. Each peak clears the one before it
-     (24 -> 20 -> 16 -> 12) rather than alternating like the others. It is a
-     shape, NOT a claim about this user's return: a portfolio that is down
-     still gets this ridge, because the alternative is a page whose decoration
-     argues with its own figures. */
-  investments: {
-    d: 'M0,52 L140,40 L250,52 L390,32 L500,52 L650,24 L770,52 L910,18 L1020,52 L1100,14 L1100,52 Z',
-    opacity: 0.32,
   },
   /* *** learnPal's BAND IS A STAIRCASE, AND THAT IS THE ONE THING ITS PAGES
      ARE ABOUT. *** Every other ridge here is a range: peaks at whatever heights

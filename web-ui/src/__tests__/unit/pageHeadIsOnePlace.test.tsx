@@ -39,7 +39,7 @@ describe('PageHead', () => {
   });
 
   it('hides the band from assistive technology, because it states nothing', () => {
-    const { container } = render(<PageHead band="learnpal" title="Your range" />);
+    const { container } = render(<PageHead band={Object.keys(HEAD_BANDS)[0]} title="x" />);
     const svg = container.querySelector('svg');
     expect(svg).not.toBeNull();
     expect(svg!.getAttribute('aria-hidden')).toBe('true');
@@ -49,12 +49,16 @@ describe('PageHead', () => {
   });
 
   it('draws the band the page asked for, not a shared one', () => {
-    const drawn = (band: 'accounts' | 'goals') => {
+    // Any two bands in the set, not two named ones: the core catch-up (2026-12) moved most pages to the shared
+    // PageHero and removed their bands one PR at a time, and a test naming them broke with each removal.
+    const [first, second] = Object.keys(HEAD_BANDS);
+    expect(second, 'the set needs two bands for this comparison').toBeTruthy();
+    const drawn = (band: string) => {
       const { container } = render(<PageHead band={band} title="x" />);
       return container.querySelector('path')!.getAttribute('d');
     };
-    expect(drawn('accounts')).toBe(HEAD_BANDS.accounts.d);
-    expect(drawn('accounts')).not.toBe(drawn('goals'));
+    expect(drawn(first)).toBe(HEAD_BANDS[first].d);
+    expect(drawn(first)).not.toBe(drawn(second));
   });
 
   it('every band in the set is claimed by a page, and every adopter names a real band', () => {

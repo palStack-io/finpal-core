@@ -44,11 +44,15 @@ beforeEach(() => {
 });
 
 describe('the kind vocabulary', () => {
-  it('offers four choices and stores three values', () => {
+  it('offers the life goals too (2026-11-21) and still stores only three values', () => {
     /* `GOAL_KINDS` on the server is ['payoff','savings','custom'] with a
-       OneOf validator, so a fourth stored value would be a 400. */
+       OneOf validator, so a fourth stored value would be a 400. The life goals all store as `savings`. */
     expect(GOAL_KIND_OPTIONS.map((o) => o.value))
-      .toEqual(['payoff', 'buffer', 'sinking', 'other']);
+      .toEqual(['payoff', 'buffer', 'sinking', 'wedding', 'travel', 'home', 'purchase', 'invest', 'education', 'other']);
+    for (const o of GOAL_KIND_OPTIONS.filter((x) => ['wedding', 'travel', 'home', 'purchase', 'invest', 'education'].includes(x.value))) {
+      expect(o.stored).toBe('savings');
+      expect(o.suggestedName).toBeTruthy();
+    }
     expect(new Set(GOAL_KIND_OPTIONS.map((o) => o.stored)))
       .toEqual(new Set(['payoff', 'savings', 'custom']));
   });

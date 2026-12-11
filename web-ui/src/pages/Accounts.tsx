@@ -1,32 +1,43 @@
+import { formatDate } from '../utils/formatDate';
 import React, { useState, useEffect } from 'react';
-import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, TrendingDown, Edit2, Trash2, RefreshCw, DollarSign, Upload, Loader2 } from 'lucide-react';
+import { Plus, Wallet, CreditCard, PiggyBank, TrendingUp, Edit2, Trash2, RefreshCw, Upload, Landmark, Receipt, Banknote } from 'lucide-react';
+import { AddAccountChooser } from '../components/accounts/AddAccountChooser';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { accountService, type AccountSummary } from '../services/accountService';
 import { useToast } from '../contexts/ToastContext';
 import { useAuthStore } from '../store/authStore';
-import { formatMoney, Money, tabular } from '../styles/money';
-import { getDefaultColorForType, ACCOUNT_SWATCH_TINT_ALPHA } from '../constants/accountColors';
+import { formatMoney } from '../styles/money';
+import { getBranding } from '../config/branding';
+import { getDefaultColorForType } from '../constants/accountColors';
 import { SlidePanel } from '../components/SlidePanel';
 import { AddAccountForm } from '../components/forms/AddAccountForm';
 import { RowNote } from '../components/RowNote';
 import { EditAccountForm } from '../components/forms/EditAccountForm';
 import { CSVImportModal } from '../components/import/CSVImportModal';
-import { TotalsRow } from '../components/dashboard/TotalsRow';
 import { BankSyncCallout } from '../components/accounts/BankSyncCallout';
 import { FirstVisitCard } from '../components/onboarding/FirstVisitCard';
+import { useGuideStore, isGuideOpen } from '../store/guideStore';
 import { OwnerBadge } from '../components/OwnerBadge';
 import { CoOwnerControl } from '../components/accounts/CoOwnerControl';
-import { PageHead } from '../components/PageHead';
+import { WhatYouOwe } from '../components/accounts/WhatYouOwe';
+import { PageHero } from '../components/PageHero';
+import { PageToolbar } from '../components/PageToolbar';
 import { WhyCard } from '../modules/learnpal/WhyCard';
+import { Surface } from '../components/common/Surface';
+import { ListRow } from '../components/list/ListRow';
+import { RowMenu } from '../components/list/RowMenu';
+import { PageSkeleton } from '../components/PageSkeleton';
 import { teamService } from '../services/teamService';
 import { householdScopeNote } from '../utils/scope';
 import { TeamMember } from '../types/team';
-import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, flexColGap20, sectionHeaderStyle, pageContainerStyle, pageMaxWidthStyle, cardStyle, tableStyle } from '../styles/layoutStyles';
 import { apiErrorMessage } from '../utils/apiError';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
-
 import { AccountsTabs } from '../components/PageTabs';
-const bodyTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: '14px' };
-const actionBtnStyle: React.CSSProperties = { padding: '10px 16px', background: 'var(--border-light)', border: '1px solid var(--border-medium)', borderRadius: '8px', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.3s' };
+
+/* Accounts, What you have | What you owe (core catch-up Task 8). Ported from finpal-premium f42f57a:
+   web-ui/src/pages/Accounts.tsx, English, without hosted finPal's bank connections (core links a bank through
+   SimpleFin in Settings), the small-win line or the moment lesson link. */
+
 
 /**
  * How long since this account last pulled anything, and how worried to look.
@@ -60,6 +71,12 @@ export const syncLabel = (iso: string | null): string => {
   return `Not synced for ${days} days`;
 };
 
+/** The account type in words, when a row has nothing else to say under its name. */
+const ACCOUNT_TYPE_LABEL: Record<string, string> = {
+  checking: 'Checking', savings: 'Savings', credit: 'Credit', investment: 'Investment', loan: 'Loan', cash: 'Cash',
+  other: 'Other',
+};
+
 export const syncTone = (iso: string | null): string => {
   const days = syncAgeDays(iso);
   if (days === null) return 'var(--re-ink)';
@@ -69,14 +86,10 @@ export const syncTone = (iso: string | null): string => {
   return days > 7 ? 'var(--au-ink)' : 'var(--text-muted)';
 };
 
-/* Matches the link-buttons elsewhere in the app. Deliberately an inline style:
-   a Tailwind-shaped class resolves to no rule at all here (D-60). */
-const linkButtonStyle: React.CSSProperties = {
-  padding: 0, background: 'none', border: 'none', color: 'var(--g-ink)',
-  cursor: 'pointer', fontSize: '12px', textDecoration: 'underline',
-};
 
 export const Accounts = () => {
+  // The older data-boundary card never stacks with the guide: it waits until the guide is dismissed.
+  const guideOpen = useGuideStore((s) => isGuideOpen(s, 'accounts'));
   // *** THE ONLY THING THIS PAGE DECIDES IS ITS OWN NAME. *** The
   // server owns which acts a `accounts` mutation can move; a client-side
   // map would be a second list to keep in step with `acts.py`. The hook
@@ -84,9 +97,24 @@ export const Accounts = () => {
   // still gets its moment on the next paint (D-106's shape).
   useSurfaceCoins('accounts');
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
+  const branding = getBranding(user?.default_currency_code || 'USD');
   const [showBalances, setShowBalances] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showChooser, setShowChooser] = useState(false);
+  // `?add=1` opens the chooser: the end of onboarding sends people here. Synced
+  // with an effect, not read once in `useState`, because the router can land on
+  // this page from another route without remounting it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('add') === '1') {
+      setShowChooser(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('add');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showCSVImport, setShowCSVImport] = useState(false);
   const [editingAccount, setEditingAccount] = useState<any>(null);
@@ -112,13 +140,14 @@ export const Accounts = () => {
         name: acc.name,
         type: acc.account_type || 'checking',
         balance: acc.balance || 0,
-        currency: acc.currency_code || 'USD',
+        // An account that names no currency is read in the profile's, never silently in dollars.
+        currency: acc.currency_code || useAuthStore.getState().user?.default_currency_code || 'USD',
         // *** THIS LINE WAS ALWAYS CORRECT AND ALWAYS READ 'Never'. *** The
         // column has existed and been maintained by `SimpleFinService` since the
         // integration shipped; it was simply never SERIALIZED, so the client had
         // been ready for this data the whole time and had nothing to render
         // (D-191 §4). The schema now carries it.
-        lastSync: acc.last_sync ? new Date(acc.last_sync).toLocaleDateString() : 'Never',
+        lastSync: acc.last_sync ? formatDate(new Date(acc.last_sync)) : 'Never',
         lastSyncAt: acc.last_sync || null,
         importSource: acc.import_source || null,
         // Whether `type` was a decision or a default. See `Account.type_source`.
@@ -179,6 +208,8 @@ export const Accounts = () => {
         // `creditLimit` above also uses `??` now -- see the note on it.
         apr: acc.apr ?? null,
         minPayment: acc.min_payment ?? null,
+        // The weekly story: a paused card. Carried so the edit form opens showing it.
+        spendPaused: acc.spend_paused === true,
         // `+ balance`, NOT `- Math.abs(balance)`. Card debt is a NEGATIVE balance
         // (verified: `balances.py::_move` applies one rule for every account type),
         // so adding it subtracts what is owed and there is no special case to get
@@ -198,7 +229,7 @@ export const Accounts = () => {
 
       setAccounts(formattedAccounts);
     } catch (error: any) {
-      showToast("We couldn't load your accounts. Try again in a moment.", 'error');
+      showToast('We couldn\'t load your accounts. Try again in a moment.', 'error');
     } finally {
       setLoading(false);
     }
@@ -206,12 +237,13 @@ export const Accounts = () => {
 
   const getAccountIcon = (type: string) => {
     switch(type) {
-      case 'checking': return <Wallet size={24} />;
-      case 'savings': return <PiggyBank size={24} />;
-      case 'credit': return <CreditCard size={24} />;
-      case 'investment': return <TrendingUp size={24} />;
-      case 'cash': return <DollarSign size={24} />;
-      default: return <Wallet size={24} />;
+      case 'checking': return <Landmark size={19} strokeWidth={1.75} />;
+      case 'savings': return <PiggyBank size={19} strokeWidth={1.75} />;
+      case 'credit': return <CreditCard size={19} strokeWidth={1.75} />;
+      case 'loan': return <Receipt size={19} strokeWidth={1.75} />;
+      case 'investment': return <TrendingUp size={19} strokeWidth={1.75} />;
+      case 'cash': return <Banknote size={19} strokeWidth={1.75} />;
+      default: return <Wallet size={19} strokeWidth={1.75} />;
     }
   };
 
@@ -221,17 +253,21 @@ export const Accounts = () => {
   // current account's.
   const currency = user?.default_currency_code || 'USD';
   const formatCurrency = (amount: number) => formatMoney(Math.abs(amount), { currency });
+  // *** AN ACCOUNT IS DRAWN IN ITS OWN CURRENCY. *** A USD card on a euro profile used to read
+  // "€600.00" here while its minimum payment said "$35.00" and Review said "−$600.00". Showing the
+  // account's own unit states no conversion that never happened.
+  const inOwn = (amount: number, code?: string | null) =>
+    formatMoney(Math.abs(amount), { currency: code || currency });
 
-  const handleDeleteAccount = async (accountId: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!window.confirm("Delete this account?")) return;
+  const handleDeleteAccount = async (accountId: number) => {
+    if (!window.confirm('Delete this account?')) return;
 
     try {
       await accountService.deleteAccount(accountId);
-      showToast("Account deleted.", 'success');
+      showToast('Account deleted.', 'success');
       loadAccounts();
     } catch (error: any) {
-      showToast("We couldn't delete that account. Try again in a moment.", 'error');
+      showToast('We couldn\'t delete that account. Try again in a moment.', 'error');
     }
   };
 
@@ -256,7 +292,7 @@ export const Accounts = () => {
       );
     } catch (error: any) {
       showToast(
-        apiErrorMessage(error, "We couldn't reach your bank this time. Try syncing again in a moment."),
+        apiErrorMessage(error, 'We couldn\'t reach your bank this time. Try syncing again in a moment.'),
         'error',
       );
     } finally {
@@ -265,10 +301,13 @@ export const Accounts = () => {
   };
 
   /* *** ONE NET WORTH, FROM THE SERVER (UI audit 2026-11-20, P1-5). *** This page used to sum
-     the balances it listed: no investment portfolios (the Dashboard counts them), and one
-     currency added to another as if they were equal. The premium demo persona read -$7,650.00
-     here and -$3,521.80 on the Dashboard, both "Net worth". Now it reads `/accounts/summary`,
-     the function behind the Dashboard's figure, and shows a dash until it answers. */
+     the balances it listed, with no investments, while the Dashboard (and Ask) counted the
+     investment portfolios: the demo persona read -$7,650.00 here and -$3,521.80 there, both
+     called "Net worth". With mixed currencies it asked the dashboard endpoint instead, so the
+     same page gave either figure depending on the currencies. Now every case reads
+     `/accounts/summary`, the function the Dashboard and Ask share, and shows a dash until it
+     answers rather than a second figure. */
+  const mixedCurrencies = new Set(accounts.map((a: any) => a.currency)).size > 1;
   const [summary, setSummary] = useState<AccountSummary | null>(null);
   const balancesKey = accounts.map((a) => `${a.id}:${a.balance}:${(a as any).currency}`).join('|');
   useEffect(() => {
@@ -283,466 +322,255 @@ export const Accounts = () => {
   const totalAssets = summary?.total_assets ?? 0;
   const totalLiabilities = Math.abs(summary?.total_debts ?? 0);
   const invested = (summary?.investment_total ?? 0) > 0;
+  // The note says what the figure covers, in the Dashboard's words when investments are in it.
+  const totalsNote = mixedCurrencies
+    ? `Converted to ${currency}`
+    : invested ? 'Accounts and investments' : 'Across all your accounts';
 
-  /* Pluralised and counted once. In the JSX these were
-     `accounts.filter(a => a.balance > 0).length` inline, twice — two more array
-     walks per render for a figure the page already has, and "1 positive
-     accounts" the moment somebody has one. */
-  const positiveCount = accounts.filter((a) => a.balance > 0).length;
-  const negativeCount = accounts.filter((a) => a.balance < 0).length;
+
+  /* *** WHAT YOU HAVE, WHAT YOU OWE (Wave 1, 2026-11-20, approved mockup W1-Accounts). *** Two cards side by side.
+     An account is OWED when its balance is below zero or it is a card or a loan (a card at 0 is still a card); every
+     other account is something you have. The card totals are the server's (`/accounts/summary`), never a sum here. */
+  const isOwed = (a: { balance: number; type: string }) => a.balance < 0 || a.type === 'credit' || a.type === 'loan';
+  const haveRows = accounts.filter((a: any) => !isOwed(a));
+  const oweRows = accounts.filter((a: any) => isOwed(a));
+  const investmentTotal = summary?.investment_total ?? 0;
+  const mask = (text: string) => (showBalances ? text : '••••••');
+  /* The have/owe bar is a picture of the two server totals (a length, not a figure): it is drawn only when both are
+     known, and each side is labelled with its own server figure. */
+  const barTotal = totalAssets + totalLiabilities;
+  const haveShare = totalsKnown && barTotal > 0 ? totalAssets / barTotal : 0;
+
+  const metaLine = (account: any) => [
+    account.institution !== 'Manual' ? account.institution : null,
+    account.accountNumber,
+    account.apr !== null && account.apr > 0 ? `${account.apr}% APR` : null,
+    account.minPayment !== null && account.minPayment > 0
+      ? `${formatMoney(account.minPayment, { currency: account.currency })} minimum`
+      : null,
+  ].filter(Boolean).join(' · ') || (ACCOUNT_TYPE_LABEL[account.type] ?? account.type);
+
+  const accountRow = (account: any, index: number) => {
+    const owed = isOwed(account);
+    const credit = account.type === 'credit' && account.creditLimit ? (() => {
+      const used = Math.abs(account.balance);
+      const pct = (used / account.creditLimit) * 100;
+      return { used, pct, healthy: pct < 30 };
+    })() : null;
+    return (
+      <ListRow
+        key={account.id}
+        index={index}
+        data-testid={`account-row-${account.id}`}
+        icon={getAccountIcon(account.type)}
+        iconTone={owed ? 'debt' : 'default'}
+        title={account.name}
+        subtitle={<>
+          <span>{metaLine(account)}</span>
+          {account.importSource && <span style={{ color: syncTone(account.lastSyncAt) }}>{' · '}{syncLabel(account.lastSyncAt)}</span>}
+          {members.length > 1 && <span className="fp-list-row__sep" aria-hidden="true">{' · '}</span>}
+          <OwnerBadge owner={account.owner} coOwners={account.owners} memberCount={members.length} />
+        </>}
+        amount={showBalances
+          /* Money in the account's own currency, ink with a real minus; rust only for money owed (brief rule 3). */
+          ? <span data-testid="account-balance" style={{ color: account.balance < 0 ? 'var(--status-over)' : 'var(--text-primary)' }}>
+              {formatMoney(account.balance, { currency: account.currency })}
+            </span>
+          : '••••••'}
+        onOpen={() => { setEditingAccount(account); setShowEditModal(true); }}
+        openLabel={`Open ${account.name}`}
+        menu={<RowMenu label={`Options for ${account.name}`} items={[
+          { key: 'edit', label: 'Edit account', icon: <Edit2 size={16} aria-hidden="true" />,
+            onSelect: () => { setEditingAccount(account); setShowEditModal(true); } },
+          { key: 'delete', label: 'Delete account', destructive: true, icon: <Trash2 size={16} aria-hidden="true" />,
+            onSelect: () => { void handleDeleteAccount(account.id); } },
+        ]}>
+          {/* Co-owners (B3), only when there is somebody to share with. */}
+          {members.length > 1 ? (
+            <CoOwnerControl account={account} members={members} onChanged={loadAccounts}
+              onError={(message) => showToast(message, 'error')} />
+          ) : null}
+        </RowMenu>}
+        footer={<>
+          {/* Utilisation leads on a card (what a credit file reads), and the available credit stays (D-176: its only
+              proof is that it is rendered). */}
+          {credit && (
+            <p className="fp-acct-credit" data-testid={`credit-${account.id}`}>
+              <span style={{ color: credit.healthy ? 'var(--text-secondary)' : 'var(--au-ink)' }}>
+                {mask(`${credit.pct.toFixed(0)}% of the limit in use`)}
+                {!credit.healthy && showBalances ? ' · lower usually reads better to lenders' : ''}
+              </span>
+              <span className="fp-acct-credit__avail">
+                <span>{'Available credit'}</span>{' '}
+                <b>{mask(inOwn(account.availableCredit, account.currency))}</b>
+              </span>
+            </p>
+          )}
+          {/* A guess reads as a question, never as a fact (D-191). */}
+          {account.typeSource && account.typeSource !== 'user' && (
+            <p className="fp-acct-note">
+              {account.typeSource === 'inferred'
+                ? <>we think this is a <strong>{account.type}</strong> account — <button
+                    type="button" onClick={() => { setEditingAccount(account); setShowEditModal(true); }} className="fp-acct-note__link">change it</button></>
+                : <>type not set — <button
+                    type="button" onClick={() => { setEditingAccount(account); setShowEditModal(true); }} className="fp-acct-note__link">set it</button></>}
+            </p>
+          )}
+          <RowNote note={account.description} />
+        </>}
+      />
+    );
+  };
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-          <Loader2 size={40} className="animate-spin" style={{ color: 'var(--brand-green-glow)' }} />
-          <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>Loading accounts...</p>
-        </div>
+      <div className="fp-page">
+        <PageSkeleton variant="list" label={'Loading accounts...'} />
       </div>
     );
   }
 
   return (
     <>
-      <div style={pageContainerStyle}>
+      <div className="fp-page">
         <div className="page-container">
-        {/* The page head, with its own ridge. Replaces the hand-rolled flex row
-            that every page carried a slightly different version of; the actions
-            move into the `right` slot unchanged. */}
-        <PageHead guide="accounts"
-          band="accounts"
-          title="Accounts"
-          /* *** THE SCOPE SENTENCE IS NOW THE SHARED ONE, AND THAT IS NOT
-             COSMETIC. *** It was hardcoded prose, so the honesty gate had
-             nothing to key on and was passing this page on the words
-             `scope="household"` surviving in a COMMENT about the tags that
-             were deleted — green on a page it was inspecting nothing on.
-             `householdScopeNote` is called or it is not.
-
-             It also stops claiming the household's money to somebody who is
-             on their own: with one member the two sets are the same, and the
-             sentence stated a distinction that did not exist. */
-          subtitle={(() => {
-            const base = 'What you have, what you owe, and what it costs to owe it.';
-            const note = householdScopeNote(members.length);
-            return note ? (
-              <><span>{base}</span>{' '}<span>{note}.</span></>
-            ) : base;
-          })()}
-          right={<>
-              <button
-                onClick={() => setShowCSVImport(true)}
-                style={actionBtnStyle}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--surface-hover)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'var(--border-light)'}
-              >
-                <Upload size={16} />
-                Import CSV
-              </button>
-              <button
-                onClick={handleSyncAll}
-                disabled={syncing}
-                style={{ ...actionBtnStyle, opacity: syncing ? 0.6 : 1, cursor: syncing ? 'default' : 'pointer' }}
-                onMouseEnter={(e) => { if (!syncing) e.currentTarget.style.background = 'var(--surface-hover)'; }}
-                onMouseLeave={(e) => { if (!syncing) e.currentTarget.style.background = 'var(--border-light)'; }}
-              >
-                <RefreshCw size={16} /> {syncing ? 'Syncing…' : 'Sync All'}
-              </button>
-              <button
-                onClick={() => setShowAddModal(true)}
-                style={{ padding: '10px 20px', background: 'var(--brand-main-green)', border: 'none', borderRadius: '8px', color: 'white', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.3s' }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--brand-dark-green)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'var(--brand-main-green)'}
-              >
-                <Plus size={16} /> Add Account
-              </button>
-          </>}
-        >
-          {/* *** THREE StatCards BECOME ONE TotalsRow, INSIDE THE HEAD. ***
-              Owner, 2026-09-16: *"the accounts top metric cards are different
-              from how investment top cards look? maybe investment one"*. They
-              were, and Investments is the right one: this page opened with a
-              head and then a separate grid of three bordered cards, each with
-              its own shadow, padding, 24px accent icon chip and its own
-              `household` tag — three panels and three competing headers before
-              the account list, which is the exact shape
-              `docs/mockups/dashboard-web.html` argued out of the Dashboard
-              ("the top of the page is one object now, not five") and out of
-              Investments after it. `TotalsRow`'s own docstring says the icon
-              chips are the point of the change: a coloured square per figure is
-              four more things competing with the numbers, and what a figure
-              means is carried by its label and its own colour.
-
-              *** AND THE `household` TAG IS NOW SAID ONCE, IN THE SUBTITLE. ***
-              All three cards carried the identical `scope="household"` tag,
-              which is one fact printed three times — the same duplication D-101
-              is about, in chrome rather than arithmetic. It is a property of
-              every figure on this page, so it belongs to the page.
-
-              `showBalances` masking is preserved on all three: the eye toggle
-              is a real feature and a converted figure that forgot to hide
-              itself would be a privacy regression, not a styling one. */}
-          <TotalsRow cells={[
-            {
-              label: 'Net worth',
-              // Signed: `formatCurrency` here is the absolute value, and the red that used to say
-              // "negative" is gone (voice rule 1), so the minus sign must be printed.
-              value: showBalances ? (totalsKnown ? formatMoney(totalBalance, { currency }) : '—') : '••••••',
-              // Ink either way (voice rule 1, UX audit 2026-11-20 P1-4): the minus sign says it.
-              valueColor: undefined,
-              // The Dashboard's words when investments are counted, so the two read as one figure.
-              note: invested ? 'Accounts and investments' : 'assets − liabilities',
-            },
-            {
-              label: 'Assets',
-              value: showBalances ? (totalsKnown ? formatCurrency(totalAssets) : '—') : '••••••',
-              note: `${positiveCount} ${positiveCount === 1 ? 'account' : 'accounts'} in credit${invested ? ', plus investments' : ''}`,
-            },
-            {
-              label: 'Liabilities',
-              value: showBalances ? (totalsKnown ? formatCurrency(totalLiabilities) : '—') : '••••••',
-              note: `${negativeCount} ${negativeCount === 1 ? 'account' : 'accounts'} you owe on`,
-            },
-          ]} />
-        </PageHead>
-        <AccountsTabs />
-
-        <WhyCard screen="debt" />
-
-        {/*
-          The pointer to bank sync. Sits above the list rather than inside the empty
-          state because someone with three hand-entered accounts is exactly who has not
-          found the feature. It hides itself when the server has SimpleFin off or the
-          user is already connected.
-        */}
-        {/* What happens once a bank IS connected: the window, and that depth
-            varies by bank. Above the callout, which is how to connect. Shown
-            once per user; dismissal is stored on the server. */}
-        <FirstVisitCard page="accounts" />
-        <BankSyncCallout />
-
-        {/* Accounts List */}
-        <div style={{ background: 'var(--bg-card)', backdropFilter: 'blur(8px)', border: '1px solid var(--border-light)', borderRadius: '16px', padding: '24px', boxShadow: 'var(--card-shadow)' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '24px' }}>All Accounts</h2>
-
-          {accounts.length > 0 ? (
-            /* D-309: `minmax(0, 1fr)`, not the implicit `auto` column. An auto track
-               cannot shrink below its widest card's min-content, so at 390px every
-               card was 474px inside a 340px list and the balances were clipped —
-               invisible to the responsive walk, because the overflow is clipped
-               inside this box and never reaches the document. */
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '16px' }}>
-              {accounts.map((account) => (
-                <div
-                  key={account.id}
-                  style={{
-                    background: 'var(--surface-hover)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '12px',
-                    padding: '20px',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s'
-                  }}
-                  /* Reveals its actions on hover and on :focus-within, and keeps
-                     them visible where there is no hover — the same rule the
-                     transactions ledger uses, from the same definition. */
-                  className="fp-revealer"
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'var(--border-light)';
-                    e.currentTarget.style.borderColor = account.color;
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'var(--surface-hover)';
-                    e.currentTarget.style.borderColor = 'var(--border-light)';
-                  }}
-                  onClick={() => {
-                    setEditingAccount(account);
-                    setShowEditModal(true);
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                    {/* minWidth: 0 lets this shrink below its content's intrinsic width.
-                        A flex item defaults to min-width: auto and simply refuses, which
-                        is what pushed the account name and its balance past the viewport
-                        on a phone — the same fix, and the same reason, as .main-content. */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: 0 }}>
-                      {/* The tint carries the account's colour; the glyph uses the ink
-                          token so it is legible on BOTH themes from a single declared
-                          value. See accountSwatchContrast.test.ts — the coloured glyph
-                          scored 1.72:1 at worst once this tint started rendering. */}
-                      <div style={{ width: '56px', height: '56px', background: `${account.color}${ACCOUNT_SWATCH_TINT_ALPHA}`, borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)' }}>
-                        {getAccountIcon(account.type)}
-                      </div>
-
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        {/* D-309: wraps, so a long name or a joint-owner pill drops to
-                            the next line instead of pushing past the card on a phone. */}
-                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: '12px', rowGap: '6px', marginBottom: '4px' }}>
-                          {/* h2, not h3. Each account row is a section of this
-                              page and its name is that section's heading, but
-                              the nearest heading above is the page's own <h1> —
-                              so h3 skipped a level and broke the outline a
-                              screen reader navigates by. Caught by the E2E
-                              heading check; the size is inline, so nothing
-                              moves on screen. */}
-                          <h2 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)', margin: 0 }}>{account.name}</h2>
-                          <span style={{
-                            padding: '2px 8px',
-                            background: 'var(--border-light)',
-                            borderRadius: '6px',
-                            fontSize: '11px',
-                            color: 'var(--text-secondary)',
-                            textTransform: 'capitalize'
-                          }}>
-                            {account.type}
-                          </span>
-                          {/* Whose account this is. The badge moved into a shared
-                              component when the transactions page needed the
-                              identical thing on every row — see OwnerBadge for the
-                              single-member rule and why the colour matters. */}
-                          <OwnerBadge
-                            owner={account.owner}
-                            coOwners={account.owners}
-                            memberCount={members.length}
-                          />
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                          {/* *** WHAT THIS ROW SAYS ABOUT ITSELF. *** It read
-                              "Manual • N/A" on every account: an institution
-                              defaulted to "Manual" and a placeholder for an
-                              account number nobody has entered. For a credit
-                              account the useful facts were in the payload the
-                              whole time — the rate, and the minimum. The rate
-                              is the single most consequential number finPal
-                              holds about a debt, and this page did not print
-                              it. */}
-                          <p style={{ color: 'var(--text-muted)', fontSize: '14px', margin: 0 }}>
-                            {[
-                              account.institution,
-                              account.accountNumber,
-                              account.apr !== null && account.apr > 0
-                                ? `${account.apr}% APR`
-                                : null,
-                              account.minPayment !== null && account.minPayment > 0
-                                ? `${formatMoney(account.minPayment, { currency: account.currency })} minimum`
-                                : null,
-                            ].filter(Boolean).join(' · ')}
-                          </p>
-                          {/* *** ONLY CONNECTED ACCOUNTS HAVE ANYTHING TO BE
-                              STALE ABOUT. *** A "never synced" note on an
-                              account somebody types by hand is noise, and noise
-                              teaches people to ignore the notice that matters. */}
-                          {account.importSource && (
-                            <p style={{
-                              color: syncTone(account.lastSyncAt),
-                              fontSize: '12px', margin: 0,
-                            }}>
-                              {syncLabel(account.lastSyncAt)}
-                            </p>
-                          )}
-                          {/* A guess must read as a question, never as a fact
-                              (D-191). `user` says nothing — the person chose it. */}
-                          {account.typeSource && account.typeSource !== 'user' && (
-                            <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: 0 }}>
-                              {account.typeSource === 'inferred'
-                                ? <>we think this is a <strong>{account.type}</strong> account — <button
-                                    type="button"
-                                    onClick={() => setEditingAccount(account)}
-                                    style={linkButtonStyle}>change it</button></>
-                                : <>type not set — <button
-                                    type="button"
-                                    onClick={() => setEditingAccount(account)}
-                                    style={linkButtonStyle}>set it</button></>}
-                            </p>
-                          )}
-                        </div>
-                        <RowNote note={account.description} />
-                      </div>
-                    </div>
-
-                    {/* D-309: wraps for the same reason — credit summary, balance and
-                        actions in one unbreakable row were 325–336px on a 292px card. */}
-                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: '24px', rowGap: '12px' }}>
-                      {/* *** "Available Credit $2,400.00" IS THE LEAST USEFUL
-                          TRUE THING THIS ROW COULD SAY. *** It is headroom to
-                          borrow more, presented in green, on the one account
-                          that is costing the user money. What actually matters
-                          about a card is how much of its limit is in use —
-                          utilisation is what a credit file reads, and under 30%
-                          is where it stops counting against you.
-
-                          So the figure stays (it is real and somebody wants it)
-                          but the sentence leads with the use, and the threshold
-                          is stated rather than implied. Both numbers come
-                          straight from the payload: no formula is duplicated
-                          here, which is D-101's rule — `apr` and the monthly
-                          interest it implies are computed server-side for the
-                          goal peak and are deliberately not recomputed. */}
-                      {account.type === 'credit' && account.creditLimit && (
-                        <div style={{ textAlign: 'right', maxWidth: '260px' }}>
-                          {(() => {
-                            const used = Math.abs(account.balance);
-                            const pct = (used / account.creditLimit!) * 100;
-                            const healthy = pct < 30;
-                            return (
-                              <>
-                                <p style={{
-                                  color: healthy ? 'var(--status-ok)' : 'var(--status-warn)',
-                                  fontSize: '14px', fontWeight: 600, marginBottom: '2px',
-                                }}>
-                                  {showBalances ? `${pct.toFixed(0)}% of the limit in use` : '••••••'}
-                                </p>
-                                <p className="fp-hint" style={{ fontSize: '12px', margin: 0 }}>
-                                  {showBalances
-                                    ? `${formatCurrency(used)} of ${formatCurrency(account.creditLimit!)}`
-                                    : '••••••'}
-                                  {healthy ? ' · under 30%, where it stops counting against you' : ' · over 30% counts against you'}
-                                </p>
-                                {/* *** THE AVAILABLE-CREDIT FIGURE STAYS, AND
-                                    REMOVING IT WAS MY MISTAKE. *** My first pass
-                                    replaced it with the utilisation line and
-                                    three tests went red — `AccountsAvailableCredit`
-                                    pins D-176, where this figure was understated
-                                    by TWICE any overpayment. The calculation is
-                                    audited and its only proof is that it is
-                                    rendered; deleting the render retires the
-                                    test silently. So utilisation LEADS, because
-                                    it is the fact that matters on a card, and
-                                    the headroom follows it. */}
-                                <p style={{ color: 'var(--text-secondary)', fontSize: '11.5px', marginBottom: '2px', marginTop: '6px' }}>Available Credit</p>
-                                <p style={{ color: 'var(--brand-green-glow)', fontSize: '14px', fontWeight: '600', margin: 0 }}>
-                                  {showBalances ? formatCurrency(account.availableCredit) : '••••••'}
-                                </p>
-                              </>
-                            );
-                          })()}
-                        </div>
-                      )}
-
-                      {/* Balance */}
-                      <div style={{ textAlign: 'right', minWidth: '150px' }}>
-                        <p style={{ fontSize: '24px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>
-                          {showBalances ? (
-                            <>
-                              {formatMoney(account.balance, { currency })}
-                            </>
-                          ) : '••••••'}
-                        </p>
-                        {/* A green "▲ 2.3%" used to render here for every account,
-                            from a hardcoded literal. There is no per-account
-                            balance history to compute a trend from, so the row
-                            shows the balance and nothing more. */}
-                        <p style={{ color: 'var(--text-muted)', fontSize: '12px', margin: 0 }}>
-                          {account.institution}
-                        </p>
-                      </div>
-
-                      {/* Actions. Quiet at rest; the delete turns red on hover
-                          rather than at rest. *** O1 APPLIED CONSISTENTLY: ***
-                          red now means "this is a problem", and a delete button
-                          existing is not one — but this list painted one red on
-                          EVERY row, so twenty accounts put twenty alarm colours
-                          on screen for nothing. The colour belongs on the moment
-                          of intent, not on the affordance. */}
-                      <div className="fp-row-acts">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingAccount(account);
-                            setShowEditModal(true);
-                          }}
-                          aria-label="Edit account"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        <button
-                          onClick={(e) => handleDeleteAccount(account.id, e)}
-                          aria-label="Delete account"
-                          data-destructive=""
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                      {/* Co-owner management (B3). Only shown when there is
-                          somebody to share with -- on a one-member household the
-                          control has no valid option and would be an affordance
-                          that cannot do anything, which is the shape D-18 exists
-                          to remove. */}
-                      {members.length > 1 && (
-                        <CoOwnerControl
-                          account={account}
-                          members={members}
-                          onChanged={loadAccounts}
-                          onError={(message) => showToast(message, 'error')}
-                        />
-                      )}
-                    </div>
-                  </div>
+          {/* THE HERO: the one answer is net worth, the server's one figure (`/accounts/summary`, shared with the
+              Dashboard and Ask), with the have/owe bar under it. The one action: Add an account. */}
+          <PageHero
+            data-testid="accounts-hero"
+            ridge="accounts"
+            title={'Accounts'}
+            pill={totalsNote}
+            answer={<div className="fp-acct-hero">
+              <p className="fp-hero-big">
+                <span className="fp-hero-big__figure" data-testid="accounts-net-worth">
+                  {showBalances ? (totalsKnown ? formatMoney(totalBalance, { currency }) : '—') : '••••••'}
+                </span>
+                <span className="fp-hero-big__label">{'net worth'}</span>
+              </p>
+              {totalsKnown && showBalances && barTotal > 0 && (
+                <div className="fp-havebar">
+                  <span className="fp-havebar__track" aria-hidden="true">
+                    <span className="fp-havebar__have" style={{ flexGrow: haveShare }} />
+                    <span className="fp-havebar__owe" style={{ flexGrow: 1 - haveShare }} />
+                  </span>
+                  <span className="fp-havebar__legend">
+                    <span>{`You have ${formatCurrency(totalAssets)}`}</span>
+                    <span>{`You owe ${formatCurrency(totalLiabilities)}`}</span>
+                  </span>
                 </div>
-              ))}
-            </div>
+              )}
+            </div>}
+            action={<button type="button" className="fp-hero-btn" onClick={() => setShowChooser(true)}>
+              <Plus size={18} aria-hidden="true" /> {'Add an account'}
+            </button>}
+          />
+          <AccountsTabs />
+
+          {/* Whose money (once, for every figure), the "?", and the two secondary actions behind one ⋯. */}
+          <PageToolbar
+            guide="accounts"
+            scope={(() => {
+              const note = householdScopeNote(members.length);
+              return note ? <span>{note}.</span> : <span>{'Your accounts, by hand or from your bank.'}</span>;
+            })()}
+          >
+            <RowMenu label={'More account actions'} items={[
+              { key: 'csv', label: 'Import CSV', icon: <Upload size={16} aria-hidden="true" />,
+                onSelect: () => setShowCSVImport(true) },
+              { key: 'sync', label: syncing ? 'Syncing…' : 'Sync All',
+                icon: <RefreshCw size={16} aria-hidden="true" />, onSelect: () => { if (!syncing) void handleSyncAll(); } },
+            ]} />
+          </PageToolbar>
+
+          {/* The lesson: core's Why card for the debt screen, one line under the hero. */}
+          <div className="fp-lesson-slot"><WhyCard screen="debt" /></div>
+
+          {/* The pointer to bank sync, and what happens once a bank is connected (shown once, never stacked with the
+              tips card). */}
+          {!guideOpen && <FirstVisitCard page="accounts" />}
+          <BankSyncCallout />
+
+          {accounts.length === 0 ? (
+            <Surface>
+              <div className="fp-empty">
+                <Wallet size={28} aria-hidden="true" />
+                <p>{'No accounts yet. Add one, by bank or by hand, and finPal starts from there.'}</p>
+                <button type="button" className="fp-text-btn" onClick={() => setShowChooser(true)}>{'Add an account'}</button>
+              </div>
+            </Surface>
           ) : (
-            <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-secondary)' }}>
-              <Wallet size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
-              <p style={{ fontSize: '18px', marginBottom: '8px' }}>No accounts yet. Add one, by bank or by hand, and finPal starts from there.</p>
-              <p style={{ fontSize: '14px' }}>Add your first account to start tracking your finances</p>
+            <div className="fp-acct-grid">
+              <Surface title={'What you have'} titleId="what-you-have" data-testid="what-you-have"
+                meta={<b className="fp-surface__total">{totalsKnown ? mask(formatCurrency(totalAssets)) : '—'}</b>}>
+                <ul className="fp-list">
+                  {haveRows.map((a: any, i: number) => accountRow(a, i))}
+                  {investmentTotal > 0 && (
+                    <ListRow index={haveRows.length} data-testid="investments-row" icon={<TrendingUp size={19} strokeWidth={1.75} />}
+                      title={'Investments'} subtitle={'Your portfolios, at their last prices'}
+                      amount={mask(formatCurrency(investmentTotal))}
+                      onOpen={() => navigate('/investments')} openLabel={'Open your investments'} />
+                  )}
+                </ul>
+                {haveRows.length === 0 && investmentTotal <= 0 && <p className="fp-empty-line">{'Nothing here yet. Add the account your pay lands in first.'}</p>}
+              </Surface>
+
+              <Surface title={'What you owe'} titleId="what-you-owe-card" data-testid="what-you-owe"
+                meta={<b className="fp-surface__total" style={{ color: totalLiabilities > 0 ? 'var(--status-over)' : undefined }}>
+                  {totalsKnown ? mask(formatMoney(-totalLiabilities, { currency })) : '—'}
+                </b>}>
+                {oweRows.length > 0 ? (
+                  <ul className="fp-list">{oweRows.map((a: any, i: number) => accountRow(a, i))}</ul>
+                ) : (
+                  <p className="fp-empty-line">{'Nothing owed on these accounts.'}</p>
+                )}
+                {/* Both payoff orders, neither recommended, inside this card (core's own `debt_compare.py`): keyed on
+                    the debts so an edit (a balance, a rate) reloads it. */}
+                <WhatYouOwe key={oweRows.map((a: any) => `${a.id}:${a.balance}:${a.apr ?? ''}`).join('|')} />
+              </Surface>
             </div>
           )}
         </div>
+      </div>
 
-        {/* Add Account Slide Panel */}
+      <AddAccountChooser
+        isOpen={showChooser}
+        onClose={() => setShowChooser(false)}
+        onBank={() => { setShowChooser(false); navigate('/settings?tab=integrations'); }}
+        onManual={() => { setShowChooser(false); setShowAddModal(true); }}
+      />
+
+      <SlidePanel isOpen={showAddModal} onClose={() => setShowAddModal(false)} title={'Add New Account'}>
+        <AddAccountForm
+          onSuccess={() => { setShowAddModal(false); loadAccounts(); }}
+          onCancel={() => setShowAddModal(false)}
+        />
+      </SlidePanel>
+
+      {editingAccount && (
         <SlidePanel
-          isOpen={showAddModal}
-          onClose={() => setShowAddModal(false)}
-          title="Add New Account"
+          isOpen={showEditModal}
+          onClose={() => { setShowEditModal(false); setEditingAccount(null); }}
+          title={'Edit Account'}
         >
-          <AddAccountForm
-            onSuccess={() => {
-              setShowAddModal(false);
-              loadAccounts(); // Refresh accounts list
-            }}
-            onCancel={() => setShowAddModal(false)}
+          <EditAccountForm
+            account={editingAccount}
+            onSuccess={() => { setShowEditModal(false); setEditingAccount(null); loadAccounts(); }}
+            onCancel={() => { setShowEditModal(false); setEditingAccount(null); }}
           />
         </SlidePanel>
+      )}
 
-        {/* Edit Account Slide Panel */}
-        {editingAccount && (
-          <SlidePanel
-            isOpen={showEditModal}
-            onClose={() => {
-              setShowEditModal(false);
-              setEditingAccount(null);
-            }}
-            title="Edit Account"
-          >
-            <EditAccountForm
-              account={editingAccount}
-              onSuccess={() => {
-                setShowEditModal(false);
-                setEditingAccount(null);
-                loadAccounts(); // Refresh accounts list
-              }}
-              onCancel={() => {
-                setShowEditModal(false);
-                setEditingAccount(null);
-              }}
-            />
-          </SlidePanel>
-        )}
-
-        {/* CSV Import Modal */}
-        <CSVImportModal
-          isOpen={showCSVImport}
-          onClose={() => setShowCSVImport(false)}
-          onSuccess={() => {
-            setShowCSVImport(false);
-            showToast("CSV imported.", 'success');
-            loadAccounts(); // Refresh accounts after import
-          }}
-          accounts={accounts}
-        />
-      </div>
-      </div>
+      <CSVImportModal
+        isOpen={showCSVImport}
+        onClose={() => setShowCSVImport(false)}
+        onSuccess={() => {
+          setShowCSVImport(false);
+          showToast('CSV imported.', 'success');
+          loadAccounts();
+        }}
+        accounts={accounts}
+      />
     </>
   );
 };
