@@ -49,9 +49,6 @@
 .fp-surface__title { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
 .fp-surface__meta { font-size: 13px; color: var(--text-secondary); }
 
-/* ── Ask button clearance (critique C12): the page end and any focused control stay clear of the floating button,
-   with or without the coin receipt beside it, and above the phone's home indicator. ───────────────────────────── */
-
 /* ── The page hero's default ridge (HeroRidge.tsx) and the compact phone hero ─────────────────────────────────── */
 .fp-page-hero {
   --hero-ridge-back: #2f6b4a;
@@ -682,9 +679,6 @@ html[data-motion="reduced"] .fp-page-toolbar button:active { transform: none; }
    greeting jump up when they did. A fixed top keeps what is there still while the rest rises in below it. */
 /* Centred in the space above the box to type in. It no longer jumps as parts arrive: AskOpening shows them together. */
 
-/* One Ask button, option B (Harun 2026-12-10): the chat opens on Nova's note (greeting, how the month is going, a thin
-   bar), then what is waiting as plain rows on hairlines. No banner above, no card inside a card, no boxed coin strip. */
-
 /* A budget's last six months, inside the opened row (2026-11-21). */
 .fp-cat-months { margin: 4px 0 14px; padding: 14px 16px; border-radius: 14px; background: var(--surface-hover); }
 .fp-cat-months__cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; font-weight: 600;
@@ -737,86 +731,19 @@ html[data-motion="reduced"] .fp-page-toolbar button:active { transform: none; }
 .fp-bc-plain-row .fp-bc-plain-name { flex: 1 1 8em; min-width: 8em; overflow-wrap: normal; }
 
 /* Analytics as a report (Navigation A step 5, 2026-11-21). */
-.fp-report-periods { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
-.fp-report-periods__btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: #cfe3d6;
-  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.fp-report-periods__btn[aria-pressed="true"] { background: #ffffff; color: #0c2e1c; font-weight: 600; }
-.fp-report-periods__btn:focus-visible { outline: 2px solid #fde68a; outline-offset: 2px; }
-.fp-report-delta { font-size: 13px; color: #cfe3d6; }
-.fp-report-section { margin: 0 0 18px; display: flex; flex-direction: column; gap: 10px; }
 .fp-report-h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-primary); }
-.fp-report-h2row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .fp-report-muted { margin: 0; font-size: 14px; color: var(--text-secondary); }
 .fp-report-card { background: var(--bg-card); border: 1px solid var(--kt-line, var(--border-light)); border-radius: 18px; padding: 18px 22px;
   display: flex; flex-direction: column; gap: 10px; }
 .fp-report-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.fp-report-findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.fp-report-finding__title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
-.fp-report-finding__body { font-size: 14px; color: var(--text-secondary); }
 .fp-report-link { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600;
   color: var(--g-ink, #166534); text-decoration: none; }
 .fp-report-link:hover { text-decoration: underline; }
-.fp-report-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-bottom: 18px; align-items: start; }
-.fp-report-where { list-style: none; margin: 0; padding: 0; }
-.fp-report-where li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 110px; gap: 12px; align-items: center; padding: 10px 0;
-  border-top: 1px solid var(--kt-line, var(--border-light)); }
-.fp-report-where__name { font-size: 16px; font-weight: 600; color: var(--text-primary); text-decoration: none; overflow-wrap: anywhere; }
-a.fp-report-where__name:hover { text-decoration: underline; color: var(--g-ink, #166534); }
-.fp-report-where__bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--surface-hover); }
-.fp-report-where__bar i { display: block; height: 10px; border-radius: 5px; background: var(--brand-main-green, #15803d); }
-.fp-report-where__bar em { position: absolute; top: -3px; width: 3px; height: 16px; background: var(--text-secondary); }
-.fp-report-where__amt { font-size: 16px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 /* How it moved is money going out, so it shades in the money-out colour, not green (Harun 2026-11-21). */
-.fp-report-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.fp-report-cal__pad { display: block; }
-.fp-report-cal__day { display: flex; align-items: flex-start; justify-content: flex-end; min-height: 44px; padding: 4px 6px; border-radius: 8px;
-  text-decoration: none; font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--surface-hover); }
-.fp-report-cal__day.lv1 { background: color-mix(in srgb, var(--amount-expense) 12%, var(--bg-card)); color: var(--text-primary); }
-.fp-report-cal__day.lv2 { background: color-mix(in srgb, var(--amount-expense) 28%, var(--bg-card)); color: var(--text-primary); }
-.fp-report-cal__day.lv3 { background: var(--amount-expense); color: #ffffff; }
-.fp-report-cal__day.lv4 { background: color-mix(in srgb, var(--amount-expense) 72%, #000); color: #ffffff; }
-[data-theme="dark"] .fp-report-cal__day.lv3 { color: #1c0e06; }
-[data-theme="dark"] .fp-report-cal__day.lv4 { background: color-mix(in srgb, var(--amount-expense) 75%, #fff); color: #1c0e06; }
-.fp-report-cal__day:focus-visible { outline: 2px solid var(--brand-main-green, #15803d); outline-offset: 2px; }
-.fp-report-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; height: 180px; align-items: end; }
-.fp-report-months__col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-.fp-report-months__bars { display: flex; gap: 3px; align-items: flex-end; height: 150px; }
-.fp-report-months__bars i { display: block; width: 14px; min-height: 2px; border-radius: 4px 4px 0 0; }
-.fp-report-months__bars i.is-in { background: #15803d; }
-.fp-report-months__bars i.is-out { background: var(--amount-expense); }
-.fp-report-months__col span { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.fp-report-split { display: flex; height: 20px; border-radius: 10px; overflow: hidden; background: var(--surface-hover); }
-.fp-report-split i { display: block; height: 100%; }
-.fp-report-split i.is-fixed { background: var(--cat-1); }
-.fp-report-split i.is-flex { background: var(--cat-2); }
-.fp-report-split i.is-none { background: var(--cat-rest); }
-.fp-report-split__key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-.fp-report-split__key.is-fixed { background: var(--cat-1); }
-.fp-report-split__key.is-flex { background: var(--cat-2); }
-.fp-report-split__key.is-none { background: var(--cat-rest); }
-.fp-report-split__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; color: var(--text-primary); }
-.fp-report-goals { list-style: none; margin: 0; padding: 0; }
-.fp-report-goals li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--kt-line, var(--border-light)); font-size: 15px; }
-.fp-report-goals a { color: var(--text-primary); font-weight: 600; text-decoration: none; }
-.fp-report-goals a:hover { text-decoration: underline; }
-.fp-report-next { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 18px; padding: 18px 22px;
-  border-radius: 18px; background: #e3f2e8; border: 1px solid #bfe0c9; }
-[data-theme="dark"] .fp-report-next { background: #143a24; border-color: #24563a; }
-.fp-report-next__label { display: block; font-size: 13px; font-weight: 600; color: var(--g-ink, #0f5a2c); }
-.fp-report-next__text { font-size: 18px; color: var(--text-primary); }
-.fp-report-next__cta { min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 12px; text-decoration: none; }
-.fp-report-deeper { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-.fp-report-deeper__card { text-decoration: none; color: inherit; }
-.fp-report-deeper__card b { font-size: 16px; color: var(--text-primary); }
-.fp-report-deeper__card span { font-size: 14px; color: var(--text-secondary); }
-@media (max-width: 899px) { .fp-report-grid { grid-template-columns: minmax(0, 1fr); } .fp-report-where li { grid-template-columns: 110px minmax(0, 1fr) 90px; } }
-.fp-report-cal__wd { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-align: center; }
 
-/* Go deeper (Navigation A step 6, 2026-11-21): tabs as buttons, the way back, Trends' bars. */
+/* Tabs as buttons and the Trends bars (Navigation A step 6, 2026-11-21). */
 button.fp-page-tabs__tab { border-top: 0; border-left: 0; border-right: 0; background: none; font: inherit; font-size: 16px; cursor: pointer; }
 button.fp-page-tabs__tab[aria-pressed="true"] { color: var(--g-ink, #0f5a2c); font-weight: 600; border-bottom-color: var(--brand-main-green, #15803d); }
-.fp-deeper-back { color: #fde68a; font-size: 16px; font-weight: 600; text-decoration: none; }
-.fp-deeper-back:hover { text-decoration: underline; }
 .fp-trends { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; align-items: end; height: 200px; padding-top: 18px; }
 .fp-trends__col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
 .fp-trends__val { font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -868,26 +795,6 @@ button.fp-page-tabs__tab[aria-pressed="true"] { color: var(--g-ink, #0f5a2c); fo
 .fp-goal-row__fact b { color: var(--text-primary); font-weight: 600; }
 
 /* Learn: module tracks (2026-11-22). One card per module track the person has; a quiet dashed line per module they do not. */
-.fp-tracks { display: flex; flex-direction: column; gap: 8px; margin: 24px 0; }
-.fp-tracks__title { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-primary); }
-.fp-tracks__lead { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); }
-.fp-tracks__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
-.fp-tracks__count { margin: 0 0 10px; font-size: 14px; color: var(--text-secondary); }
-.fp-tracks__skills { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.fp-tracks__skills li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; }
-.fp-tracks__skill { font-size: 14px; color: var(--text-primary); min-width: 0; }
-.fp-tracks__mark { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
-.fp-tracks__mark.is-marked { color: var(--brand-dark-green); font-weight: 600; }
-[data-theme="dark"] .fp-tracks__mark.is-marked { color: var(--brand-light-green); }
-.fp-tracks__open { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-light);
-  background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.fp-tracks__open:hover { background: var(--surface-hover); }
-.fp-tracks__open:focus-visible, .fp-tracks__link:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
-.fp-tracks__link { font-size: 14px; font-weight: 600; color: var(--brand-dark-green); }
-[data-theme="dark"] .fp-tracks__link { color: var(--brand-light-green); }
-.fp-tracks__preview { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px dashed var(--border-light);
-  border-radius: var(--surface-radius, 18px); color: var(--text-secondary); font-size: 14px; }
-.fp-tracks__preview b { color: var(--text-primary); font-size: 16px; }
 
 /* Learn revamp (2026-11-22): Your climb (Everest card holding the skills trail), Due today, Explore heading. */
 .fp-climb { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
@@ -899,146 +806,9 @@ button.fp-page-tabs__tab[aria-pressed="true"] { color: var(--g-ink, #0f5a2c); fo
 .fp-learn-due { margin: 16px 0; }
 .fp-learn-explore { margin: 28px 0 8px; font-size: 18px; font-weight: 600; color: var(--text-primary); }
 
-/* Learn: the existing private check-in, offered once (2026-11-22). */
-.fp-learn-checkin { margin: 0; font-size: 14px; color: var(--text-secondary); }
-.fp-learn-checkin__on { background: none; border: none; padding: 0; font: inherit; color: var(--brand-dark-green); text-decoration: underline; cursor: pointer; }
-[data-theme="dark"] .fp-learn-checkin__on { color: var(--brand-light-green); }
-.fp-learn-checkin__on:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
-
 /* Module mountains under Your climb (2026-11-22). */
 .fp-climb__more { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; color: var(--text-primary); }
 .fp-climb__why { display: block; font-size: 13px; color: var(--text-secondary); }
-
-/* retirementPal (2026-11-22): home boxes, steps, accounts; the comparison workbook. */
-.fp-rp-hero__big { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 600; }
-.fp-rp-hero__line { margin: 8px 0 0; font-size: 16px; color: var(--text-secondary); }
-.fp-rp-note { margin: 8px 0; font-size: 14px; color: var(--text-secondary); }
-.fp-rp-h2 { margin: 24px 0 10px; font-size: 18px; font-weight: 600; color: var(--text-primary); }
-.fp-rp-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-.fp-rp-box { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--border-light); border-radius: 14px; font-size: 14px; color: var(--text-secondary); }
-.fp-rp-box b { font-size: 18px; color: var(--text-primary); }
-.fp-rp-box.is-empty { border-style: dashed; }
-.fp-rp-box__n { font-size: 13px; }
-.fp-rp-steps__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-.fp-rp-step { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: var(--surface-radius, 18px); background: var(--bg-card); box-shadow: var(--surface-shadow); font-size: 14px; color: var(--text-secondary); }
-.fp-rp-step b { font-size: 16px; color: var(--text-primary); }
-.fp-rp-step__n { width: 28px; height: 28px; border-radius: 50%; background: var(--brand-main-green); color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.fp-rp-accounts { list-style: none; margin: 0; padding: 0; }
-.fp-rp-accounts li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border-light); }
-.fp-rp-accounts li span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.fp-rp-accounts small { font-size: 13px; color: var(--text-secondary); }
-.fp-rp-accounts__fig { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fp-rp-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
-.fp-rp-inputs label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-secondary); }
-.fp-rp-inputs input { min-height: 44px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 15px; }
-.fp-rp-rates { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.fp-rp-rates legend { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
-.fp-rp-rate { min-height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer;
-  /* Harun 2026-11-26: "with grey we need a better way to make those button boundaries": a raised fill and a visible edge,
-     so a choice reads as a button on the card it sits on, in both themes. */
-  border: 1px solid color-mix(in srgb, var(--area-ink, var(--link-ink)) 70%, transparent);
-  background: color-mix(in srgb, var(--area-ink, var(--link-ink)) 20%, var(--bg-card)); color: var(--text-primary);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
-@media (hover: hover) { .fp-rp-rate:not(.is-on):hover { border-color: var(--area-ink, var(--link-ink)); background: color-mix(in srgb, var(--area-ink, var(--link-ink)) 28%, var(--bg-card)); } }
-.fp-rp-rate.is-on { background: var(--brand-main-green); border-color: var(--brand-main-green); color: #fff; }
-.fp-rp-rate:focus-visible, .fp-rp-inputs input:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
-.fp-rp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; margin: 16px 0; }
-.fp-rp-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 16px; border: 1px solid var(--border-light); background: var(--bg-card); font-size: 14px; color: var(--text-secondary); }
-.fp-rp-card b { font-size: 16px; color: var(--text-primary); }
-.fp-rp-card.is-best { border: 2px solid var(--brand-main-green); }
-.fp-rp-card__keep { font-size: 22px !important; font-variant-numeric: tabular-nums; }
-.fp-rp-card__best { font-weight: 600; color: var(--brand-dark-green); }
-[data-theme="dark"] .fp-rp-card__best { color: var(--brand-light-green); }
-.fp-rp-lesson { margin: 0 0 8px; padding: 14px 16px; border-radius: 12px; background: var(--surface-hover); font-size: 15px; color: var(--text-primary); }
-.fp-rp-limits { list-style: none; margin: 0; padding: 0; }
-.fp-rp-limits li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-light); font-size: 14px; }
-.fp-rp-limits b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fp-rp-steps { margin-bottom: 8px; }
-.fp-rp-card__kind { font-size: 13px; }
-
-/* retirementPal Phase 2 (2026-11-22): forms, the range chart, assumptions. */
-.fp-rp-select { min-height: 44px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-card); color: var(--text-primary); font: inherit; }
-.fp-rp-check { flex-direction: row !important; align-items: center; gap: 10px !important; font-size: 15px !important; color: var(--text-primary) !important; }
-.fp-rp-check input { min-height: 0; width: 20px; height: 20px; }
-.fp-rp-inputs small { font-size: 12px; color: var(--text-secondary); }
-.fp-rp-assumptions { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; color: var(--text-primary); }
-.fp-rp-chart { margin: 0; }
-.fp-rp-chart svg { width: 100%; height: auto; display: block; outline: none; }
-.fp-rp-chart svg:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 4px; border-radius: 8px; }
-.fp-rp-chart__grid { stroke: var(--border-light); stroke-width: 1; }
-.fp-rp-chart__axis { fill: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
-.fp-rp-chart__band { fill: color-mix(in srgb, var(--brand-main-green) 22%, transparent); }
-.fp-rp-chart__mid { fill: none; stroke: var(--brand-dark-green); stroke-width: 2; stroke-linejoin: round; }
-[data-theme="dark"] .fp-rp-chart__mid { stroke: var(--brand-light-green); }
-.fp-rp-chart__retire { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 4 4; }
-.fp-rp-chart__cross { stroke: var(--text-secondary); stroke-width: 1; }
-.fp-rp-chart__dot { fill: var(--brand-dark-green); stroke: var(--bg-card); stroke-width: 2; }
-[data-theme="dark"] .fp-rp-chart__dot { fill: var(--brand-light-green); }
-.fp-rp-chart__tip { margin: 8px 0 0; min-height: 22px; font-size: 14px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.fp-rp-chart__table { margin-top: 8px; font-size: 14px; color: var(--text-primary); }
-.fp-rp-chart__table summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--text-secondary); }
-.fp-rp-chart__table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.fp-rp-chart__table th, .fp-rp-chart__table td { text-align: right; padding: 6px 8px; border-top: 1px solid var(--border-light); }
-.fp-rp-chart__table th:first-child, .fp-rp-chart__table td:first-child { text-align: left; }
-
-/* Your next dollar (2026-11-22, Phase 3): the 8 steps, the questions, Learn's plan card and the onboarding phase. */
-.fp-nd { display: grid; gap: 12px; }
-.fp-nd-note { margin: 4px 0; font-size: 14px; color: var(--text-secondary); }
-.fp-nd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.fp-nd-step { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-light); border-radius: 14px; background: var(--bg-card); }
-.fp-nd-step.is-current { border: 2px solid var(--brand-main-green); }
-.fp-nd-step.is-done { opacity: 0.85; }
-.fp-nd-step.is-unknown { border-style: dashed; }
-.fp-nd-step.is-skipped { opacity: 0.7; }
-.fp-nd-step__n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; background: var(--surface-hover, var(--bg-card)); color: var(--text-primary); }
-.fp-nd-step.is-current .fp-nd-step__n { background: var(--brand-main-green); color: #fff; }
-.fp-nd-step__body { display: grid; gap: 6px; min-width: 0; flex: 1; }
-.fp-nd-step__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.fp-nd-step__head b { font-size: 16px; color: var(--text-primary); }
-.fp-nd-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-light); color: var(--text-secondary); white-space: nowrap; }
-.fp-nd-step__why { margin: 0; font-size: 15px; color: var(--text-primary); }
-.fp-nd-step__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.fp-nd-split { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-hover, var(--bg-card)); font-size: 15px; color: var(--text-primary); }
-.fp-nd-q { display: grid; gap: 10px; }
-.fp-nd-q__step { margin: 0; font-size: 13px; color: var(--text-secondary); }
-.fp-nd-q__title { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; color: var(--text-primary); }
-.fp-nd-q__foot { display: flex; gap: 16px; }
-.fp-nd-debt { border: 1px solid var(--border-light); border-radius: 12px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
-.fp-nd-debt legend { font-size: 13px; color: var(--text-secondary); padding: 0 4px; }
-.fp-nd-onboard { display: grid; gap: 14px; max-width: 720px; margin: 0 auto; }
-.fp-learn-plan { margin-bottom: 16px; }
-
-/* investmentPal Phase 5 (2026-11-22): fee inputs, year tables, the practice step. */
-.fp-ip-fee-edit { display: inline-flex; align-items: center; gap: 8px; }
-.fp-ip-fee-edit input { width: 84px; min-height: 40px; padding: 0 8px; border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-card); color: var(--text-primary); font: inherit; }
-.fp-ip-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.fp-ip-table th, .fp-ip-table td { text-align: right; padding: 8px; border-top: 1px solid var(--border-light); }
-.fp-ip-table th:first-child, .fp-ip-table td:first-child, .fp-ip-table th:nth-child(2), .fp-ip-table td:nth-child(2) { text-align: left; }
-.fp-ip-practice-step { display: grid; gap: 8px; margin-bottom: 12px; }
-
-/* Your next dollar on the onboarding card (dark surface, 2026-11-22 demo walk: text was dark green on dark). The muted grey is the
-   onboarding page's own measured ONBOARDING_MUTED (5.99:1 on this card). */
-.fp-nd-onboard__title { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 700; color: #ffffff; text-align: center; }
-.fp-nd-onboard__lead { margin: 0 0 8px; font-size: 15px; color: #94a3b8; text-align: center; }
-.fp-nd-onboard .fp-nd-q__title { color: #ffffff; }
-.fp-nd-onboard .fp-nd-q__step, .fp-nd-onboard .fp-nd-note, .fp-nd-onboard .fp-rp-inputs label,
-.fp-nd-onboard .fp-nd-debt legend, .fp-nd-onboard .fp-rp-rates legend { color: #94a3b8; }
-.fp-nd-onboard .fp-text-btn { color: #86efac; }
-.fp-nd-onboard .fp-rp-rate { background: transparent; color: #e5e7eb; border-color: rgba(148, 163, 184, 0.45); }
-.fp-nd-onboard .fp-nd-debt { border-color: rgba(148, 163, 184, 0.35); }
-
-/* taxPal (2026-11-22): income across the brackets. */
-.fp-tp-slices { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.fp-tp-slices li { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px; }
-.fp-tp-slice__rate { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.fp-tp-slice__bar { height: 12px; border-radius: 6px; background: var(--border-light); overflow: hidden; }
-.fp-tp-slice__bar i { display: block; height: 100%; border-radius: 6px; background: var(--brand-main-green); }
-.fp-tp-slice__fig { font-size: 14px; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (max-width: 520px) { .fp-tp-slices li { grid-template-columns: 40px 1fr; } .fp-tp-slice__fig { grid-column: 1 / -1; } }
-
-/* businessTaxPal (2026-11-22): the business a transaction belongs to, on its row. Ink on a quiet tint; never green or red. */
-.fp-biz-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--cat-5, #a16207);
-  color: var(--text-primary); font-size: 12px; font-weight: 600; line-height: 18px; }
 
 /* Redesign A2 (2026-11-26): the one not-advice line. Faint, small, never louder than the page. */
 .fp-not-advice { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
@@ -1065,15 +835,11 @@ button.fp-page-tabs__tab[aria-pressed="true"] { color: var(--g-ink, #0f5a2c); fo
 .fp-lesson-tile__title { font-size: 15px; font-weight: 600; }
 /* The Why line's label speaks for Learn too. */
 .fp-why-line__label { color: var(--learn-ink); }
-/* Lessons come from Nova (one Ask button, option D, 2026-12-10): her round face and name before the lesson. */
-.fp-nova-mark { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--learn-ink); }
-.fp-nova-mark--block { display: flex; margin-bottom: 8px; }
-.fp-nova-mark__name { white-space: nowrap; }
+/* A lesson's open link in a Why line takes the Learn ink. */
 .fp-why-line__open.fp-lesson-link { color: var(--learn-ink); }
 /* Redesign W1: the centred lesson dialog (SlidePanel placement="center"); the period lines under Analytics' toggles. */
 .fk-panel--center { box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); }
 .fp-period-context { flex-basis: 100%; }
-.fp-report-context { margin-top: 6px; font-size: 14px; color: var(--text-secondary); }
 /* Review fix: the centred lesson's close is a full 44 px target. */
 .fk-panel--center .fk-panel-close { width: 44px; height: 44px; }
 
@@ -1116,137 +882,14 @@ button.fp-page-tabs__tab[aria-pressed="true"] { color: var(--g-ink, #0f5a2c); fo
 .fp-learn-today .fp-this-week { background: var(--learn-tint) !important; border-color: var(--learn-line) !important; }
 
 /* ── retirementPal home, redesign W4 (2026-11-26): one next step, accounts, boxes, Learn, tools; even spacing. ── */
-.fp-rp-next { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 32px; margin: 0 0 20px;
-  border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border-light); }
-.fp-rp-next__eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--area-ink, var(--link-ink)); }
-.fp-rp-next__title { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.25; }
-.fp-rp-next__line { margin: 0; font-size: 16px; line-height: 1.6; color: var(--text-secondary); max-width: 720px; }
-.fp-rp-next .fk-btn-primary { margin-top: 6px; text-decoration: none; }
-.fp-rp-chip { align-self: center; white-space: nowrap; font-size: 13px; padding: 5px 11px; border-radius: 999px;
-  background: color-mix(in srgb, var(--area-ink, var(--link-ink)) 14%, transparent); color: var(--area-ink, var(--link-ink)); }
-.fp-rp-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0 16px;
-  padding-top: 20px; border-top: 1px solid var(--border-light); }
-@media (max-width: 640px) { .fp-rp-tools { grid-template-columns: minmax(0, 1fr); } }
-.fp-rp-tool { display: flex; flex-direction: column; gap: 4px; min-height: 44px; text-decoration: none; color: var(--text-primary); }
-.fp-rp-tool span { font-size: 14px; color: var(--text-secondary); }
-.fp-rp-tool:hover b, .fp-rp-tool:focus-visible b { text-decoration: underline; text-underline-offset: 3px; }
 .fp-page .fp-lesson-strip { margin: 20px 0; }
-/* retirementPal account, redesign W4: even figure tiles; rules behind a summary line; buttons their own width. */
-.fp-rp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
-@media (max-width: 640px) { .fp-rp-tiles { grid-template-columns: minmax(0, 1fr); } }
-.fp-rp-tile { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 14px; background: var(--surface-hover); }
-.fp-rp-tile span { font-size: 13px; color: var(--text-secondary); }
-.fp-rp-tile b { font-size: 22px; font-weight: 800; }
-.fp-rp-details { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-light); }
-.fp-rp-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
-  font-size: 15px; color: var(--text-primary); }
-.fp-rp-details__edit { color: var(--area-ink, var(--link-ink)); font-weight: 600; }
-.fp-rp-inputs--inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 12px; }
-.fp-rp-inputs--inline label { flex: 1 1 200px; }
-.fp-rp-inputs--inline .fk-btn { flex: 0 0 auto; width: auto; }
 /* Redesign W4 walk (2026-11-26, Harun: "modules need to be spaced properly"): every card on an area page keeps the same
    20 px gap, and a link styled as a button centres its label. */
 body[data-area] .page-container > .fp-surface { margin-bottom: 20px; }
 a.fk-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-
-/* ── investmentPal, redesign W5 (2026-11-26): Simple tiles, share bars, chart; More detail controls and table. ── */
-.fp-ip-seg { display: inline-flex; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.10); gap: 2px; flex-wrap: wrap; }
-.fp-ip-seg button { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px;
-  background: transparent; color: inherit; cursor: pointer; }
-.fp-ip-seg button[aria-pressed="true"] { background: var(--area-ink, var(--link-ink)); color: #0d1117; }
-.fp-ip-controls .fp-ip-seg { background: var(--surface-hover); color: var(--text-primary); }
-.fp-ip-tiles, .fp-ip-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 20px; }
-.fp-ip-figures { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (max-width: 900px) { .fp-ip-tiles, .fp-ip-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .fp-ip-tiles, .fp-ip-figures { grid-template-columns: minmax(0, 1fr); } }
-.fp-ip-tile { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 18px; background: var(--bg-card); border: 1px solid var(--border-light); }
-.fp-ip-tile span { font-size: 14px; color: var(--text-secondary); }
-.fp-ip-tile b { font-size: 24px; font-weight: 800; }
-.fp-ip-tile small { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
-.fp-ip-neg { color: var(--amount-expense); }
-.fp-ip-note { margin: 0 0 20px; padding: 14px 18px; border-radius: 14px; background: var(--surface-hover); font-size: 15px; }
-.fp-ip-note p { margin: 0; }
-.fp-ip-own { list-style: none; margin: 0 0 8px; padding: 0; }
-.fp-ip-own li { display: grid; grid-template-columns: minmax(0, 1fr) 160px auto; gap: 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border-light); }
-.fp-ip-own li > span:first-child { display: flex; flex-direction: column; gap: 3px; }
-.fp-ip-own small { color: var(--text-secondary); font-size: 13px; }
-@media (max-width: 640px) { .fp-ip-own li { grid-template-columns: minmax(0, 1fr) auto; } .fp-ip-share { display: none; } }
-.fp-ip-share { height: 8px; border-radius: 4px; background: var(--border-light); overflow: hidden; }
-.fp-ip-share i { display: block; height: 100%; background: var(--area-ink, var(--link-ink)); }
-.fp-ip-chart { width: 100%; height: 180px; display: block; }
-.fp-ip-chart polyline { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
-.fp-ip-chart__mine { stroke: var(--area-ink, var(--link-ink)); }
-.fp-ip-chart__bench { stroke: var(--text-secondary); stroke-dasharray: 6 6; stroke-width: 2; }
-.fp-ip-legend { display: flex; gap: 20px; font-size: 13px; color: var(--text-secondary); margin-top: 8px; }
-.fp-ip-legend i { display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; }
-.fp-ip-legend__mine { border-top: 3px solid var(--area-ink, var(--link-ink)); }
-.fp-ip-legend__bench { border-top: 2px dashed var(--text-secondary); }
-.fp-ip-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin: 0 0 16px; }
-.fp-ip-bench { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-secondary); }
-.fp-ip-bench select { font: inherit; font-size: 14px; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-medium); background: var(--bg-card); color: var(--text-primary); }
-.fp-ip-table-wrap { overflow-x: auto; }
-.fp-ip-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
-.fp-ip-table th, .fp-ip-table td { padding: 12px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-light); }
-.fp-ip-table th:first-child, .fp-ip-table td:first-child { text-align: left; }
-.fp-ip-table th { font-weight: 600; color: var(--text-secondary); }
-.fp-ip-table th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
-.fp-ip-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-@media (max-width: 900px) { .fp-ip-two { grid-template-columns: minmax(0, 1fr); } }
-.fp-ip-mixrow { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 12px; align-items: center; margin: 10px 0; font-size: 14px; color: var(--text-secondary); }
-.fp-ip-mixbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--border-light); }
-.fp-ip-mixbar .is-stocks { background: var(--cat-1); } .fp-ip-mixbar .is-bonds { background: var(--cat-2); } .fp-ip-mixbar .is-cash { background: var(--cat-3); }
-
-/* ── taxPal overview + walk, redesign W6 (2026-11-26). ── */
-.fp-tp-steps { margin: 0 0 20px; }
-.fp-tp-steps__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.fp-tp-steps__head .fp-rp-h2 { margin: 0; }
-.fp-tp-walk-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 11px; font-weight: 600;
-  font-size: 15px; text-decoration: none; color: var(--area-ink, var(--link-ink)); border: 1px solid color-mix(in srgb, var(--area-ink, var(--link-ink)) 45%, transparent); }
-.fp-tp-steps__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.fp-tp-step { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 20px;
-  border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-light); text-decoration: none; color: var(--text-primary); }
-.fp-tp-step:hover { border-color: var(--area-ink, var(--link-ink)); }
-.fp-tp-step__n { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800;
-  border: 2px solid var(--border-medium); color: var(--text-secondary); box-sizing: border-box; }
-.fp-tp-step__n.is-done { background: var(--brand-main-green); border-color: var(--brand-main-green); color: #fff; }
-.fp-tp-step__text { display: flex; flex-direction: column; gap: 3px; }
-.fp-tp-step__text b { font-size: 16px; }
-.fp-tp-step__text small { font-size: 14px; color: var(--text-secondary); }
-.fp-tp-step__chip { font-size: 13px; padding: 5px 11px; border-radius: 999px; background: var(--surface-hover); color: var(--text-secondary); white-space: nowrap; }
-.fp-tp-walk { max-width: 720px; margin: 24px auto; display: flex; flex-direction: column; gap: 18px; }
-.fp-tp-walk__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--text-secondary); }
-.fp-tp-walk__pips { display: flex; gap: 6px; }
-.fp-tp-walk__pips i { flex: 1; height: 5px; border-radius: 3px; background: var(--border-light); }
-.fp-tp-walk__pips i.is-on { background: var(--area-ink, var(--link-ink)); }
-.fp-tp-walk .page-title { margin: 8px 0 0; font-size: 30px; line-height: 1.25; font-weight: 800; }
-.fp-tp-walk__why { margin: 0; font-size: 16px; line-height: 1.6; color: var(--text-secondary); }
-.fp-tp-walk__field input, .fp-tp-walk__field select { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; min-height: 52px;
-  padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-medium); background: var(--bg-card); color: var(--text-primary); }
-.fp-tp-walk__nav { display: flex; justify-content: space-between; gap: 12px; }
 /* Redesign walk (2026-11-26, Harun's screenshot: a "Change it" button as big as a column): a button in a module form grid
    keeps its natural size, at the bottom of its row, instead of filling a 220 px grid cell. */
-.fp-rp-inputs > button { align-self: end; justify-self: start; width: auto; height: auto; min-height: 44px; padding: 0 22px; }
-.fp-rp-details--first { margin-top: 0; padding-top: 0; border-top: 0; }
 /* Ask: add a card inside the answer (redesign W7). */
-
-/* ── For you items (redesign W2, 2026-11-26; inside Nova's opening since the one Ask button, 2026-12-10): labelled by kind. ── */
-.fp-foryou-list { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; }
-.fp-foryou-item { display: flex; flex-direction: column; gap: 8px; }
-.fp-foryou-item__kind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
-.fp-foryou-item[data-kind="lesson"] .fp-foryou-item__kind { color: var(--learn-ink); }
-.fp-foryou-item[data-kind="event"] .fp-foryou-item__kind { color: #b45309; }
-[data-theme="dark"] .fp-foryou-item[data-kind="event"] .fp-foryou-item__kind { color: #f2c47e; }
-.fp-foryou-item[data-kind="action"] .fp-foryou-item__kind { color: var(--link-ink); }
-/* In the For you panel (440 px), This week stacks: its two columns were built for a full-width page. */
-.fp-foryou-item .fp-this-week { display: flex !important; flex-direction: column; gap: 12px; margin: 0 !important;
-  background: var(--learn-tint) !important; border-color: var(--learn-line) !important; }
-/* Proactive For you items (W8). */
-.fp-proactive { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border-light); }
-.fp-foryou-item[data-kind="event"] .fp-proactive { border-color: color-mix(in srgb, #f2c47e 40%, transparent); }
-.fp-proactive__title { margin: 0; font-size: 16px; font-weight: 700; }
-.fp-proactive__line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
-.fp-proactive__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.fp-proactive__notnow { font: inherit; font-size: 14px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text-secondary); cursor: pointer; }
 
 /* Tool links (components/ToolLinks.tsx, Harun 2026-11-26: nav buttons "feel like random texts"): each tool is a bordered
    card with an area-tinted icon, its line and a chevron; the whole card is the target. */
@@ -1272,117 +915,37 @@ a.fk-btn { display: inline-flex; align-items: center; justify-content: center; t
    the page's one main action). `components/Segmented.tsx`; the older .fp-seg, .fk-seg and .fp-ip-seg (in the page) match. */
 .fp-segmented-field { display: flex; flex-direction: column; gap: 8px; }
 .fp-segmented-label { font-size: 14px; color: var(--text-secondary); }
-.fp-segmented, .fp-seg, .fk-seg, .fp-ip-controls .fp-ip-seg {
+.fp-segmented, .fp-seg, .fk-seg {
   display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; max-width: 100%;
   background: var(--input-bg, var(--surface-hover)); border: 1px solid var(--border-light); }
 .fk-seg { display: grid; }
-.fp-segmented__item, .fp-seg__item, .fk-seg-btn, .fp-ip-controls .fp-ip-seg button {
+.fp-segmented__item, .fp-seg__item, .fk-seg-btn {
   min-height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: 9px; background: transparent;
   font: inherit; font-size: 14px; font-weight: 500; color: var(--text-secondary); cursor: pointer; white-space: nowrap;
   transition: background-color var(--mk-fast) var(--mk-ease), color var(--mk-fast) var(--mk-ease), border-color var(--mk-fast) var(--mk-ease); }
-.fp-segmented__item[aria-checked="true"], .fp-segmented__item[aria-pressed="true"], .fp-seg__item[aria-pressed="true"],
-.fk-seg-btn.is-on, .fp-ip-controls .fp-ip-seg button[aria-pressed="true"] {
+.fp-segmented__item[aria-checked="true"], .fp-segmented__item[aria-pressed="true"], .fp-seg__item[aria-pressed="true"], .fk-seg-btn.is-on {
   background: var(--bg-card); color: var(--text-primary); font-weight: 600;
   border-color: color-mix(in srgb, var(--area-ink, var(--link-ink)) 55%, transparent);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .22); }
 @media (hover: hover) {
   .fp-segmented__item:not([aria-checked="true"]):not([aria-pressed="true"]):not(:disabled):hover,
-  .fp-seg__item:not([aria-pressed="true"]):hover, .fk-seg-btn:not(.is-on):hover,
-  .fp-ip-controls .fp-ip-seg button:not([aria-pressed="true"]):hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+  .fp-seg__item:not([aria-pressed="true"]):hover,
+  .fk-seg-btn:not(.is-on):hover { color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
 }
 .fp-segmented__item:focus-visible { outline: 2px solid var(--area-ink, var(--link-ink)); outline-offset: 1px; }
 .fp-segmented__item:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 640px) { .fp-segmented__item { white-space: normal; text-align: center; padding: 6px 12px; } }
 @media (prefers-reduced-motion: reduce) { .fp-segmented__item { transition: none; } }
 
-/* A form's choices come before its one action (retirementPal Plan): fields, choices, then the button. */
-.fp-form-stack { display: flex; flex-direction: column; gap: 18px; }
-.fp-form-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-
 /* A page toolbar row: filters on the left, the page's tool (Export) on the right; the context line under it. */
 .fp-toolbar-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; width: 100%; }
 .fp-toolbar-row__end { margin-left: auto; }
 @media (pointer: coarse) { .fp-segmented__item { min-height: 44px; } }
-.fp-btn-icon { display: inline-flex; align-items: center; gap: 8px; }
 .fp-toolbar-row + .fp-period-context { margin: 8px 0 0; font-size: 14px; color: var(--text-secondary); }
 /* The same look for a pair of links (Reports weekly | monthly): aria-current marks the one shown. */
-.fp-segmented__link { display: inline-flex; align-items: center; text-decoration: none; }
-.fp-segmented__link[aria-current="page"] { background: var(--bg-card); color: var(--text-primary); font-weight: 600;
-  border-color: color-mix(in srgb, var(--area-ink, var(--link-ink)) 55%, transparent); box-shadow: 0 1px 2px rgba(0, 0, 0, .22); }
 .fp-segmented-field > .fp-segmented { align-self: flex-start; }
-.fp-rp-inputs + .fp-form-stack { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-light); }
 .fp-toolbar-block { margin: 4px 0 16px; }
 
-/* Go deeper (pages/GoDeeper.tsx, components/deeper/DeeperCharts.tsx; Harun 2026-11-26). Four questions as tabs, each a
-   column of chart cards: title + "How to read this", the answer in a sentence, the chart. */
-.fp-gd-tabbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
-  margin: 8px 0 18px; border-bottom: 1px solid var(--border-light); }
-.fp-gd-tabs { display: flex; gap: 4px; overflow-x: auto; min-width: 0; }
-.fp-gd-tabbar > .fp-gd-range { margin-bottom: 8px; }
-/* Pick two periods (Side by side). */
-.fp-gd-pick { padding: 18px 22px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
-.fp-gd-pick fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.fp-gd-pick legend { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-.fp-gd-pick label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
-.fp-gd-pick input { font: inherit; font-size: 15px; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border-light);
-  background: var(--input-bg, var(--bg-card)); color: var(--text-primary); }
-.fp-gd-pick input:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 1px; }
-.fp-gd-pick .fp-form-actions { align-items: center; }
-.fp-gd-tab { font: inherit; font-size: 16px; font-weight: 500; color: var(--text-secondary); background: none; border: 0;
-  border-bottom: 2px solid transparent; padding: 10px 16px 12px; cursor: pointer; white-space: nowrap; text-align: left;
-  transition: color var(--mk-fast) var(--mk-ease), border-color var(--mk-fast) var(--mk-ease); }
-.fp-gd-tab small { display: block; font-size: 13px; font-weight: 400; color: var(--text-muted, var(--text-secondary)); }
-.fp-gd-tab[aria-selected="true"] { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--brand-main-green); }
-.fp-gd-tab:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: -2px; border-radius: 8px; }
-.fp-gd-panel { display: flex; flex-direction: column; gap: 20px; margin-bottom: 20px; }
-.fp-gd-card { padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.fp-gd-card__head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
-.fp-gd-card__head h2 { margin: 0; font-size: 18px; font-weight: 600; }
-.fp-gd-answer { margin: 0; font-size: 16px; color: var(--text-secondary); max-width: 72ch; }
-.fp-gd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-@media (max-width: 900px) { .fp-gd-grid { grid-template-columns: minmax(0, 1fr); } }
-.fp-gd-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-secondary); }
-.fp-gd-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.fp-gd-key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.fp-gd-key--hatch { background: repeating-linear-gradient(45deg, var(--text-muted, #888) 0 2px, transparent 2px 5px); }
-.fp-gd-scroll { overflow-x: auto; }
-.fp-gd-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.fp-gd-svg--wide { min-width: 560px; }
-.fp-gd-svg text { font-family: inherit; }
-.fp-gd-t { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
-.fp-gd-t--muted { fill: var(--text-muted, var(--text-secondary)); font-style: italic; }
-.fp-gd-t-strong { fill: var(--text-primary); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.fp-gd-gridline { stroke: var(--border-light); stroke-width: 1; }
-.fp-gd-axis { stroke: var(--text-muted, var(--text-secondary)); stroke-width: 1.5; }
-.fp-gd-guide { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 5 4; }
-.fp-gd-usual { stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.fp-gd-nodata { stroke: var(--border-light); stroke-width: 2; stroke-dasharray: 2 3; }
-.fp-gd-payday { stroke: var(--amount-income); stroke-width: 2; stroke-dasharray: 3 3; }
-.fp-gd-today { stroke: var(--text-primary); stroke-width: 2; }
-.fp-gd-hatch { stroke: var(--text-muted, #888); stroke-width: 3; }
-.fp-gd-track { fill: var(--border-light); }
-.fp-gd-dot { stroke: var(--bg-card); stroke-width: 2; }
-.fp-gd-empty { margin: 0; padding: 20px 0; color: var(--text-secondary); font-size: 15px; }
-.fp-gd-multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.fp-gd-mini { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; text-align: left; font: inherit; color: var(--text-primary);
-  background: var(--bg-card); border: 1px solid var(--border-light); cursor: pointer;
-  transition: border-color var(--mk-fast) var(--mk-ease), transform var(--mk-fast) var(--mk-ease); }
-.fp-gd-mini b { font-size: 14px; font-weight: 600; }
-.fp-gd-mini__line { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.fp-gd-mini:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
-@media (hover: hover) { .fp-gd-mini:hover { border-color: var(--text-secondary); transform: translateY(-1px); } }
-@media (prefers-reduced-motion: reduce) { .fp-gd-mini:hover { transform: none; } }
-.fp-gd-flag { font-size: 12px; font-weight: 600; color: var(--amount-expense); }
-.fp-gd-note { margin: 0; font-size: 14px; color: var(--text-secondary); }
-.fp-gd-drill { display: flex; flex-direction: column; gap: 16px; padding: 0 24px 24px; }
-.fp-gd-drill__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.fp-gd-drill__list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-light); font-variant-numeric: tabular-nums; }
-.fp-gd-table summary { cursor: pointer; font-size: 14px; color: var(--link-ink, var(--text-secondary)); width: fit-content; }
-.fp-gd-table summary:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; border-radius: 4px; }
-.fp-gd-table table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.fp-gd-table th, .fp-gd-table td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--border-light); }
-.fp-gd-table td { text-align: right; } .fp-gd-table thead th { font-weight: 600; color: var(--text-secondary); border-top: 0; }
-.fp-gd-table thead th:not(:first-child) { text-align: right; } .fp-gd-table tbody th { font-weight: 500; }
 
 /* The one page footer (2026-12-10): palStack mark, ecosystem line, then the not-advice line. */
 .fp-app-footer { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 24px 40px;
