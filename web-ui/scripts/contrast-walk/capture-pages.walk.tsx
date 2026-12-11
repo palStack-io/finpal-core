@@ -1778,7 +1778,7 @@ const cases: Case[] = [
   /* Learn C (2026-11-26): measured as a learner sees it, with This week held, a recall question due and the six
      skills (two understood) on the Money basics tile. The page's own fixtures are scoped to this capture. */
   ['learnpal-home', LearnHomeLearning as React.FC, async () => {
-    await screen.findByText('2 of 6 understood');
+    await screen.findByText('2 understood so far');
     await screen.findByText(/Some of November is already decided/);
   }],
   /** Learn C's topic page (Money basics): recently finished, what opens next, the longer reads. */
