@@ -35,8 +35,12 @@ describe('one figure, one value', () => {
     expect(totals.match(/note: monthSoFar/g)?.length).toBe(2);
   });
 
-  it('Analytics headline cards carry the selected window', () => {
-    expect(read('src/pages/Analytics.tsx').match(/period=\{rangeLabel\}/g)?.length).toBe(4);
+  it('Analytics headline figures carry the selected window', () => {
+    // The Overview's figures sit under the hero, whose pill names the window (core UI catch-up 2026-12-11); the Cash
+    // Flow tab's three period cards name it on each card.
+    const src = read('src/pages/Analytics.tsx');
+    expect(src).toMatch(/pill=\{rangeLabel\}/);
+    expect(src.match(/period=\{rangeLabel\}/g)?.length).toBe(3);
   });
 
   it('Transactions totals say their window (the hero pill names the server window)', () => {

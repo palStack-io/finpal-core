@@ -29,12 +29,13 @@ describe('the range label and the range it queries', () => {
   it('the window is a rolling day count, which is what the labels must say', () => {
     // If this ever becomes calendar-aligned, the labels below are wrong in the
     // other direction and this test should fail rather than pass quietly.
-    expect(SRC).toMatch(/const days = range === 'week' \? 7 : range === 'year' \? 365 : 30;/);
-    expect(SRC).toContain('currentStart.setDate(now.getDate() - days)');
+    // 91 days for 3 months is the server's `WINDOW_DAYS` (src/services/analytics/overview.py): one window, two readers.
+    expect(SRC).toMatch(/const days = range === '3m' \? 91 : range === 'year' \? 365 : 30;/);
+    expect(SRC).toContain('currentStart.setDate(now.getDate() - (days - 1))');
   });
 
   it.each([
-    ['week', 'Last 7 days'],
+    ['3m', 'Last 3 months'],
     ['year', 'Last 12 months'],
   ])('%s is labelled %s', (_range, label) => {
     expect(SRC).toContain(`'${label}'`);
@@ -46,5 +47,6 @@ describe('the range label and the range it queries', () => {
     // calendar month's name, because the dashboard shows the calendar month
     // and the two figures do not match.
     expect(SRC).not.toMatch(/rangeLabel = [^;]*'This month'/);
+    expect(SRC).not.toMatch(/WINDOW_LABEL[^;]*'This month'/);
   });
 });

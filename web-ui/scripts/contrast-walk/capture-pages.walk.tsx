@@ -17,6 +17,7 @@ import { server } from '../../src/__tests__/mocks/server';
 import { api } from '../../src/services/api';
 import { useAuthStore } from '../../src/store/authStore';
 import { Dashboard } from '../../src/pages/Dashboard';
+import { Analytics } from '../../src/pages/Analytics';
 import { Accounts } from '../../src/pages/Accounts';
 import BudgetsMinimal from '../../src/pages/BudgetsMinimal';
 import Goals from '../../src/pages/Goals';
@@ -1676,6 +1677,13 @@ const cases: Case[] = [
    */
   ['analytics-flow', FlowChartFixture],
   ['analytics-compare', CompareChartFixture],
+  /* The page itself since core catch-up Task 10 (2026-12-11): hero, window control and the Overview's three cards,
+     on the shared handlers' realistic `/analytics/overview` (real `{ success, ... }` envelope, bars adding up). */
+  ['analytics', Analytics as React.FC, async (container: HTMLElement) => {
+    await screen.findByTestId('analytics-went-out');
+    if ((await screen.findAllByTestId('analytics-bar')).length === 0) throw new Error('analytics: no Where it went bars');
+    if (container.querySelector('.fp-inline-error')) throw new Error('analytics: the Overview shows its load failure');
+  }],
   /* The dashboard a NEW user sees. Captured as the component because the
      dashboard scope is seeded with goals — and a state only a brand-new
      account reaches is exactly the one nothing else renders. D-77's lesson:

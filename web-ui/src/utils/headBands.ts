@@ -33,12 +33,6 @@ export interface HeadBand {
 }
 
 export const HEAD_BANDS: Record<string, HeadBand> = {
-  /* Analytics is charts: the quietest ridge after Transactions, so it does not
-     compete with a donut and two bar charts. */
-  analytics: {
-    d: 'M0,52 L110,32 L200,52 L320,26 L430,52 L560,34 L680,52 L820,24 L920,52 L1040,36 L1100,52 Z',
-    opacity: 0.34,
-  },
   /* The dashboard's own band is the quietest of all: the goal range sits
      directly below it and two ranges competing is one too many. */
   /* Groups: shared costs, so an even social ridge rather than a dramatic one. */
