@@ -14,7 +14,7 @@ import { api } from '../api';
  * transactions list. A test in the backend pins that agreement across the two
  * surfaces.
  */
-export type SpendingGrouping = 'category' | 'merchant' | 'month' | 'owner';
+export type SpendingGrouping = 'category' | 'merchant' | 'month' | 'owner' | 'top_category';
 
 export interface SpendingGroup {
   /** Category id, description, `YYYY-MM`, or a user id, depending on grouping. */

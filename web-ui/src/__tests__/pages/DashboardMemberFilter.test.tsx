@@ -140,7 +140,10 @@ function mockDashboard({ members = [ALICE, BOB] }: { members?: (typeof ALICE)[] 
     // happened to be listening on jsdom's origin, and failing in CI with
     // ECONNREFUSED. A trailing slash picking a different handler is this
     // project's own oldest trap, this time in the mocks rather than the app.
-    http.get(`${BASE}/api/v1/budgets`, () => HttpResponse.json({ success: true, budgets: [] }))
+    http.get(`${BASE}/api/v1/budgets`, () => HttpResponse.json({ success: true, budgets: [] })),
+    // Dashboard C reads the overview (it carries the pace mark the Budgets card draws).
+    http.get(`${BASE}/api/v1/budgets/overview`, () => HttpResponse.json({ success: true, budgets: [], groups: [],
+      unsorted: { count: 0, actual: 0, categories: [], budget_count: 0, budgets: [] } }))
   );
 
   return { analyticsCalls, transactionCalls };
@@ -165,25 +168,19 @@ describe('the Dashboard states its scope with a filter, not with four tags', () 
     );
   });
 
-  it('*** SENDS "WHERE THE MONTH WENT" DOWN THE PAGE, NOT OFF IT ***', async () => {
-    /* Owner, 2026-09-19: *"we litrally have the Monthly Expense Breakdown on
-       the same page"*. The card's action used to be `/transactions`, so the
-       answer to "where did the month go" was a different page — while the
-       full answer, opened on the same month, sat 400px below.
-
-       *** THE TARGET IS ASSERTED, NOT JUST THE LINK. *** An `href="#x"` with
-       no element of that id scrolls nowhere, throws nothing and logs nothing;
-       the link and the anchor are two strings that can drift apart, which is
-       exactly the failure a test has to catch because a human never will by
-       looking at the markup. */
+  it('*** SENDS "WHERE THE MONTH WENT" TO TRANSACTIONS NOW THE BREAKDOWN TABLE IS GONE ***', async () => {
+    /* Dashboard C (2026-11-20, approved by Harun) removed the Monthly Expense Breakdown table from this page:
+       Transactions lists every transaction, so the card's link goes there, and nothing on the page is a jump to an
+       anchor that no longer exists. Cash Flow went too (Analytics has its own Cash Flow tab). */
     mockDashboard();
-    const { container } = renderPage();
+    renderPage();
 
     await waitFor(() => expect(screen.getByText('Net Worth')).toBeInTheDocument());
-    const jump = await screen.findByRole('link', { name: /See the breakdown/ });
-    const href = jump.getAttribute('href') ?? '';
-    expect(href.startsWith('#')).toBe(true);
-    expect(container.querySelector(`#${CSS.escape(href.slice(1))}`)).toBeTruthy();
+    const link = await screen.findByRole('link', { name: 'See every transaction' });
+    expect(link.getAttribute('href')).toBe('/transactions');
+    expect(screen.queryByText('Monthly Expense Breakdown')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /See the breakdown/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Cash Flow')).not.toBeInTheDocument();
   });
 
   it('carries no per-figure scope tags any more', async () => {
@@ -236,13 +233,13 @@ describe('the Dashboard states its scope with a filter, not with four tags', () 
     mockDashboard();
     renderPage();
 
-    await waitFor(() => expect(screen.getByText('$9,000.00')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText('$9,000.00')).toBeInTheDocument());
     await userEvent.selectOptions(screen.getByLabelText('Show figures for'), BOB.id);
 
     // Read off the screen, because a request carrying the right parameter and a
     // page that ignores the response are indistinguishable from the network side.
-    await waitFor(() => expect(screen.getByText('$3,000.00')).toBeInTheDocument());
-    expect(screen.queryByText('$9,000.00')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('$3,000.00')).toBeInTheDocument());
+    expect(screen.queryByLabelText('$9,000.00')).not.toBeInTheDocument();
     expect(screen.getByText("Bob's money")).toBeInTheDocument();
   });
 
