@@ -241,13 +241,17 @@ def spending_summary(user_id, start_date, end_date, group_by=GROUP_CATEGORY,
         # agree with, and it is the one that was wrong: a row split across two
         # categories was counted whole against the one named on the expense.
         att = attributions()
+        # The join reads only categories the caller may read. Core has no row-level security, and a row
+        # written before category ids were checked on write could point at someone else's category: it
+        # counts as unsorted rather than printing that category's name.
         rows = (db.session.query(
                     Category.id.label('key'),
                     func.coalesce(Category.name, UNCATEGORISED).label('label'),
                     func.sum(att.c.amount).label('total'),
                     func.count(att.c.expense_id).label('count'))
                 .select_from(att)
-                .outerjoin(Category, att.c.category_id == Category.id)
+                .outerjoin(Category, (att.c.category_id == Category.id)
+                           & Category.user_id.in_(read_scope(user_id)))
                 .group_by(Category.id, Category.name).all())
     elif group_by == GROUP_MERCHANT:
         rows = (base.with_entities(

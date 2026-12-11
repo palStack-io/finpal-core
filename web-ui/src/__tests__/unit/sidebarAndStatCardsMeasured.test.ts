@@ -68,12 +68,16 @@ const SHARED_STAT_COMPONENTS = ['StatCard', 'TotalsRow'];
 
 const PAGES_USING_STATCARD = [
   'src/pages/Dashboard.tsx',
-  'src/pages/Transactions.tsx',
-  'src/pages/BudgetsMinimal.tsx',
   // Accounts.tsx left this list in the core catch-up (Task 8, premium's Wave 1): its figures are the page's one answer
   // in the shared PageHero (net worth with the have/owe bar), not a stat row.
-  'src/components/CategoryManagement.tsx',
-  'src/components/TransactionRules.tsx',
+  // Transactions.tsx left this list on 2026-12-11 (core catch-up, hosted Wave 1): its figures are the page's one
+  // answer in the shared PageHero (came in / went out / kept), not a stat row.
+  // BudgetsMinimal.tsx left this list on 2026-11-20: Budgets C (Harun's pick) puts its figures in the page's own
+  // deep-green hero (components/budgets/BudgetsHero.tsx, CSS role classes `.fp-bc-*`), not a stat row.
+  // CategoryManagement.tsx left this list on 2026-12-11 (premium's Wave 2): its figures are the page's one answer in
+  // the shared PageHero (the fixed share and the split bar from GET /categories/summary), not a stat row.
+  // TransactionRules.tsx left this list on 2026-12-11 (premium's Wave 3): its one answer is in the shared PageHero
+  // (rules working this month, from GET /transaction-rules/activity), not a stat row.
 ];
 
 /** The `.sidebar-nav { … }` rule body. */

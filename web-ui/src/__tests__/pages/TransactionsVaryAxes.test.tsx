@@ -102,7 +102,7 @@ async function renderPage() {
 
 /** Account names as they appear ON ROWS, not in the subtitle. */
 const accountNamesOnRows = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll('.fp-ledger-row'))
+  Array.from(container.querySelectorAll('[data-testid="transaction-row"]'))
     .flatMap((row) => ACCOUNT_NAMES.filter((n) => row.textContent?.includes(n)));
 
 describe('the ACCOUNT axis', () => {

@@ -12,6 +12,8 @@ export interface Transaction {
     id: number;
     name: string;
     icon?: string;
+    /** The line icon's key; null for a person's own emoji; absent from an older server. */
+    icon_key?: string | null;
     /**
      * The category's colour, which the server has always sent and this type
      * has never declared — so no caller could read it without a cast.
@@ -60,11 +62,23 @@ export interface Transaction {
   has_category_splits?: boolean;
 }
 
+/** The page window the server resolved: `start` is null for `all`; dates are the person's own. */
+export type TransactionWindowKey = 'month' | '30d' | 'all';
+export interface TransactionWindow { key: TransactionWindowKey; start: string | null; end: string }
+
 export interface TransactionSummary {
   total_income: number;
   total_expense: number;
   net_balance: number;
+  /** Present when the request named a `window`. */
+  window?: TransactionWindow;
+  /** Rows nobody has sorted (no category, no splits, not a transfer), in the same window and filters minus the type
+   *  chip. Present when the request named a `window`. */
+  unsorted_count?: number;
 }
+
+/** A day on the page and its net (money in minus money out, transfers excluded) over every matching row of that day. */
+export interface TransactionDayTotal { date: string; net: number }
 
 export interface TransactionPagination {
   page: number;
@@ -79,6 +93,8 @@ export interface TransactionsResponse {
   transactions: Transaction[];
   summary: TransactionSummary;
   pagination: TransactionPagination;
+  /** Present when the request named a `window` (an older server never sends it: the page then shows no day totals). */
+  days?: TransactionDayTotal[];
 }
 
 export interface TransactionQuery {
@@ -102,6 +118,10 @@ export interface TransactionQuery {
    * indistinguishable from "that member has no transactions".
    */
   member_id?: string;
+  /** The page window, resolved on the server from the person's own date. */
+  window?: TransactionWindowKey;
+  /** Only the rows nobody has sorted. */
+  unsorted?: 1;
 }
 
 const toQueryString = (query: TransactionQuery = {}): string => {

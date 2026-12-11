@@ -98,10 +98,11 @@ function seed() {
 it('captures the rendered Transactions page', async () => {
   seed();
   const { container } = render(<MemoryRouter><Transactions /></MemoryRouter>);
-  await waitFor(() => expect(screen.getAllByLabelText('Delete transaction').length)
+  // Rows are the shared ListRow since the 2026-12-11 catch-up; each carries a ⋯ named for its transaction.
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /^Options for / }).length)
     .toBeGreaterThan(0), { timeout: 5000 });
 
-  const rows = container.querySelectorAll('.fp-ledger-row').length;
+  const rows = container.querySelectorAll('[data-testid="transaction-row"]').length;
   // Guard the capture. A spinner serializes perfectly and walks to zero
   // failures, which is "a measurement that undercounts looks exactly like a
   // measurement" in its natural habitat.
