@@ -35,6 +35,14 @@ recurring_model = ns.model('RecurringExpense', {
 })
 
 
+
+# What `PUT /recurring/<id>` may change. Never `id`, `user_id` or `last_created`.
+RECURRING_EDITABLE = frozenset({
+    'description', 'amount', 'card_used', 'split_method', 'split_value', 'split_details', 'paid_by', 'group_id',
+    'split_with', 'frequency', 'start_date', 'end_date', 'active', 'currency_code', 'original_amount', 'category_id',
+    'transaction_type', 'account_id', 'destination_account_id',
+})
+
 @ns.route('/')
 class RecurringList(Resource):
     @ns.doc('list_recurring', security='Bearer')
@@ -85,6 +93,11 @@ class RecurringList(Resource):
         from src.utils.category_access import category_refused, refused_response
         if category_refused(current_user_id, validated.get('category_id')):
             return refused_response()
+        from src.utils import account_access
+        for field in ('account_id', 'destination_account_id'):
+            if account_access.account_refused(current_user_id, validated.get(field)):
+                from src.utils.validation import validation_error_response
+                return validation_error_response({field: [account_access.REFUSED]})
 
         try:
             success, message, recurring = recurring_service.add_recurring(
@@ -157,6 +170,24 @@ class RecurringDetail(Resource):
         data = request.get_json() or {}
         if not data:
             return {'success': False, 'error': 'Request body required'}, 400
+
+        # *** ONLY THE FIELDS A PERSON EDITS. *** The service sets every attribute it is given, so the body used to
+        # be able to move a bill to another person (`user_id`) or reset `last_created` (review 2026-12-11). Other
+        # keys are ignored, as before, so a client sending the whole object keeps working.
+        data = {k: v for k, v in data.items() if k in RECURRING_EDITABLE}
+        from src.utils.category_access import category_refused, refused_response
+        if 'category_id' in data and category_refused(current_user_id, data['category_id']):
+            return refused_response()
+        from src.utils import account_access
+        for field in ('account_id', 'destination_account_id'):
+            if field in data and account_access.account_refused(current_user_id, data[field]):
+                from src.utils.validation import validation_error_response
+                return validation_error_response({field: [account_access.REFUSED]})
+        if data.get('group_id') is not None:
+            from src.services.group.service import GroupService
+            if not GroupService().get_group(data['group_id'], current_user_id)[0]:
+                from src.utils.validation import validation_error_response
+                return validation_error_response({'group_id': ['Unknown group, or you are not in it.']})
 
         try:
             success, message = recurring_service.update_recurring(

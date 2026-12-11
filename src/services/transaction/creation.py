@@ -274,6 +274,9 @@ def build_transaction(payload, user_id):
     from src.utils.category_access import REFUSED, category_refused
     if category_refused(user_id, payload.get('category_id')):
         raise TransactionPayloadInvalid({'category_id': [REFUSED]})
+    from src.utils import account_access
+    if account_access.account_refused(user_id, payload.get('account_id')):
+        raise TransactionPayloadInvalid({'account_id': [account_access.REFUSED]})
 
     # The rule engine may set category_id and account_id and append to notes.
     transaction_data = {
