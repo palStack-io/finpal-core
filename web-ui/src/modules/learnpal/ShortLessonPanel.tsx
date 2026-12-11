@@ -354,7 +354,8 @@ const ShortLessonPanelInner: React.FC<ShortLessonPanelProps> = ({ shortId, onClo
   };
 
   return (
-    <SlidePanel isOpen={shortId !== null} onClose={onClose} title={lesson?.skill_title ?? 'A short lesson'} width="420px">
+    <SlidePanel isOpen={shortId !== null} onClose={onClose} placement="center" width="680px"
+      title={lesson?.skill_title ?? 'A short lesson'}>
       {body()}
     </SlidePanel>
   );
