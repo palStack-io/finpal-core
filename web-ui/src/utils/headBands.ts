@@ -63,12 +63,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
     d: 'M0,52 L110,32 L200,52 L320,26 L430,52 L560,34 L680,52 L820,24 L920,52 L1040,36 L1100,52 Z',
     opacity: 0.34,
   },
-  /* Review is the way up: the sharpest ridge in the set, because clearing it is
-     what makes every other figure in the app worth reading. */
-  review: {
-    d: 'M0,52 L120,28 L210,52 L320,18 L430,52 L560,30 L660,52 L800,22 L900,52 L1100,34 L1100,52 Z',
-    opacity: 0.4,
-  },
   /* Budgets: coverage is its headline, so a broad even ridge rather than a
      dramatic one. */
   budgets: {

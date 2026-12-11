@@ -473,7 +473,7 @@ const reviewHandlers = [
       sections: {
         categories: { action: 'confirm', rows: [] },
         accounts: { action: 'confirm', rows: [] },
-        uncategorised: { action: 'choose', rows: [] },
+        uncategorised: { action: 'choose', rows: [], income: { count: 0, amount: 0 } },
       },
     })
   ),

@@ -1,245 +1,98 @@
+import { Data, ServerCopy } from '../components/common/Data';
 /**
- * Everything finPal guessed, in one place, so it can be confirmed or corrected.
+ * Review, as hosted finPal draws it (Wave 2 of the revamp, mockup `W2-Review`, 2026-11-20; core port 2026-12-11):
+ * ONE item at a time.
  *
- * *** THE POINT IS THAT THE LIST CAN BE FINISHED. *** Every row here has a
- * button that removes it, the counts come from the server after every action,
- * and when there is nothing left the page says so rather than rendering three
- * empty headings. A chore list that never empties is worse than no chore list.
+ *   hero         how many things are left to look at (the server's count), and why it matters
+ *   working area the item in front of you: what it is, finPal's guess and WHAT THE GUESS IS BASED ON (the server's
+ *                `guess.basis`: earlier payments with the same name, or one of your rules; a category or account
+ *                guess carries the server's own reason). ONE filled button per view ("Looks right"); "Change ..." and
+ *                "Skip" are quieter; "Make it a rule" under a transaction. Beside it,
+ *                Up next.
  *
- * *** NO DENOMINATOR, ANYWHERE. *** "3 to review", never "3 of 47" and never a
- * progress bar. The first is momentum; the second is a report card about your
- * own mistakes, and not making people feel worse about their money is a stated
- * purpose of this app (voice rule 11). The server does not send a page size for
- * the same reason, so there is nothing here to accidentally divide by.
+ * *** THE POINT IS STILL THAT THE LIST CAN BE FINISHED. *** Every action re-renders from the server's payload, and
+ * when nothing is left the page says so.
  *
- * *** THE THIRD SECTION IS A DIFFERENT QUESTION AND LOOKS DIFFERENT. *** The
- * first two say "finPal decided X — was it right?" and offer Confirm. The third
- * says finPal has no opinion, so it offers a picker and no Confirm button: there
- * is nothing to agree with, and a Confirm there would be a control that cannot
- * mean anything.
+ * *** NO DENOMINATOR, ANYWHERE. *** "7 to look at", never "4 of 7" or "3 of 10 done today": the first is momentum,
+ * the second a report card (voice rule 8; the server sends no page size for the same reason). The mockup's
+ * "4 of 7" and "3 of 10 done today" were left out on purpose.
  *
- * *** A 403 ON AN ACCOUNT IS EXPECTED, NOT AN ERROR. *** The page shows every
- * household account on purpose — narrowing the read would put a row in the list
- * that its viewer cannot open (D-43) — but only the owner or an admin may write
- * one. So the refusal is rendered on the row, in the server's own words, rather
- * than as a failed request.
+ * *** A TRANSACTION WITH NO GUESS HAS NO "LOOKS RIGHT". *** finPal had no opinion, so there is nothing to agree with;
+ * it asks "which category?" instead (the section's verb on the server is `choose`).
+ *
+ * Coins are quiet (Harun, 2026-11-20): no coin chips here; the one-line receipt the app shows after an act is enough.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { coinService } from '../services/coinService';
-import { AlertCircle, Check, Loader2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
+import { Check, Landmark, Tag, Tags } from 'lucide-react';
+import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 import { categoriesApi } from '../services/api/categories';
 import { transactionsApi } from '../services/api/transactions';
+import { transactionRulesApi } from '../services/api/transactionRules';
 import { accountService } from '../services/accountService';
-import { reviewApi, type ReviewPayload } from '../services/api/review';
+import {
+  reviewApi, type ReviewAccountRow, type ReviewCategoryRow, type ReviewPayload, type ReviewTransactionRow,
+} from '../services/api/review';
 import { useReviewStore } from '../store/reviewStore';
-import { GROUP_LABELS, GROUP_ORDER, UNSORTED_LABEL } from '../utils/spendingGroups';
-import { formatMoney } from '../styles/money';
-import { pageContainerStyle } from '../styles/layoutStyles';
-import { PageHead } from '../components/PageHead';
-import { useSurfaceCoins } from '../contexts/CoinAwardContext';
-
+import { GROUP_LABELS, GROUP_ORDER, UNSORTED_LABEL, type SpendingType } from '../utils/spendingGroups';
+import { useMoney } from '../hooks/useMoney';
+import { PageHero } from '../components/PageHero';
+import { PageToolbar } from '../components/PageToolbar';
+import { Surface } from '../components/common/Surface';
+import { CategoryGlyph } from '../components/CategoryGlyph';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { Swap, QuietEntrance, useFirstVisitThisSession } from '../motion';
 import { TransactionsTabs } from '../components/PageTabs';
-/**
- * The account types the API actually accepts.
- *
- * *** MEASURED AGAINST THE SERVER, NOT COPIED FROM THE EDIT FORM. *** This list
- * first read `[... 'cash', 'investment', 'loan']`, lifted from what
- * `EditAccountForm` offers — and `loan` is **not** a value the API takes.
- * Proven on the deployed demo rather than inferred:
- *
- *     POST /api/v1/accounts  {"account_type": "loan"}  -> 400
- *       "Must be one of: checking, savings, credit, investment, cash, other."
- *     POST /api/v1/accounts  {"account_type": "cash"}  -> 201
- *
- * So both account forms have always offered an option the server refuses — a
- * pre-existing defect this page uncovered rather than caused, recorded as
- * **D-203** and left for the owner, because "add `loan` to the server" and
- * "drop it from the forms" are materially different products and three separate
- * client files implement loan-specific behaviour.
- *
- * This page offers only what is known to work. When D-203 is settled, the fix is
- * ONE list both the forms and this page read — an offered option that 400s is
- * D-46's shape, a control that exists and does nothing.
- */
+
+/** The account types the API accepts (measured against the server: `loan` is refused, D-203). */
 const ACCOUNT_TYPES = ['checking', 'savings', 'credit', 'investment', 'cash', 'other'] as const;
-
-/*
- * *** `var(--brand-main-green)`, NOT THE RAW `#22c55e` ACCENT — AND THE WALK IS
- * WHAT TAUGHT ME THE DIFFERENCE. *** This button shipped as `#22c55e` with white
- * text, which the contrast walk measured at **2.28:1** against the 4.5 it needs,
- * and again at 2.28 against the 3:1 its icon needs. `#22c55e` is the semantic
- * accent this project uses for ICONS, chart fills and trend arrows, where the
- * threshold is 3:1 or nothing at all; it has never been a surface for text.
- * `--brand-main-green` is `#15803d` and measures **5.02:1** with white on it,
- * which is why every other primary button in the app is built from it.
- *
- * `color: 'white'` stays literal on purpose — owner decision, and NOT to be
- * replaced with `var(--text-primary)`, which would invert on the dark theme and
- * put dark text on a green fill.
- */
-const confirmButtonStyle: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '8px 14px', borderRadius: 8, border: 'none',
-  background: 'var(--brand-main-green)', color: 'white', cursor: 'pointer',
-  fontSize: 14, fontWeight: 600,
+const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  checking: 'Checking', savings: 'Savings', credit: 'Credit', investment: 'Investment', loan: 'Loan', cash: 'Cash',
+  other: 'Other',
 };
-
-/*
- * *** AN UNSTYLED `<Link>` IS NOT NEUTRAL — IT IS `#0000ee`. *** The three links
- * in the footer line carried no colour, so they rendered in the browser's default
- * link blue, which the walk measured at **1.94:1** on the dark card. The token
- * pair below is the one the body text already uses on that surface, so it is
- * measured everywhere else in the app, and the underline is what carries the
- * "this is a link" affordance once the colour no longer does.
- */
-const inlineLinkStyle: React.CSSProperties = {
-  color: 'var(--text-primary)', textDecoration: 'underline',
-};
+const accountTypeLabel = (type: string): string => ACCOUNT_TYPE_LABELS[type] ?? type;
 
 /**
- * A transaction's date, as a person writes one.
- *
- * *** `Expense.date` IS A DateTime AND THE API SENDS THE WHOLE TIMESTAMP. ***
- * Captured from the live demo, not assumed:
- *
- *     "date": "2026-09-01T07:46:39.847799"
- *
- * This page rendered that string RAW for its first deploy — seven digits of
- * microsecond precision on a row asking "what did you spend this on?". The
- * seconds are an artefact of when the seeder or the importer happened to write
- * the row; they are not information about the purchase, and every other screen
- * in the app formats this column.
- *
- * Returns the ISO string unchanged if it will not parse, rather than rendering
- * `Invalid Date` over a real value.
+ * A transaction's date, as a person writes one. `Expense.date` is a DateTime and the API sends the whole timestamp
+ * (`2026-09-01T07:46:39.847799`); the seconds are an artefact of the importer, not information. Returns the ISO string
+ * unchanged if it will not parse, rather than `Invalid Date` over a real value.
  */
 export function formatRowDate(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, {
-    day: 'numeric', month: 'short', year: 'numeric',
-  });
+  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const selectStyle: React.CSSProperties = {
-  // `paddingRight` clears the chevron; `backgroundColor` rather than the
-  // `background` shorthand, which would reset the chevron away. FINPAL-28.
-  padding: '7px 10px', paddingRight: 30, borderRadius: 8,
-  border: '1px solid var(--border-medium)',
-  backgroundColor: 'var(--input-bg)', color: 'var(--text-primary)',
-  fontSize: 14,
-};
+type Item =
+  | { kind: 'txn'; key: string; row: ReviewTransactionRow }
+  | { kind: 'category'; key: string; row: ReviewCategoryRow }
+  | { kind: 'account'; key: string; row: ReviewAccountRow };
 
-const rowStyle: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-  gap: 16, flexWrap: 'wrap',
-  padding: '14px 16px',
-  borderTop: '1px solid var(--border-light)',
-};
-
-const sectionCardStyle: React.CSSProperties = {
-  background: 'var(--bg-card)',
-  border: '1px solid var(--border-light)',
-  borderRadius: 12,
-  boxShadow: 'var(--card-shadow)',
-  marginBottom: 20,
-  overflow: 'hidden',
-};
-
-/**
- * Reads "3 to review". Never a fraction — see the file docstring.
- *
- * *** THE COINS ARE PER SECTION, BECAUSE CLEARING A SECTION IS WHAT COMPLETES
- * AN ACT *** (`docs/mockups/coins/pages-web-1.html`). Each section here maps to
- * exactly one act — spending groups to `categories_classified`, account types
- * to `accounts_confirmed`, uncategorised transactions to
- * `transactions_categorised` — so the coins belong beside the section rather
- * than in a page total that says nothing about what to do next.
- *
- * *** THE LABEL SAYS "EARNED", AND THAT IS NOT DECORATION. *** `/coins`
- * returns coins ALREADY EARNED for an act, scaled by coverage — not a price for
- * finishing it. Labelling it "+1,500 for clearing this" would be inventing a
- * figure: the act pays progressively and nobody has promised a total. Checked
- * in `api/v1/coins.py` ("What IS sent is the coins earned so far") rather than
- * guessed from the field name.
- */
-function SectionHeader({ title, blurb, count, coins }: {
-  title: string; blurb: string; count: number; coins?: number | null;
-}) {
-  return (
-    <div style={{ padding: '16px', display: 'flex', justifyContent: 'space-between',
-                  alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-      <div>
-        <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0,
-                     color: 'var(--text-primary)' }}>{title}</h2>
-        <p className="fp-hint" style={{ margin: '4px 0 0' }}>{blurb}</p>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-        {/* Absent when the act has earned nothing yet: a "0 coins earned" badge
-            on the section you have not started is a scolding, and this page is
-            the one that has to feel like a way up rather than a list of
-            failures. */}
-        {coins != null && coins > 0 && (
-          <span
-            title="Coins earned so far for this, scaled by how much of your own picture it covers"
-            style={{
-              fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 999,
-              background: 'color-mix(in srgb, var(--coin-gold, #8A6A2F) 12%, transparent)',
-              color: 'var(--text-primary)',
-              border: '1px solid color-mix(in srgb, var(--coin-gold, #8A6A2F) 40%, transparent)',
-            }}
-          >
-            {coins.toLocaleString()} earned
-          </span>
-        )}
-        <span style={{
-          fontSize: 13, fontWeight: 600,
-          padding: '4px 10px', borderRadius: 999,
-          background: 'var(--nav-hover)', color: 'var(--text-secondary)',
-        }}>
-          {count} to review
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function RowError({ message }: { message: string }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6,
-                  fontSize: 13, color: '#ef4444' }}>
-      <AlertCircle size={14} /> <span>{message}</span>
-    </div>
-  );
+/** Every item the server sent, in the order a person meets them: what finPal could not sort, then its guesses about
+ *  groups and accounts. */
+export function reviewQueue(payload: ReviewPayload | null): Item[] {
+  if (!payload) return [];
+  const s = payload.sections;
+  return [
+    ...s.uncategorised.rows.map((row) => ({ kind: 'txn' as const, key: `transaction:${row.id}`, row })),
+    ...s.categories.rows.map((row) => ({ kind: 'category' as const, key: `category:${row.id}`, row })),
+    ...s.accounts.rows.map((row) => ({ kind: 'account' as const, key: `account:${row.id}`, row })),
+  ];
 }
 
 export default function Review() {
-  // The page names its own surface and nothing more; the server owns
-  // which acts a `review` mutation can move. Fires on mount as well as
-  // on demand, so an unwired mutation handler still gets its moment.
   useSurfaceCoins('review');
+  const { money } = useMoney();
+  const quietEntrance = !useFirstVisitThisSession('review');
   const [payload, setPayload] = useState<ReviewPayload | null>(null);
-  /**
-   * Coins earned per act, keyed by slug.
-   *
-   * A Map rather than the raw list because each section looks up exactly one
-   * act, and an empty Map is the honest default: if `/coins` fails or the
-   * deployment predates it, the sections render with no badge rather than a
-   * zero, and the review list still works. Coins are the reward for this page,
-   * never a precondition for using it.
-   */
-  const [actCoins, setActCoins] = useState<Map<string, number>>(new Map());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  /** Keyed `kind:id`, so two rows acting at once cannot overwrite each other's
-   *  state — one shared `busy` flag would grey out the whole page. */
-  const [busy, setBusy] = useState<Record<string, boolean>>({});
-  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [rowError, setRowError] = useState<string | null>(null);
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const [changing, setChanging] = useState(false);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
-
   const setFromPayload = useReviewStore((s) => s.setFromPayload);
 
   const load = useCallback(async () => {
@@ -249,331 +102,301 @@ export default function Review() {
       setFromPayload(next);
       setLoadError(null);
     } catch {
-      setLoadError("We couldn't load your review list. Try again in a moment.");
+      setLoadError('We couldn\'t load your review list. Try again in a moment.');
     } finally {
       setLoading(false);
     }
   }, [setFromPayload]);
 
   useEffect(() => { void load(); }, [load]);
-
   useEffect(() => {
-    // Separate from `load()` on purpose: the review list is the page and the
-    // coins are an ornament on it. A failing wallet must not take the list
-    // down, and a slow one must not hold it back.
-    void coinService.getWallet()
-      .then((wallet) => setActCoins(new Map(wallet.acts.map((a) => [a.slug, a.coins]))))
-      .catch(() => { /* no badges; the list is unaffected */ });
+    categoriesApi.getAll().then((res) => setCategories(res.categories ?? [])).catch(() => setCategories([]));
   }, []);
 
-  useEffect(() => {
-    // Only needed for the third section's picker, and it is fine for it to
-    // arrive late — the rest of the page does not wait on it.
-    categoriesApi.getAll()
-      .then((res) => setCategories(res.categories ?? []))
-      .catch(() => setCategories([]));
-  }, []);
+  /* Skip moves an item to the back of the line for this visit; nothing is written. */
+  const queue = useMemo(() => {
+    const all = reviewQueue(payload);
+    const later = all.filter((i) => skipped.includes(i.key));
+    return [...all.filter((i) => !skipped.includes(i.key)), ...later];
+  }, [payload, skipped]);
+  const current = queue[0] ?? null;
+  const upNext = queue.slice(1, 6);
 
-  /**
-   * Run one row's action, then take the server's answer as the new truth.
-   *
-   * *** THE COUNTS ARE NEVER DECREMENTED LOCALLY. *** Every confirm answers with
-   * the whole refreshed page; an edit through another endpoint is followed by a
-   * reload. Subtracting one here is how the badge and the list drift apart
-   * (D-101), and how two open tabs end up disagreeing.
-   */
-  const act = useCallback(async (
-    key: string,
-    run: () => Promise<ReviewPayload | void>,
-  ) => {
-    setBusy((b) => ({ ...b, [key]: true }));
-    setRowErrors((e) => { const next = { ...e }; delete next[key]; return next; });
+  const act = useCallback(async (run: () => Promise<ReviewPayload | void>) => {
+    setBusy(true);
+    setRowError(null);
     try {
       const result = await run();
-      if (result) {
-        setPayload(result);
-        setFromPayload(result);
-      } else {
-        await load();
-      }
+      setChanging(false);
+      if (result) { setPayload(result); setFromPayload(result); } else { await load(); }
     } catch (err: unknown) {
       const response = (err as { response?: { data?: { error?: string } } })?.response;
-      setRowErrors((e) => ({
-        ...e,
-        // The server's own words. A 403 here means "ask the person who owns it",
-        // which is a different instruction from "something went wrong".
-        [key]: response?.data?.error ?? 'That did not go through. Try again.',
-      }));
+      setRowError(response?.data?.error ?? 'That did not go through. Try again.');
     } finally {
-      setBusy((b) => ({ ...b, [key]: false }));
+      setBusy(false);
     }
   }, [load, setFromPayload]);
 
-  const isEmpty = useMemo(() => payload !== null && payload.total === 0, [payload]);
+  const skip = () => { if (current) { setChanging(false); setRowError(null); setSkipped((s) => [...s.filter((k) => k !== current.key), current.key]); } };
+
+  const total = payload?.total ?? 0;
+  const income = payload?.sections.uncategorised.income;
 
   if (loading) {
     return (
-      <div style={pageContainerStyle}>
-        <div className="page-container" style={{ display: 'flex', alignItems: 'center',
-                                                 gap: 8, color: 'var(--text-secondary)' }}>
-          <Loader2 className="animate-spin" size={18} /> Loading your review list…
-        </div>
+      <div className="fp-page">
+        <PageSkeleton variant="list" label={'Loading your review list…'} />
       </div>
     );
   }
 
-  return (
-    <div style={pageContainerStyle}>
-      <div className="page-container">
-        <PageHead guide="review"
-          band="review"
-          title="Review"
-          subtitle="Everything finPal had to guess. Confirm it or correct it — either way it stops being a guess."
-        />
-        <TransactionsTabs />
+  const txnAmount = (row: ReviewTransactionRow) => (row.amount === null ? '—'
+    : money(row.transaction_type === 'expense' ? -Math.abs(row.amount) : Math.abs(row.amount), row.currency_code));
+  const kindLabel = (k: string | null | undefined) => (k && (GROUP_ORDER as readonly string[]).includes(k)
+    ? GROUP_LABELS[k as SpendingType] : UNSORTED_LABEL);
 
-        {loadError && (
-          <div style={{ ...sectionCardStyle, padding: 16, color: '#ef4444' }}>
-            {loadError}
+  const card = (item: Item) => {
+    if (item.kind === 'txn') {
+      const { row } = item;
+      const g = row.guess ?? null;
+      const name = row.description || 'this transaction';
+      return (
+        <>
+          <div className="fp-rv-item">
+            <span className="fp-list-row__icon" aria-hidden="true">
+              {g ? <CategoryGlyph icon={null} iconKey={g.icon_key} size={20} /> : <Tag size={20} strokeWidth={1.75} />}
+            </span>
+            <div className="fp-rv-item__text">
+              <h2 className="fp-rv-item__title">{row.description ? <Data>{row.description}</Data> : 'No description'}</h2>
+              <p className="fp-rv-item__sub">{formatRowDate(row.date)}</p>
+            </div>
+            <b className="fp-rv-item__amount">{txnAmount(row)}</b>
           </div>
-        )}
-
-        {isEmpty && !loadError && (
-          /* *** NOT THREE EMPTY HEADINGS. *** A page that renders its own
-             scaffolding when there is nothing to do reads as broken, and this
-             one is supposed to be finishable. */
-          <div style={{ ...sectionCardStyle, padding: '40px 24px', textAlign: 'center' }}>
-            <Sparkles size={28} style={{ color: '#22c55e' }} />
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '12px 0 4px',
-                         color: 'var(--text-primary)' }}>
-              Nothing to review
-            </h2>
-            <p className="fp-hint" style={{ margin: 0 }}>
-              Everything finPal guessed, you have already answered.
-            </p>
-          </div>
-        )}
-
-        {payload && payload.counts.categories > 0 && (
-          <section style={sectionCardStyle}>
-            <SectionHeader
-              title="Spending groups finPal guessed"
-              coins={actCoins.get('categories_classified')}
-              blurb="Fixed means committed by contract, not essential. Groceries are flexible — you must eat, and you still choose weekly."
-              count={payload.counts.categories}
-            />
-            {payload.sections.categories.rows.map((row) => {
-              const key = `category:${row.id}`;
-              return (
-                <div key={key} style={rowStyle}>
-                  <div style={{ minWidth: 220, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {row.parent_name ? `${row.parent_name} › ${row.name}` : row.name}
-                    </div>
-                    <p className="fp-hint" style={{ margin: '2px 0 0' }}>{row.reason}</p>
-                    {rowErrors[key] && <RowError message={rowErrors[key]} />}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <select
-                      aria-label={`Spending group for ${row.name}`}
-                      style={selectStyle}
-                      value={row.spending_type ?? ''}
-                      disabled={busy[key]}
-                      /* Correcting goes through the ordinary category endpoint,
-                         which now marks the group as the user's — so a
-                         correction clears the row exactly like a confirmation
-                         does. Two ways off this page, and no way to be stuck
-                         on it. */
-                      onChange={(e) => {
-                        // Narrowed through GROUP_ORDER rather than cast: the
-                        // list the options are BUILT from is the list the value
-                        // is checked against, so the two cannot drift, and an
-                        // unexpected value falls to null ("unsorted") instead of
-                        // reaching the API as junk. A cast here would be a claim
-                        // rather than a check.
-                        const raw = e.target.value;
-                        const value = GROUP_ORDER.find((g) => g === raw) ?? null;
-                        void act(key, async () => {
-                          await categoriesApi.update(row.id, { spending_type: value });
-                        });
-                      }}
-                    >
-                      <option value="">{UNSORTED_LABEL}</option>
-                      {GROUP_ORDER.map((g) => (
-                        <option key={g} value={g}>{GROUP_LABELS[g]}</option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      style={confirmButtonStyle}
-                      disabled={busy[key]}
-                      onClick={() => void act(key, () => reviewApi.confirmCategory(row.id))}
-                    >
-                      {busy[key] ? <Loader2 className="animate-spin" size={15} />
-                                 : <Check size={15} />}
-                      Looks right
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        )}
-
-        {payload && payload.counts.accounts > 0 && (
-          <section style={sectionCardStyle}>
-            <SectionHeader
-              title="Account types finPal worked out"
-              coins={actCoins.get('accounts_confirmed')}
-              blurb="Your bank did not say what kind of account these are, so finPal read it from the balance and the name."
-              count={payload.counts.accounts}
-            />
-            {payload.sections.accounts.rows.map((row) => {
-              const key = `account:${row.id}`;
-              return (
-                <div key={key} style={rowStyle}>
-                  <div style={{ minWidth: 220, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {row.name}
-                    </div>
-                    <p className="fp-hint" style={{ margin: '2px 0 0' }}>
-                      {row.balance !== null
-                        ? `Balance ${formatMoney(row.balance)}`
-                        : row.reason}
-                    </p>
-                    {rowErrors[key] && <RowError message={rowErrors[key]} />}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <select
-                      aria-label={`Account type for ${row.name}`}
-                      style={selectStyle}
-                      value={row.type ?? ''}
-                      disabled={busy[key]}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        void act(key, async () => {
-                          await accountService.updateAccount(row.id, { account_type: value });
-                        });
-                      }}
-                    >
-                      {ACCOUNT_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t.charAt(0).toUpperCase() + t.slice(1)}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      style={confirmButtonStyle}
-                      disabled={busy[key]}
-                      onClick={() => void act(key, () => reviewApi.confirmAccount(row.id))}
-                    >
-                      {busy[key] ? <Loader2 className="animate-spin" size={15} />
-                                 : <Check size={15} />}
-                      Looks right
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        )}
-
-        {payload && payload.counts.uncategorised > 0 && (
-          <section style={sectionCardStyle}>
-            <SectionHeader
-              title="Transactions with no category"
-              coins={actCoins.get('transactions_categorised')}
-              blurb="finPal has no opinion about these — transfers between your own accounts are left out, because there is nothing to categorise there."
-              count={payload.counts.uncategorised}
-            />
-            {payload.sections.uncategorised.rows.map((row) => {
-              const key = `transaction:${row.id}`;
-              return (
-                <div key={key} style={rowStyle}>
-                  <div style={{ minWidth: 220, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {row.description || 'No description'}
-                    </div>
-                    <p className="fp-hint" style={{ margin: '2px 0 0' }}>
-                      {formatRowDate(row.date)} · {row.amount !== null ? formatMoney(row.amount) : '—'}
-                    </p>
-                    {rowErrors[key] && <RowError message={rowErrors[key]} />}
-                  </div>
-                  {/* *** NO CONFIRM BUTTON HERE, DELIBERATELY. *** finPal never
-                      guessed, so there is nothing to agree with. */}
-                  <select
-                    aria-label={`Category for ${row.description || 'this transaction'}`}
-                    style={selectStyle}
-                    value=""
-                    disabled={busy[key]}
-                    onChange={(e) => {
-                      const value = Number(e.target.value);
-                      if (!value) return;
-                      void act(key, async () => {
-                        await transactionsApi.update(row.id, { category_id: value });
-                      });
-                    }}
-                  >
-                    <option value="">Choose a category…</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              );
-            })}
-
-            {/* *** THE CONSEQUENCE, WHICH THE SECTION NEVER STATED. ***
-                The list said what was uncategorised and not what leaving it
-                alone costs. On the demo all six rows are the same transfer
-                into a savings account, every one recorded as `income` — so
-                $1,900.00 of moving money between your own accounts is sitting
-                inside what finPal believes you EARN, and every income figure
-                on the dashboard, Analytics and the reports is built on it.
-
-                *** COMPUTED FROM THE ROWS, NOT WRITTEN AS A SENTENCE. ***
-                Only rows this payload actually carries, only the ones typed
-                `income`, and only when there are some — a page that hardcoded
-                "$1,900" would be wrong for every user but this demo, which is
-                the fabricated-figure habit this project has already found ten
-                sites of.
-
-                NOT "and then income drops to X": that would need to know which
-                of these the user will reclassify, and the honest version of
-                that sentence is the one they produce by acting. */}
-            {(() => {
-              const inflating = payload.sections.uncategorised.rows
-                .filter((row) => row.transaction_type === 'income' && row.amount !== null);
-              if (!inflating.length) return null;
-              const total = inflating.reduce((sum, row) => sum + (row.amount ?? 0), 0);
-              return (
-                <p className="fp-hint" style={{
-                  margin: 0, padding: '14px 16px',
-                  borderTop: '1px solid var(--border-light)',
-                  lineHeight: 1.6,
+          {g ? (
+            <div className="fp-rv-guess" data-testid="review-guess">
+              <span className="fp-rv-guess__label">{'finPal thinks this is'}</span>
+              <b className="fp-rv-guess__what"><Data>{g.category_name}</Data>{g.spending_type ? ` · ${kindLabel(g.spending_type).toLowerCase()}` : ''}</b>
+              <span className="fp-rv-guess__why">{g.basis === 'history'
+                ? ((g.count ?? 0) === 1 ? `Because your earlier ${name} payment is in ${g.category_name}.` : `Because ${g.count ?? 0} earlier ${name} payments are in ${g.category_name}.`)
+                : `Because your rule for '${g.pattern ?? ''}' puts it in ${g.category_name}.`}</span>
+            </div>
+          ) : (
+            <p className="fp-rv-guess fp-rv-guess--none">{'finPal has no guess for this one. Which category is it?'}</p>
+          )}
+          {(changing || !g) && (
+            <label className="fp-rv-pick">
+              <span>{'Category'}</span>
+              <select aria-label={`Category for ${name}`} value="" disabled={busy}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  if (!value) return;
+                  void act(async () => { await transactionsApi.update(row.id, { category_id: value }); });
                 }}>
-                  <strong style={{ color: 'var(--text-primary)' }}>{formatMoney(total)}</strong>
-                  {' '}across {inflating.length}{' '}
-                  {inflating.length === 1 ? 'row is' : 'rows are'} recorded as money
-                  coming in. Until you say otherwise, that counts as income
-                  everywhere in finPal — so anything moved between your own
-                  accounts is inflating what you appear to earn.
-                </p>
-              );
-            })()}
-          </section>
-        )}
+                <option value="">{'Choose a category…'}</option>
+                {categories.map((c) => <option key={c.id} value={c.id} translate="no">{c.name}</option>)}
+              </select>
+            </label>
+          )}
+          <div className="fp-rv-acts">
+            {g && (
+              <button type="button" className="fp-rv-primary mk-press" disabled={busy} data-testid="review-looks-right"
+                onClick={() => void act(async () => { await transactionsApi.update(row.id, { category_id: g.category_id }); })}>
+                <Check size={16} aria-hidden="true" /> {'Looks right'}
+              </button>
+            )}
+            {g && !changing && (
+              <button type="button" className="fp-rv-quiet mk-press" disabled={busy} onClick={() => setChanging(true)}>
+                {'Change category'}
+              </button>
+            )}
+            <button type="button" className="fp-rv-ghost mk-press" disabled={busy} onClick={skip}>{'Skip'}</button>
+          </div>
+          {g && row.description && (
+            <p className="fp-rv-rule">
+              {`Always sort ${row.description} as ${g.category_name}?`}{' '}
+              <button type="button" className="fp-text-btn" disabled={busy} data-testid="review-make-rule"
+                onClick={() => void act(async () => {
+                  await transactionRulesApi.create({
+                    name: `${row.description} as ${g.category_name}`,
+                    pattern: (row.description ?? '').toLowerCase(), pattern_field: 'description',
+                    auto_category_id: g.category_id, priority: 50,
+                  });
+                  await transactionsApi.update(row.id, { category_id: g.category_id });
+                })}>
+                {'Make it a rule'}
+              </button>
+            </p>
+          )}
+        </>
+      );
+    }
+    if (item.kind === 'category') {
+      const { row } = item;
+      return (
+        <>
+          <div className="fp-rv-item">
+            <span className="fp-list-row__icon" aria-hidden="true"><Tags size={20} strokeWidth={1.75} /></span>
+            <div className="fp-rv-item__text">
+              <h2 className="fp-rv-item__title"><Data>{row.parent_name ? `${row.parent_name} › ${row.name}` : row.name}</Data></h2>
+              <p className="fp-rv-item__sub">{'A category'}</p>
+            </div>
+          </div>
+          <div className="fp-rv-guess" data-testid="review-guess">
+            <span className="fp-rv-guess__label">{'finPal sorted this as'}</span>
+            <b className="fp-rv-guess__what">{kindLabel(row.spending_type)}</b>
+            <span className="fp-rv-guess__why"><ServerCopy>{row.reason}</ServerCopy></span>
+          </div>
+          {changing && (
+            <div className="fp-seg" role="group" aria-label={`Spending group for ${row.name}`}>
+              {GROUP_ORDER.map((g) => (
+                <button key={g} type="button" className="fp-seg__item mk-press" aria-pressed={row.spending_type === g} disabled={busy}
+                  onClick={() => void act(async () => { await categoriesApi.update(row.id, { spending_type: g }); })}>
+                  {GROUP_LABELS[g]}
+                </button>
+              ))}
+              {/* Back to unsorted is a correction too, but it is not sorting: no skill. */}
+              <button type="button" className="fp-seg__item mk-press" aria-pressed={!row.spending_type} disabled={busy}
+                onClick={() => void act(async () => { await categoriesApi.update(row.id, { spending_type: null }); })}>
+                {UNSORTED_LABEL}
+              </button>
+            </div>
+          )}
+          <div className="fp-rv-acts">
+            <button type="button" className="fp-rv-primary mk-press" disabled={busy} data-testid="review-looks-right"
+              onClick={() => void act(() => reviewApi.confirmCategory(row.id))}>
+              <Check size={16} aria-hidden="true" /> {'Looks right'}
+            </button>
+            {!changing && (
+              <button type="button" className="fp-rv-quiet mk-press" disabled={busy} onClick={() => setChanging(true)}>
+                {'Change the kind'}
+              </button>
+            )}
+            <button type="button" className="fp-rv-ghost mk-press" disabled={busy} onClick={skip}>{'Skip'}</button>
+          </div>
+        </>
+      );
+    }
+    {
+      const { row } = item;
+      return (
+        <>
+          <div className="fp-rv-item">
+            <span className="fp-list-row__icon" aria-hidden="true"><Landmark size={20} strokeWidth={1.75} /></span>
+            <div className="fp-rv-item__text">
+              <h2 className="fp-rv-item__title"><Data>{row.name}</Data></h2>
+              <p className="fp-rv-item__sub">{'An account'}</p>
+            </div>
+            {row.balance !== null && <b className="fp-rv-item__amount">{money(row.balance, row.currency_code)}</b>}
+          </div>
+          <div className="fp-rv-guess" data-testid="review-guess">
+            <span className="fp-rv-guess__label">{'finPal thinks this is'}</span>
+            <b className="fp-rv-guess__what">{row.type ? accountTypeLabel(row.type) : '—'}</b>
+            <span className="fp-rv-guess__why"><ServerCopy>{row.reason}</ServerCopy></span>
+          </div>
+          {changing && (
+            <label className="fp-rv-pick">
+              <span>{'Kind of account'}</span>
+              <select aria-label={`Account type for ${row.name}`} value={row.type ?? ''} disabled={busy}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  void act(async () => { await accountService.updateAccount(row.id, { account_type: value }); });
+                }}>
+                {ACCOUNT_TYPES.map((type) => <option key={type} value={type}>{accountTypeLabel(type)}</option>)}
+              </select>
+            </label>
+          )}
+          <div className="fp-rv-acts">
+            <button type="button" className="fp-rv-primary mk-press" disabled={busy} data-testid="review-looks-right"
+              onClick={() => void act(() => reviewApi.confirmAccount(row.id))}>
+              <Check size={16} aria-hidden="true" /> {'Looks right'}
+            </button>
+            {!changing && (
+              <button type="button" className="fp-rv-quiet mk-press" disabled={busy} onClick={() => setChanging(true)}>
+                {'Change the kind'}
+              </button>
+            )}
+            <button type="button" className="fp-rv-ghost mk-press" disabled={busy} onClick={skip}>{'Skip'}</button>
+          </div>
+        </>
+      );
+    }
+  };
 
-        {payload && !isEmpty && (
-          <p className="fp-hint" style={{ marginTop: 8 }}>
-            Changed your mind later? Everything here is editable from{' '}
-            <Link to="/categories" style={inlineLinkStyle}>Categories</Link>,{' '}
-            <Link to="/accounts" style={inlineLinkStyle}>Accounts</Link> and{' '}
-            <Link to="/transactions" style={inlineLinkStyle}>Transactions</Link> as usual.
-          </p>
-        )}
+  const nextTitle = (item: Item) => (item.kind === 'txn' ? (item.row.description || 'No description') : item.row.name);
+  const nextMeta = (item: Item) => (item.kind === 'txn' ? txnAmount(item.row)
+    : item.kind === 'category' ? 'A category' : 'An account');
+
+  return (
+    <QuietEntrance.Provider value={quietEntrance}>
+      <div className="fp-page">
+        <div className="page-container">
+          <PageHero
+            data-testid="review-hero"
+            ridge="review"
+            title={'Review'}
+            pill={'One at a time'}
+            answer={payload && (
+              <Swap key={total}>
+                <div className="fp-hero-big">
+                  <span className="fp-hero-big__figure" data-testid="review-total">{total}</span>
+                  <span className="fp-hero-big__label">{total === 0 ? 'nothing to look at'
+                    : (total === 1 ? 'thing to look at' : 'things to look at')}</span>
+                </div>
+                <p className="fp-hero-line">{'Each one you confirm makes every page, lesson and budget a little more accurate.'}</p>
+                {income && income.count > 0 && (
+                  <p className="fp-hero-note" data-testid="review-income">
+                    {(income.count === 1 ? `${money(income.amount, null)} in ${income.count} unsorted row is counted as money coming in until it is sorted.` : `${money(income.amount, null)} across ${income.count} unsorted rows is counted as money coming in until they are sorted.`)}
+                  </p>
+                )}
+              </Swap>
+            )}
+          />
+          <TransactionsTabs />
+          <PageToolbar guide="review" />
+
+          {loadError && <div role="alert" className="fp-inline-error">{loadError}</div>}
+
+          {payload && total === 0 && !loadError && (
+            <Surface className="fp-empty" data-testid="review-empty">
+              <Check size={28} strokeWidth={1.5} aria-hidden="true" />
+              <h2 className="fp-surface__title">{'Nothing to review'}</h2>
+              <p>{'Everything finPal guessed, you have already answered.'}</p>
+            </Surface>
+          )}
+
+          {current && (
+            <div className="fp-rv-grid">
+              <Surface className="fp-rv-card" aria-label={'One at a time'} data-testid="review-card">
+                {/* Says how many are left, so the tab's count matches what the page shows (Harun 2026-11-21); a count, never
+                    "1 of N" (the page's no-denominator rule). */}
+                <p className="fp-rv-card__eyebrow" data-testid="review-position">{(queue.length === 1 ? 'One at a time · the last one' : `One at a time · ${queue.length} to look at`)}</p>
+                <Swap key={current.key}>
+                  {card(current)}
+                  {rowError && <p role="alert" className="fp-rv-error">{rowError}</p>}
+                </Swap>
+              </Surface>
+              <div className="fp-rv-side">
+                {upNext.length > 0 && (
+                  <Surface title={'Up next'} titleId="rv-next" data-testid="review-next">
+                    <ul className="fp-rv-next">
+                      {upNext.map((item) => (
+                        <li key={item.key}>
+                          <span className="fp-rv-next__name"><Data>{nextTitle(item)}</Data></span>
+                          <span className="fp-rv-next__meta">{nextMeta(item)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Surface>
+                )}
+                <p className="fp-rv-foot">
+                  Changed your mind later? Everything here is editable from <Link to="/categories">Categories</Link>,{' '}
+                  <Link to="/accounts">Accounts</Link> and <Link to="/transactions">Transactions</Link> as usual.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </QuietEntrance.Provider>
   );
 }

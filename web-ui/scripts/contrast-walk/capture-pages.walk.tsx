@@ -1676,8 +1676,15 @@ const cases: Case[] = [
    * else, and exactly the kind of adjacency the ink tokens were introduced for.
    */
   ['review', Review as React.FC, async () => {
-    const controls = await screen.findAllByLabelText(/^Spending group for /);
-    controls[0].focus();
+    // One item at a time since the 2026-12-11 catch-up (hosted Wave 2). Skip to the first guessed category, open
+    // "Change the kind" and focus its segmented control: the control sits beside the one filled "Looks right", the
+    // pairing this capture is for.
+    for (let i = 0; i < 8 && !screen.queryByRole('button', { name: 'Change the kind' }); i += 1) {
+      await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
+    }
+    await userEvent.click(await screen.findByRole('button', { name: 'Change the kind' }));
+    const kinds = await screen.findByRole('group', { name: /^Spending group for / });
+    within(kinds).getAllByRole('button')[0].focus();
   }],
   /**
    * Captured with its contributions row EXPANDED, not as it first paints: the
