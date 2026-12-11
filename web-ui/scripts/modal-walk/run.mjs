@@ -96,6 +96,9 @@ const harness = (markup, theme) => `<!doctype html>
 <meta charset="utf-8">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'index.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'finpal-theme.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp-w34.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'core-legacy.css')}">
 <style>html,body{margin:0}body{background:var(--bg-primary)}.sidebar{}
 *,*::before,*::after{animation:none !important;transition:none !important}</style>
 <body>${markup}</body>`;
