@@ -39,7 +39,7 @@ describe('PageHead', () => {
   });
 
   it('hides the band from assistive technology, because it states nothing', () => {
-    const { container } = render(<PageHead band="transactions" title="Transactions" />);
+    const { container } = render(<PageHead band={Object.keys(HEAD_BANDS)[0]} title="x" />);
     const svg = container.querySelector('svg');
     expect(svg).not.toBeNull();
     expect(svg!.getAttribute('aria-hidden')).toBe('true');
