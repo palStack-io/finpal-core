@@ -794,7 +794,11 @@ const cases: Case[] = [
   {
     name: 'guide-tour-budgets',
     Page: withTour(BudgetsMinimal as React.FC, 'budgets'),
-    open: async () => openTour('Pick the month'),
+    // Budgets C: the guide card (and its tour button) opens from the hero's help button.
+    open: async () => {
+      await userEvent.click(await screen.findByRole('button', { name: /about this page/i }, { timeout: 6000 }));
+      return openTour('Pick the month');
+    },
     floor: 6,
   },
   {

@@ -69,7 +69,8 @@ const SHARED_STAT_COMPONENTS = ['StatCard', 'TotalsRow'];
 const PAGES_USING_STATCARD = [
   'src/pages/Dashboard.tsx',
   'src/pages/Transactions.tsx',
-  'src/pages/BudgetsMinimal.tsx',
+  // BudgetsMinimal.tsx left this list on 2026-11-20: Budgets C (Harun's pick) puts its figures in the page's own
+  // deep-green hero (components/budgets/BudgetsHero.tsx, CSS role classes `.fp-bc-*`), not a stat row.
   'src/pages/Accounts.tsx',
   'src/components/CategoryManagement.tsx',
   'src/components/TransactionRules.tsx',
