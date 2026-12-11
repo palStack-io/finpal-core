@@ -40,6 +40,7 @@ import { pageContainerStyle } from '../styles/layoutStyles';
 import { PageHead } from '../components/PageHead';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 
+import { TransactionsTabs } from '../components/PageTabs';
 /**
  * The account types the API actually accepts.
  *
@@ -329,6 +330,7 @@ export default function Review() {
           title="Review"
           subtitle="Everything finPal had to guess. Confirm it or correct it — either way it stops being a guess."
         />
+        <TransactionsTabs />
 
         {loadError && (
           <div style={{ ...sectionCardStyle, padding: 16, color: '#ef4444' }}>

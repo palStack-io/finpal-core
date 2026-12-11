@@ -19,6 +19,7 @@ import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, 
 import { apiErrorMessage } from '../utils/apiError';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 
+import { TransactionsTabs } from '../components/PageTabs';
 /* The row's second line. 13px/400 — the direction's meta size. The COLOUR is
    unchanged (`--text-muted`, exactly as today): this slice moves structure and
    type, never what a colour means. */
@@ -331,6 +332,7 @@ export const Transactions: React.FC = () => {
                 ]} />
             </div>
           </PageHead>
+          <TransactionsTabs />
 
           {/* Loading */}
           {loading && (
