@@ -16,7 +16,7 @@ import pytest
 
 from src.extensions import db as _db
 from src.models.group import Settlement
-from src.services.report.builder import build_report
+from src.services.report.builder import TREND_MONTHS, build_report
 from src.services.report.period import Period
 from tests.factories import (
     AccountFactory, CategoryFactory, ExpenseFactory, UserFactory)
@@ -376,12 +376,15 @@ def test_the_monthly_trend_carries_net_worth_per_month(db):
         tail.append({'month': f'{year}-{month:02d}', 'net_worth': Decimal('2500.00')})
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)
 
-    assert report['trend'] == [
+    # The trend is the last TREND_MONTHS months, so the head falls off the front as the
+    # calendar moves on (2026-06 left it on 2026-12-01): compare the same window.
+    expected = [
         {'month': '2026-06', 'net_worth': Decimal('2700.00')},
         {'month': '2026-07', 'net_worth': Decimal('2600.00')},
         {'month': '2026-08', 'net_worth': Decimal('2500.00')},
         *tail,
     ]
+    assert report['trend'] == expected[-TREND_MONTHS:]
 
 
 def test_a_household_with_no_history_gets_an_empty_trend_not_a_flat_line(db):
