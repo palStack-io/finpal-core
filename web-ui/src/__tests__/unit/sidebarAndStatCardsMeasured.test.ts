@@ -70,7 +70,8 @@ const PAGES_USING_STATCARD = [
   'src/pages/Dashboard.tsx',
   'src/pages/Transactions.tsx',
   'src/pages/BudgetsMinimal.tsx',
-  'src/pages/Accounts.tsx',
+  // Accounts.tsx left this list in the core catch-up (Task 8, premium's Wave 1): its figures are the page's one answer
+  // in the shared PageHero (net worth with the have/owe bar), not a stat row.
   'src/components/CategoryManagement.tsx',
   'src/components/TransactionRules.tsx',
 ];

@@ -382,6 +382,12 @@ export const pointspalHandlers = [
     HttpResponse.json({ success: true, suggestions: [] })),
   http.get(`${BASE}/api/v1/goals/debt-plan`, () =>
     HttpResponse.json({ success: true, plan: null })),
+  // What you owe on Accounts (core's own `debt_compare.py`): no debts by default, so no orders.
+  http.get(`${BASE}/api/v1/goals/debt-compare`, () =>
+    HttpResponse.json({ success: true, compare: {
+      currency_code: 'USD', monthly_amount: null, basis: null, names: {}, debt_count: 0, compared_ids: [],
+      missing_rate_ids: [], orders: null, same_for_you: false, plan_method: null,
+    } })),
 
   http.get(`${BASE}/api/v1/analytics/categories/top`, () => HttpResponse.json({
     success: true,

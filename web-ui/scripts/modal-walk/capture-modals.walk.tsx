@@ -131,6 +131,17 @@ const openTour = async (stepTitle: string) => {
   return dialog as HTMLElement;
 };
 
+/** Add an account opens a chooser first; the form is behind "Add it manually". */
+async function openAddAccountForm() {
+  await screen.findByRole('button', { name: /Add an account/i }, { timeout: 6000 });
+  await userEvent.click(screen.getAllByRole('button', { name: /Add an account/i })[0]);
+  await userEvent.click(await screen.findByRole('button', { name: /add it manually/i }));
+  // The chooser has to be gone before the panel is looked for: either one satisfies `findByRole('dialog')`.
+  await waitFor(() => {
+    if (screen.queryByRole('button', { name: /add it manually/i })) throw new Error('chooser still open');
+  });
+}
+
 const OUT = join(__dirname, 'captured');
 
 /* Stale captures are worse than none: the walk sweeps the directory, so a file
@@ -615,8 +626,10 @@ type Case = {
 };
 
 const openImportModal = async () => {
-  await screen.findByRole('button', { name: /Import CSV/ }, { timeout: 6000 });
-  await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
+  // Core catch-up Task 8: Import CSV lives in the Accounts toolbar's options ("More account actions"), the one primary
+  // being "Add an account". Opened through the real menu, so the walk measures the dialog the page opens.
+  await userEvent.click(await screen.findByRole('button', { name: /More account actions/ }, { timeout: 6000 }));
+  await userEvent.click(await screen.findByRole('button', { name: /Import CSV/ }, { timeout: 6000 }));
   return screen.findByText('Upload your transaction history');
 };
 
@@ -792,6 +805,21 @@ const cases: Case[] = [
     },
   },
   {
+    /*
+      The chooser first (SimpleFin, or by hand): its own capture, because the slide panel states below are reached
+      THROUGH it. Without it both panel states could silently capture the chooser instead of the form:
+      `findByRole('dialog')` is satisfied by either.
+    */
+    name: 'modal-add-account-chooser',
+    Page: Accounts as React.FC,
+    open: async () => {
+      await screen.findByRole('button', { name: /Add an account/i }, { timeout: 6000 });
+      await userEvent.click(screen.getAllByRole('button', { name: /Add an account/i })[0]);
+      await screen.findByRole('button', { name: /add it manually/i });
+      return (await screen.findByRole('dialog')) as HTMLElement;
+    },
+  },
+  {
     name: 'guide-tour-budgets',
     Page: withTour(BudgetsMinimal as React.FC, 'budgets'),
     open: async () => openTour('Pick the month'),
@@ -813,8 +841,7 @@ const cases: Case[] = [
     name: 'slidepanel-add-account',
     Page: Accounts as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Account/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Account/ }));
+      await openAddAccountForm();
       const dialog = await screen.findByRole('dialog');
       return dialog as HTMLElement;
     },
@@ -829,8 +856,7 @@ const cases: Case[] = [
     name: 'slidepanel-add-account-credit-terms',
     Page: Accounts as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Account/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Account/ }));
+      await openAddAccountForm();
       const dialog = await screen.findByRole('dialog');
       // Reached through its OPTION, not by accessible name: the Account Type
       // `<label>` in `AddAccountForm` carries no `htmlFor` and the `<select>` no
@@ -867,6 +893,9 @@ const cases: Case[] = [
     name: 'slidepanel-edit-account-credit-terms',
     Page: Accounts as React.FC,
     open: async () => {
+      // Edit account lives in the row's options menu.
+      const more = await screen.findAllByRole('button', { name: /^Options for / }, { timeout: 6000 });
+      await userEvent.click(more[0]);
       const edit = await screen.findByRole('button', { name: /Edit account/i }, { timeout: 6000 });
       await userEvent.click(edit);
       const dialog = await screen.findByRole('dialog');

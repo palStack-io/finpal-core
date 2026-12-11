@@ -33,11 +33,6 @@ export interface HeadBand {
 }
 
 export const HEAD_BANDS: Record<string, HeadBand> = {
-  /* Tall and open — Accounts is where the debt figures live and the page is short. */
-  accounts: {
-    d: 'M0,52 L130,24 L230,52 L360,32 L470,52 L600,20 L720,52 L860,30 L960,52 L1100,38 L1100,52 Z',
-    opacity: 0.38,
-  },
   /* The quietest band in the set. Transactions is the density test — many rows,
      and a loud ridge behind the first one competes with them. */
   transactions: {

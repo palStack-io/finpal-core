@@ -107,7 +107,37 @@ export interface DebtPlan {
   status?: DebtPlanStatus | null;
 }
 
+/** One payoff order from `GET /goals/debt-compare` (core's `debt_compare.py`): `never` = not cleared at this amount. */
+export interface DebtCompareOrder {
+  ids: number[];
+  months: number | null;
+  interest_total: number | null;
+  never: boolean;
+}
+
+/** `GET /api/v1/goals/debt-compare`: What you owe, both orders, neither recommended. Every figure in `currency_code`. */
+export interface DebtCompare {
+  currency_code: string;
+  monthly_amount: number | null;
+  basis: 'asked' | 'plan' | 'minimums' | null;
+  /** Every balance owed, by id (string keys). */
+  names: Record<string, string>;
+  debt_count: number;
+  compared_ids: number[];
+  missing_rate_ids: number[];
+  orders: { avalanche: DebtCompareOrder; snowball: DebtCompareOrder } | null;
+  same_for_you: boolean;
+  plan_method: 'avalanche' | 'snowball' | null;
+}
+
 export const goalService = {
+
+  /** Both payoff orders on the person's debts; `monthly` tries an amount without saving it. */
+  async getDebtCompare(monthly?: number): Promise<DebtCompare | null> {
+    const response = await api.get<{ success: boolean; compare: DebtCompare }>('/api/v1/goals/debt-compare',
+      { params: monthly !== undefined ? { monthly } : {} });
+    return response.data.compare ?? null;
+  },
 
   /** `null` when finPal cannot say — never a zero target. */
   async getBufferPicture(): Promise<BufferPicture | null> {

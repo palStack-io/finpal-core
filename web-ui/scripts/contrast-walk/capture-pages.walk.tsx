@@ -391,6 +391,21 @@ beforeEach(() => {
                   difference: -225, state: 'behind' },
       },
     })),
+    /* Accounts' What you owe (core's `debt_compare.py`): the same three cards as the plan above, the John Lewis card
+       still without a rate (so the rate field is measured), both orders drawn. */
+    http.get('*/api/v1/goals/debt-compare', () => HttpResponse.json({
+      success: true,
+      compare: {
+        currency_code: 'USD', monthly_amount: 400, basis: 'plan',
+        names: { '7': 'Chase Amazon', '9': 'Barclaycard Rewards', '12': 'John Lewis Partnership Card' },
+        debt_count: 3, compared_ids: [7, 9], missing_rate_ids: [12],
+        orders: {
+          avalanche: { ids: [7, 9], months: 5, interest_total: 61.37, never: false },
+          snowball: { ids: [9, 7], months: 5, interest_total: 64.12, never: false },
+        },
+        same_for_you: false, plan_method: 'avalanche',
+      },
+    })),
 
     http.get('*/api/v1/goals', () => HttpResponse.json({
       success: true,
@@ -1682,7 +1697,11 @@ const cases: Case[] = [
   ['settings-guide', withGuide(Settings as React.FC, 'settings', false), async () => findGuideCard(/Settings: how finPal works/)],
   ['settings-guide-button', withGuide(Settings as React.FC, 'settings', true), async () => findGuideButton()],
   // Page guides: the first-open card, then the help button once it is dismissed.
-  ['accounts-guide', withGuide(Accounts as React.FC, 'accounts', false), async () => findGuideCard(/Accounts: where/)],
+  // Accounts and Goals open their tips card from the toolbar's "?" (premium's Wave 1, core catch-up Task 8).
+  ['accounts-guide', withGuide(Accounts as React.FC, 'accounts', false), async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Accounts: where/);
+  }],
   ['accounts-guide-button', withGuide(Accounts as React.FC, 'accounts', true), async () => findGuideButton()],
   ['budgets-guide', withGuide(BudgetsMinimal as React.FC, 'budgets', false), async () => findGuideCard(/Budgets: a plan/)],
   ['budgets-guide-button', withGuide(BudgetsMinimal as React.FC, 'budgets', true), async () => findGuideButton()],
