@@ -91,6 +91,9 @@ def overview_for(current_user_id, month=None):
     else:
         start, nxt = _month_bounds(month_of)
         income = AnalyticsService().income_between(current_user_id, start, nxt - timedelta(seconds=1))
+        # income_between returns a Decimal and the planned total is a float: mixing them was a 500 on every past
+        # month with income (review 2026-12-11).
+        income = None if income is None else float(income)
     left_to_budget = (None if income is None
                       else round(income - group_totals['planned'], 2))
 
@@ -343,15 +346,28 @@ def _spend_by_category(scope_ids, month_of=None):
     from sqlalchemy import func
     from src.utils.household import scope_query
 
+    from src.models.transaction import CategorySplit
+
     period_start, period_end = _month_bounds(month_of or datetime.utcnow())
-    return (scope_query(scope_ids)
-            .filter(Expense.date >= period_start, Expense.date < period_end)
-            .filter(Expense.transaction_type == 'expense')
-            # Uncategorised rows are included (as category None) so the unsorted section can show them and the
-            # total is the ledger's: demo3 left 581.15 of uncategorised spending out of its total (review T-04).
-            .with_entities(Expense.category_id, func.sum(Expense.amount))
-            .group_by(Expense.category_id)
-            .all())
+    in_month = (scope_query(scope_ids)
+                .filter(Expense.date >= period_start, Expense.date < period_end)
+                .filter(Expense.transaction_type == 'expense'))
+    # Uncategorised rows are included (as category None) so the unsorted section can show them and the
+    # total is the ledger's: demo3 left 581.15 of uncategorised spending out of its total (review T-04).
+    # *** A SPLIT ROW COUNTS ONLY THROUGH ITS PARTS (review 2026-12-11). *** It keeps `category_id` empty and its
+    # parts are CategorySplit rows, which each budget already counts; summing the row too put the whole amount in
+    # unsorted as well, so the total ran over the ledger.
+    whole = (in_month.filter(Expense.has_category_splits.isnot(True))
+             .with_entities(Expense.category_id, func.sum(Expense.amount))
+             .group_by(Expense.category_id).all())
+    parts = (in_month.filter(Expense.has_category_splits.is_(True))
+             .join(CategorySplit, CategorySplit.expense_id == Expense.id)
+             .with_entities(CategorySplit.category_id, func.sum(CategorySplit.amount))
+             .group_by(CategorySplit.category_id).all())
+    totals = {}
+    for category_id, amount in list(whole) + list(parts):
+        totals[category_id] = totals.get(category_id, 0) + (amount or 0)
+    return list(totals.items())
 
 
 def _unbudgeted_by_group(spend_rows, by_id, budgets):

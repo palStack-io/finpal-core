@@ -8,6 +8,8 @@ page `recent_points_est`: ESTIMATES from the rates the person entered, labelled 
 """
 from datetime import datetime, timedelta
 
+from src.modules.pointspal.service import _parse_override_value
+
 RECENT_DAYS = 60
 RECENT_MAX = 12
 
@@ -44,8 +46,13 @@ def card_page(user_id, card_id, now=None):
     points = card_points(card, now)
     earn_cats = PointsEarnCategory.query.filter_by(program_id=card.program_id).all() if card.program_id else []
     override = card.get_earn_override() or {}
-    rates = {ec.category: float(override.get(ec.category, ec.multiplier)) for ec in earn_cats}
-    rates.update({k: float(v) for k, v in override.items() if k not in rates})
+    # An override is a number, or `{multiplier, cap_amount, cap_period, fallback}` when the person set a cap: read
+    # both through the one parser the optimizer uses (a bare float() on the dict was a 500, review 2026-12-11).
+    def rate(value):
+        return _parse_override_value(value)[0]
+    rates = {ec.category: (rate(override[ec.category]) if ec.category in override else float(ec.multiplier))
+             for ec in earn_cats}
+    rates.update({k: rate(v) for k, v in override.items() if k not in rates})
     caps = {r['category']: r for r in cap_rows(card, now, money)}
     earn = [{'category': cat, 'multiplier': mult, 'cap': caps.get(cat)}
             for cat, mult in sorted(rates.items(), key=lambda kv: (-kv[1], kv[0]))]

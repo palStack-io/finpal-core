@@ -293,3 +293,18 @@ def test_card_page_for_a_card_with_no_spend_reads_zero(owner):
     assert page['fee']['earned_12m'] == 0.0
     dining = [e for e in page['earn'] if e['category'] == 'dining'][0]
     assert dining['cap']['spent'] == 0.0 and dining['cap']['pct'] == 0.0
+
+
+def test_card_page_reads_an_override_with_its_own_cap(owner):
+    """The card dialog stores a manual rate with a cap as `{multiplier, cap_amount, cap_period, fallback}`, a number
+    otherwise. The page must read both shapes (found in review 2026-12-11: `float()` on the dict was a 500)."""
+    import json
+    from src.modules.pointspal.card_page import card_page
+    gold = _gold(owner)
+    gold.earn_override = json.dumps({'dining': {'multiplier': 5.0, 'cap_amount': 1500, 'cap_period': 'quarterly',
+                                                'fallback': 1.0},
+                                     'travel': 3.0})
+    _db.session.commit()
+    page = card_page(owner.id, gold.id, now=NOW)
+    rates = {e['category']: e['multiplier'] for e in page['earn']}
+    assert rates['dining'] == 5.0 and rates['travel'] == 3.0

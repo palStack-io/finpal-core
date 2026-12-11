@@ -421,6 +421,10 @@ class TransactionDetail(Resource):
         from src.utils.category_access import category_refused, refused_response
         if 'category_id' in data and category_refused(current_user_id, data['category_id']):
             return refused_response()
+        from src.utils import account_access
+        if 'account_id' in data and account_access.account_refused(current_user_id, data['account_id']):
+            from src.utils.validation import validation_error_response
+            return validation_error_response({'account_id': [account_access.REFUSED]})
 
         try:
             # Taken before any assignment below: the field updates are

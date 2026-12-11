@@ -84,3 +84,42 @@ def test_budgets_overview_empty_user(client, auth_headers, db):
     assert body['income'] is None and body['left_to_budget'] is None
     assert body['per_day'] is None and isinstance(body['days_left'], int) and body['days_left'] >= 1
     assert body['is_current_month'] is True
+
+
+def test_a_past_month_with_income_answers_with_what_was_left_to_budget(client, auth_headers, user):
+    """Found in review 2026-12-11: a past month's income came back as a Decimal and the planned total was a float, so
+    any past month with income was a 500 (the Budgets month arrows)."""
+    now, last = _seed(user)
+    _db.session.add(Expense(description='Pay', amount=Decimal('1000'), date=last, card_used='card', split_method='equal',
+                            paid_by=user.id, user_id=user.id, transaction_type='income'))
+    _db.session.commit()
+    resp = client.get(ENDPOINT, query_string={'month': last.strftime('%Y-%m')}, headers=auth_headers(user))
+    assert resp.status_code == 200, resp.get_json()
+    body = resp.get_json()
+    assert body['income'] == 1000.0 and body['left_to_budget'] == 600.0
+
+
+def test_a_split_expense_counts_once_in_its_parts(client, auth_headers, user):
+    """Found in review 2026-12-11. A split expense keeps `category_id` empty and its parts are CategorySplit rows.
+    The overview counted the whole amount as unsorted AND each budget counted its part, so the total ran over the
+    ledger. Each part belongs to its own category, once."""
+    from src.models.transaction import CategorySplit
+    groceries = Category(user_id=user.id, name='Groceries', spending_type='flexible')
+    home = Category(user_id=user.id, name='Home', spending_type='flexible')
+    _db.session.add_all([groceries, home])
+    _db.session.commit()
+    _db.session.add(Budget(user_id=user.id, category_id=groceries.id, name='Groceries', amount=Decimal('400'),
+                           period='monthly', active=True, start_date=datetime(2020, 1, 1)))
+    now = datetime.utcnow().replace(day=1, hour=9)
+    split = Expense(description='Big shop', amount=Decimal('100'), date=now, card_used='card', split_method='equal',
+                    paid_by=user.id, user_id=user.id, category_id=None, has_category_splits=True,
+                    transaction_type='expense')
+    _db.session.add(split)
+    _db.session.commit()
+    _db.session.add_all([CategorySplit(expense_id=split.id, category_id=groceries.id, amount=Decimal('70')),
+                         CategorySplit(expense_id=split.id, category_id=home.id, amount=Decimal('30'))])
+    _db.session.commit()
+    body = client.get(ENDPOINT, headers=auth_headers(user)).get_json()
+    assert body['totals']['actual'] == 100.0, body['totals']
+    row = next(b for b in body['budgets'] if b['name'] == 'Groceries')
+    assert float(row['spent']) == 70.0
