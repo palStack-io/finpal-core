@@ -4,7 +4,9 @@
 .fp-pp-note { margin: 0; font-size: 13px; color: var(--text-secondary); }
 .fp-pp-body { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-primary); }
 .fp-pp-link { font-size: 14px; font-weight: 600; color: var(--g-ink, #166534); }
-.fp-pp-back { font-size: 13px; color: var(--text-secondary); text-decoration: none; }
+/* No colour transition: every `a` eases its colour (index.css), and inside the hero, whose text tokens are set late,
+   the back link was caught mid-ease from the browser's link blue (1.64:1, contrast walk 2026-12-11). Hover only underlines. */
+.fp-pp-back { font-size: 13px; color: var(--text-secondary); text-decoration: none; transition: none; }
 .fp-pp-back:hover { text-decoration: underline; }
 .fp-pp-backrow { display: inline-flex; align-items: center; gap: 10px; }
 
@@ -85,4 +87,7 @@
   color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .fp-pp-btn:hover { background: var(--surface-hover); }
 .fp-pp-btn.is-danger { border-color: transparent; background: transparent; color: var(--danger-text, #b42318); }
-.fp-pp-recent__right { display: flex; align-items: baseline; gap: 8px; text-align: right; flex: none; }
+/* The right side may shrink and wrap: "1x here · Gold Card earns 4x" plus its points ran 13 px past a 390 px phone
+   (responsive walk 2026-12-11). */
+.fp-pp-recent__right { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px 8px;
+  text-align: right; flex: 0 1 auto; min-width: 0; }
