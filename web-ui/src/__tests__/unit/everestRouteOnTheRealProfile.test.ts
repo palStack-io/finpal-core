@@ -54,7 +54,18 @@ describe('the South Col route on the real Everest', () => {
 });
 
 describe('the route stays on the drawing and on the rock (review of #168)', () => {
-  // The Basecamp case comes with BasecampScene (core catch-up Task 13).
+  it('Basecamp: the climber at 0 m and Base Camp sit inside the 900 x 300 viewBox', async () => {
+    const { routePoint } = await import('../../components/BasecampScene');
+    for (const f of [0, 0.1, 0.3, 0.6]) {
+      const p = routePoint(f);
+      expect(p.x, `x at ${f}`).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(900);
+      expect(p.y, `y at ${f}`).toBeGreaterThanOrEqual(0);
+      expect(p.y, `y at ${f}`).toBeLessThanOrEqual(300);
+    }
+    const base = routeStops(placeEverest(560, 42, 300))[0];
+    expect(base.y).toBeLessThanOrEqual(300);
+  });
 
   it('onboarding: the approach walks TOWARDS Base Camp, inside the 1200 x 420 viewBox', () => {
     const place = placeEverest(650, 80, 400);

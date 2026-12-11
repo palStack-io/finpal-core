@@ -53,8 +53,7 @@ const DELIBERATELY_UNREFERENCED: Record<string, string> = {
  * it do so. Whatever is left when the stack ends is deleted from the stylesheet, not kept here.
  */
 const PENDING_CATCH_UP = [
-  'basecamp__bubble', 'basecamp__camp', 'basecamp__cards', 'basecamp__facts', 'basecamp__object',
-  'basecamp__panorama', 'basecamp__pennant', 'basecamp__pennants', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fp-report-card',
+  'basecamp__bubble', 'basecamp__facts', 'fk-icon-btn', 'fk-panel', 'fk-panel-close', 'fp-report-card',
 ];
 const PENDING_REASON =
   'Hosted finPal stylesheet taken whole in the 2026-12 core catch-up; the page that uses it arrives in a later PR of ' +

@@ -94,7 +94,7 @@ test('the coin purse shows a balance and never a fraction', async ({ page }) => 
   await page.goto('/kit');
   await pageIsLoaded(page, 'Your kit');
 
-  const purse = page.getByTestId('coin-purse');
+  const purse = page.getByTestId('kit-coins');
   await expect(purse).toBeVisible();
   // A number and the word "coins" — never "points", which is what pointsPal
   // renders for real credit-card rewards worth real money.
@@ -140,18 +140,20 @@ test('buying gear moves the balance down and leaves the earned total alone',
     test.skip(count === 0, 'this demo user cannot afford anything to buy');
 
     const before = Number(
-      (await page.getByTestId('coin-purse').innerText()).replace(/[^\d]/g, ''));
+      (await page.getByTestId('kit-coins').innerText()).replace(/[^\d]/g, ''));
 
     await buyable.click();
     // The page reloads its wallet, so wait for the purse to actually change
     // rather than for a fixed timeout.
     await expect
       .poll(async () => Number(
-        (await page.getByTestId('coin-purse').innerText()).replace(/[^\d]/g, '')))
+        (await page.getByTestId('kit-coins').innerText()).replace(/[^\d]/g, '')))
       .toBeLessThan(before);
 
     // *** ASSERTED ON THE RENDERED STATE, NOT ON A STATUS CODE. *** Every bug
     // found across eight sessions in this project returned 200.
+    // Owned pieces fold into "Yours (N)" since the core catch-up (Task 13): open it, then the piece reads as owned.
+    await page.locator('summary', { hasText: /^Yours \(\d+\)$/ }).click();
     await expect(page.getByText('owned').first()).toBeVisible();
   });
 

@@ -53,6 +53,9 @@ export const authHandlers = [
     })
   ),
 
+  // The sign-in page asks whether demo mode is on; off by default (a plain self-host).
+  http.get(`${BASE}/api/v1/demo/status`, () => HttpResponse.json({ enabled: false, timeout_minutes: 0 })),
+
   // NOTE: deliberately no handler for /api/v1/users/me — that route does not
   // exist on the backend (only /api/v1/auth/me does). A mock for it previously
   // hid a live 404 in the OIDC callback. Leave it unmocked so any code that
@@ -606,6 +609,11 @@ export const learnpalHandlers = [
   http.get('*/api/v1/learnpal/stats', () => HttpResponse.json({ success: true, stats: {
     lessons: { read: 0, without_body: 0 }, gear: { earned: 0 }, highest: null, recent: [], next: [] } })),
   http.get('*/api/v1/learnpal/lessons', () => HttpResponse.json({ success: true, lessons: [], read: 0, total: 0 })),
+  // The Kit page's wallet (and Basecamp's, through CoinAwardContext): a brand-new account, nothing earned or owned.
+  http.get('*/api/v1/coins', () => HttpResponse.json({
+    earned: 0, balance: 0, acts: [], gear: [], badges: [], unseen: [],
+    everest: { altitude_m: 0, summit_m: 8849, at_summit: false },
+  })),
 ];
 
 // ── Investments: holdings with the server's totals and pictures, an empty performance line ──
