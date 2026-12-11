@@ -446,3 +446,60 @@ def test_the_drilldown_shows_only_the_SPLIT_share_of_a_split_row(
     assert groups == {'Tesco': 50.0, 'Airport lunch': 40.0}
     # The panel's own total equals the slice the user clicked.
     assert resp.get_json()['total'] == 90.0
+
+
+def test_top_category_counts_each_subcategory_under_its_top_category(client, db, auth_headers):
+    """Walk 2026-11-21: the Dashboard showed Housing $1,800.00 where the Housing budget (with its subcategories)
+    showed $2,059.49. `top_category` counts Electricity under Housing, as that budget does; the total is unchanged."""
+    user = UserFactory()
+    housing = Category(name='Housing', user_id=user.id)
+    db.session.add(housing)
+    db.session.flush()
+    power = Category(name='Electricity', user_id=user.id, parent_id=housing.id)
+    db.session.add(power)
+    db.session.flush()
+    bills = Category(name='Water', user_id=user.id, parent_id=power.id)  # two levels down still reaches the top
+    food = Category(name='Food', user_id=user.id)
+    db.session.add_all([bills, food])
+    db.session.flush()
+    db.session.add_all([
+        _expense(user, 'Rent', 1800.0, datetime(2026, 3, 1), housing.id),
+        _expense(user, 'Power co', 134.5, datetime(2026, 3, 9), power.id),
+        _expense(user, 'Water co', 40.0, datetime(2026, 3, 12), bills.id),
+        _expense(user, 'Tesco', 60.0, datetime(2026, 3, 14), food.id),
+        _expense(user, 'Cash', 5.0, datetime(2026, 3, 15), None),
+    ])
+    db.session.commit()
+    q = {'start_date': '2026-03-01', 'end_date': '2026-03-31'}
+    leaf = client.get(URL, query_string={**q, 'group_by': 'category'}, headers=auth_headers(user)).get_json()
+    top = client.get(URL, query_string={**q, 'group_by': 'top_category'}, headers=auth_headers(user)).get_json()
+    groups = {g['label']: g for g in top['groups']}
+    assert groups['Housing']['total'] == 1974.5 and groups['Housing']['count'] == 3
+    assert groups['Food']['total'] == 60.0
+    assert 'Electricity' not in groups and 'Water' not in groups
+    assert top['total'] == leaf['total'] == 2039.5
+
+
+def test_top_category_never_climbs_into_a_category_the_caller_cannot_read(client, db):
+    """Core has no row-level security, so the walk up to the top category is scoped by hand to `read_scope`. On a
+    core instance the household is everyone, so the case that narrows it is a personal access token (an MCP client
+    reads only its owner's data, D-50): a category whose parent belongs to another member stops there and keeps its
+    own name, and the other member's category name never appears in the answer."""
+    other = UserFactory()
+    theirs = Category(name='Their secret project', user_id=other.id)
+    db.session.add(theirs)
+    db.session.flush()
+    user = UserFactory()
+    mine = Category(name='Hobbies', user_id=user.id, parent_id=theirs.id)
+    db.session.add(mine)
+    db.session.flush()
+    db.session.add(_expense(user, 'Paint', 25.0, datetime(2026, 3, 3), mine.id))
+    db.session.commit()
+    body = client.get(URL, query_string={'start_date': '2026-03-01', 'end_date': '2026-03-31',
+                                         'group_by': 'top_category'},
+                      headers={'Authorization': f'Bearer {_token(user)}'}).get_json()
+    assert [g['label'] for g in body['groups']] == ['Hobbies']
+    # The key is the readable category's own id, never the unreadable parent's.
+    assert [g['key'] for g in body['groups']] == [mine.id]
+    assert 'Their secret project' not in str(body)
+    assert body['total'] == 25.0

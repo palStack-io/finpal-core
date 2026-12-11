@@ -391,6 +391,13 @@ export const pointspalHandlers = [
     ],
   })),
 
+  // The Dashboard's four figures. Zeros and no savings rate (nothing came in): a brand-new self-host.
+  http.get(`${BASE}/api/v1/analytics/dashboard`, () => HttpResponse.json({ success: true, data: {
+    net_worth: 0, current_month_income: 0, current_month_expenses_only: 0, current_month_savings_rate: null,
+    total_income: 0, total_expenses: 0, net_cash_flow: 0, savings_rate: 0, total_assets: 0, total_debts: 0,
+    investment_total: 0,
+  } })),
+
   http.get(`${BASE}/api/v1/analytics/spending-summary`, ({ request }) => {
     const groupBy = new URL(request.url).searchParams.get('group_by') ?? 'category';
     const groups = groupBy === 'owner'

@@ -325,15 +325,17 @@ def test_the_backfill_does_not_write_into_learnpals_table(user, app):
     assert LearnCompletion.query.filter_by(user_id=user.id).count() == 0
 
 
-def test_a_goal_with_NO_APR_ANYWHERE_gets_a_progress_watermark_and_no_band(
+def test_a_goal_with_NO_APR_ANYWHERE_gets_a_progress_watermark_and_a_band_from_its_size(
         user, app):
-    """*** UNMEASURED IS NOT BAND ZERO, AND THE BACKFILL MUST NOT INVENT ONE. ***
+    """*** A MISSING RATE NO LONGER MEANS NO MOUNTAIN (Harun, 2026-11-20). ***
 
-    A paydown goal on a card with no stated rate has no figure at all, so
-    answering "Table Mountain" for it would draw a molehill where the honest
-    answer is *we do not know* — parent-spec trap 3. Its PROGRESS is still
-    perfectly computable, so exactly one of the two columns gets written.
+    A mountain is sized by its goal: for a debt, the amount to clear, on the build money ladder. A card with no
+    stated rate still has that amount, so it gets its mountain; only the interest line is unknown (the payload says
+    `rate_unknown`). Before that rule this test pinned "no band" for it, because the band came from the monthly
+    interest, which a missing rate cannot give. Its PROGRESS is computable either way.
     """
+    from src.services.goal.mountains import band_index, mountain_for_goal
+
     account = _card(user.id, balance='-1650.00', apr=None)
     goal = Goal(user_id=user.id, name='Pay off the Visa', kind='payoff',
                 start_amount=Decimal('-1650.00'), target_amount=Decimal('0.00'),
@@ -344,7 +346,9 @@ def test_a_goal_with_NO_APR_ANYWHERE_gets_a_progress_watermark_and_no_band(
     backfill_goal_watermarks()
     _db.session.refresh(goal)
     assert goal.highest_progress is not None
-    assert goal.hardest_band is None, 'a missing APR was drawn as a molehill'
+    mountain = mountain_for_goal(goal)
+    assert mountain is not None, 'a debt with an amount to clear has a mountain, rate or not'
+    assert goal.hardest_band == band_index(mountain.slug)
 
 
 def test_ADDING_AN_ACCOUNT_RAISES_THE_WATERMARK_ON_THAT_REQUEST(

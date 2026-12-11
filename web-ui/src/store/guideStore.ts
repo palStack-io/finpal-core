@@ -37,13 +37,35 @@ const INITIAL = {
   reopened: null as GuidePage | null, touring: null as GuidePage | null,
 };
 
+/** A phone-width screen (under 600 px). Guarded: no `matchMedia` (jsdom, old browsers) is a wide screen. */
+export const isNarrowScreen = (): boolean => {
+  try {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(max-width: 599px)').matches;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Does this page's tips card open by itself? (critique C3, Wave 0 2026-11-20; the X-09 rule propertyPal ships.)
+ *
+ * Only on the very first visit to a guided page: once the person has put ANY tips card away, every other page keeps its
+ * card folded behind the "?" in the page toolbar. On a phone it never opens by itself (it was up to 550 px tall at 390
+ * and pushed the first transaction 1,180 px down). Never while loading, never for a page with no guide.
+ */
+export const guideAutoOpens = (s: Pick<GuideStore, 'status' | 'pages' | 'dismissed'>, page: GuidePage,
+  narrow = isNarrowScreen()): boolean =>
+  s.status === 'ready' && !!s.pages[page] && s.dismissed.length === 0 && !narrow;
+
 /**
  * Is this page's card on screen right now? One definition for the card itself and for anything
- * that must not stack with it: open on a first visit or when reopened, never while loading,
- * never for a page with no guide, never after a dismissal.
+ * that must not stack with it (a page's older first-visit card): open when it opens by itself
+ * (`guideAutoOpens`) or when reopened from the "?", never while loading, never for a page with no guide.
  */
-export const isGuideOpen = (s: Pick<GuideStore, 'status' | 'pages' | 'dismissed' | 'reopened'>, page: GuidePage): boolean =>
-  s.status === 'ready' && !!s.pages[page] && (!s.dismissed.includes(page) || s.reopened === page);
+export const isGuideOpen = (s: Pick<GuideStore, 'status' | 'pages' | 'dismissed' | 'reopened'>, page: GuidePage,
+  narrow = isNarrowScreen()): boolean =>
+  s.status === 'ready' && !!s.pages[page] && (guideAutoOpens(s, page, narrow) || s.reopened === page);
 
 let inflight: Promise<void> | null = null;
 

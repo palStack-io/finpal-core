@@ -29,10 +29,11 @@ export const DEMO_USER = {
  * inherited from: *"its own hand-typed list of six pages"*.
  *
  * So it is a constant. One fact, one place — D-101's rule, applied to the suite
- * that enforces it. `Where you stand` is the same head for a user with no
- * goals, which is a real state this regex has to cover.
+ * that enforces it. The greeting is the h1 with goals or without, so a user
+ * with no goals (a real state) is covered by the same pattern.
  */
-export const DASHBOARD_HEADING = /Your range|Where you stand/;
+// Dashboard C (core catch-up Task 4): the page's h1 is the greeting by the time of day.
+export const DASHBOARD_HEADING = /Good (morning|afternoon|evening)/;
 
 export const STORAGE_STATE = path.join(process.cwd(), 'e2e/.auth/demo1.json');
 

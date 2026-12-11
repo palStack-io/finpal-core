@@ -1,6 +1,6 @@
 import React from 'react';
 import { HelpCircle } from 'lucide-react';
-import { useGuideStore } from '../../store/guideStore';
+import { isGuideOpen, useGuideStore } from '../../store/guideStore';
 import type { GuidePage } from '../../services/onboardingService';
 
 /**
@@ -11,9 +11,14 @@ import type { GuidePage } from '../../services/onboardingService';
  * card itself is the entry point and a second control would say the same thing twice.
  * Decorative image, real accessible name on the button.
  */
-export const GuideButton: React.FC<{ page: GuidePage }> = ({ page }) => {
-  const { status, pages, dismissed, reopen } = useGuideStore();
-  if (status !== 'ready' || !pages[page] || !dismissed.includes(page)) return null;
+/** `always`: shown even before the card was ever dismissed, for a page that draws no card until asked (the Dashboard,
+ *  Dashboard C 2026-11-20: the tips card is gone and the "?" is the only way to it). */
+/* Wave 0 (critique C3): the "?" is there whenever the card is folded, so a page whose card never opened by itself
+   (another page's card was put away first, or a phone) still has the way to it. */
+export const GuideButton: React.FC<{ page: GuidePage; always?: boolean }> = ({ page, always = false }) => {
+  const { status, pages, dismissed, reopened, reopen } = useGuideStore();
+  if (status !== 'ready' || !pages[page]) return null;
+  if (!always && isGuideOpen({ status, pages, dismissed, reopened }, page)) return null;
   return (
     <button type="button" id={`guide-button-${page}`} className="fp-guide-btn" aria-label="About this page"
             onClick={() => reopen(page)}>

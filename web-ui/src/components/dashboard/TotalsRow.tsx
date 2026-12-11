@@ -1,4 +1,6 @@
+import { Count } from '../../motion';
 import React from 'react';
+import { tabular } from '../../styles/money';
 
 /**
  * The page's headline figures, as one row of hairline-separated cells.
@@ -26,55 +28,70 @@ export interface TotalsCell {
   label: string;
   /** Already formatted. `"—"` is a legitimate value and means "not known". */
   value: string;
+  /**
+   * Phase 2b: the raw figure and the formatter that made `value`. Given both, the figure is shown as `format(amount)`;
+   * since 2026-11-16 it no longer counts up (house design standard: money is shown, not animated).
+   * Omit for a figure that is not a number (`"—"`, a masked balance).
+   */
+  amount?: number;
+  format?: (n: number) => string;
   /** Omit for the default ink. A figure going the wrong way should say so. */
   valueColor?: string;
   /** One short line under the figure. */
   note?: React.ReactNode;
+  /** In the hero the date line already says "November so far", so this note is read to a screen reader only. */
+  quietNote?: boolean;
 }
 
 export interface TotalsRowProps {
   cells: TotalsCell[];
+  /** `hero`: the Dashboard's frosted panel on the dark sky (Dashboard C); the colours come from the hero's tokens. */
+  variant?: 'hero';
 }
 
-export const TotalsRow: React.FC<TotalsRowProps> = ({ cells }) => (
+export const TotalsRow: React.FC<TotalsRowProps> = ({ cells, variant }) => (
   <div
     data-testid="page-totals"
-    className="fp-totals-row"
+    className={variant ? 'fp-totals fp-totals--hero' : 'fp-totals'}
     style={{
       display: 'grid',
-      // Columns live in `.fp-totals-row` (finpal-theme.css): `auto-fit` with a 150px floor, four across on
-      // a desktop and two on a tablet, and ONE under 480px. Two ~145px columns at 390px could not hold a
-      // 26px figure, so the minus sign wrapped onto its own line (UX audit 2026-11-20 P0-1).
-      borderTop: '1px solid var(--border-light)',
+      // `auto-fit` with a 150px floor: four across on a desktop, two on a
+      // tablet, one on a phone — without a media query, and without the
+      // orphaned-fifth-card problem that a fixed column count creates.
+      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+      borderTop: variant === 'hero' ? undefined : '1px solid var(--border-light)',
     }}
   >
     {cells.map((cell, i) => (
       <div
         key={cell.label}
-        style={{
-          padding: '18px 22px',
-          // Hairlines BETWEEN cells, never after the last one — a trailing
-          // border is the tell of a row built by styling every child the same.
-          borderRight: i < cells.length - 1 ? '1px solid var(--border-light)' : undefined,
-        }}
+        className="fp-totals__cell"
+        data-last={i === cells.length - 1 ? 'true' : undefined}
       >
-        <div style={{
-          fontSize: '11.5px', letterSpacing: '0.09em', textTransform: 'uppercase',
+        <div className="fp-totals__label" style={{
+          fontSize: '14px', fontWeight: 500,
           color: 'var(--text-secondary)',
         }}>
           {cell.label}
         </div>
-        <div style={{
+        {/* *** ONE UNBREAKABLE UNIT (UX audit 2026-11-20 P0-1). *** At 390px the "−" wrapped away from its amount
+            ("−" over "$3,521.80"; "+$27,950.00−" on Transactions). nowrap keeps sign, symbol and digits together;
+            under 480px the strip becomes full-width rows (finpal-theme.css) so a figure always has room.
+            `data-amount` is the hook the e2e walk measures (one line box per figure). */}
+        <div className="fp-totals__value" data-amount="" style={{
+          ...tabular,
           fontSize: '26px', fontWeight: 600, marginTop: '5px',
-          fontVariantNumeric: 'tabular-nums',
-          // A figure is one unit: the sign never breaks away from its amount.
           whiteSpace: 'nowrap',
           color: cell.valueColor ?? 'var(--text-primary)',
         }}>
-          {cell.value}
+          {cell.amount !== undefined && cell.format && Number.isFinite(cell.amount)
+            /* Counts up on arrival (design standard, Harun 2026-11-21), the final text reserved underneath. */
+            ? <Count value={cell.amount} format={cell.format} />
+            : cell.value}
         </div>
         {cell.note && (
-          <div className="fp-hint" style={{ fontSize: '12.5px', marginTop: '4px' }}>
+          <div className={variant && cell.quietNote ? 'sr-only' : 'fp-hint fp-totals__note'}
+            style={variant && cell.quietNote ? undefined : { fontSize: '14px', marginTop: '4px' }}>
             {cell.note}
           </div>
         )}

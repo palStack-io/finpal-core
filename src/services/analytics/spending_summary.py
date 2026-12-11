@@ -19,7 +19,11 @@ GROUP_CATEGORY = 'category'
 GROUP_MERCHANT = 'merchant'
 GROUP_MONTH = 'month'
 GROUP_OWNER = 'owner'
-VALID_GROUPINGS = (GROUP_CATEGORY, GROUP_MERCHANT, GROUP_MONTH, GROUP_OWNER)
+# Each subcategory's spending counted under its TOP category (Housing = Rent + Electricity + ...), the way a
+# Budgets row with subcategories counts it. The Dashboard's "Where the month went" reads this (walk 2026-11-21:
+# it showed Housing $1,800.00 where the Housing budget showed $2,059.49 of the same month).
+GROUP_TOP_CATEGORY = 'top_category'
+VALID_GROUPINGS = (GROUP_CATEGORY, GROUP_MERCHANT, GROUP_MONTH, GROUP_OWNER, GROUP_TOP_CATEGORY)
 
 UNCATEGORISED = 'Uncategorised'
 
@@ -63,6 +67,54 @@ def _shape(rows, group_by, start_date, end_date):
         'end_date': end_date.strftime('%Y-%m-%d'),
         'group_by': group_by,
     }
+
+
+class _Row:
+    def __init__(self, key, label, total, count):
+        self.key, self.label, self.total, self.count = key, label, total, count
+
+
+def _roll_up_to_top(user_id, leaf, start_date, end_date):
+    """Merge each category group into its root ancestor (cycle-safe). Totals are re-summed from the merged groups,
+    so the total equals the leaf summary's total exactly.
+
+    *** THE WALK STAYS INSIDE WHAT THE CALLER MAY READ. *** Core has no row-level security (hosted finPal's database
+    does this for it), so ancestors are loaded only from the caller's `read_scope`. A parent outside it counts as
+    missing: the walk stops at the last readable category, which keeps its own name, and nobody else's category name
+    ever reaches the answer.
+    """
+    from src.utils.household import read_scope
+
+    owners = read_scope(user_id)
+    ids = [g['key'] for g in leaf['groups'] if g['key'] is not None]
+    by_id = {}
+    pending = set(ids)
+    while pending:  # load ancestors level by level; a handful of rows
+        rows = Category.query.filter(Category.id.in_(list(pending)), Category.user_id.in_(owners)).all()
+        pending = set()
+        for c in rows:
+            by_id[c.id] = c
+            if c.parent_id and c.parent_id != c.id and c.parent_id not in by_id:
+                pending.add(c.parent_id)
+
+    def root(cid):
+        seen = set()
+        # A parent missing from by_id is unreadable (or gone): stop here, so neither its id nor its name leaves.
+        while (cid in by_id and by_id[cid].parent_id and by_id[cid].parent_id != cid
+               and by_id[cid].parent_id in by_id and cid not in seen):
+            seen.add(cid)
+            cid = by_id[cid].parent_id
+        return cid
+
+    merged = {}
+    for g in leaf['groups']:
+        top = root(g['key']) if g['key'] is not None else None
+        label = by_id[top].name if top in by_id else g['label']
+        m = merged.setdefault(top, [label, 0.0, 0])
+        m[1] += g['total']
+        m[2] += g['count']
+    return _shape([_Row(k, v[0], v[1], v[2]) for k, v in merged.items()],
+                  GROUP_TOP_CATEGORY, start_date, end_date)
 
 
 def spending_summary(user_id, start_date, end_date, group_by=GROUP_CATEGORY,
@@ -178,6 +230,10 @@ def spending_summary(user_id, start_date, end_date, group_by=GROUP_CATEGORY,
                 .filter(cond)
                 .group_by(att.c.description).all())
         return _shape(rows, group_by, start_date, end_date)
+
+    if group_by == GROUP_TOP_CATEGORY:
+        leaf = spending_summary(user_id, start_date, end_date, GROUP_CATEGORY)
+        return _roll_up_to_top(user_id, leaf, start_date, end_date)
 
     if group_by == GROUP_CATEGORY:
         # *** OVER THE ATTRIBUTIONS, NOT OVER `Expense.category_id` — D-272. ***

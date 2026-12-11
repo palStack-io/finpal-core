@@ -292,18 +292,16 @@ beforeEach(() => {
    a page rendered from empty data has no colours to measure. */
 beforeEach(() => {
   server.use(
-    http.get('*/api/v1/analytics/dashboard', () => HttpResponse.json({
-      success: true,
-      net_worth: 46125, monthly_income: 6180, monthly_expenses: 2904,
-      savings_rate: 53,
-      cash_flow: [{ month: 'Mar', income: 6180, expenses: 2904 }],
-      category_breakdown: [
-        { name: 'Groceries', total: 420, color: '#15803d' },
-        { name: 'Bills', total: 380, color: '#3F7D5C' },
-        { name: 'Eating out', total: 210, color: '#AB5437' },
-      ],
-      accounts: [{ id: 1, name: 'Everyday Current', balance: 1104.55, type: 'checking' }],
-    })),
+    /* The real envelope (`{ success, data }`, which analyticsService reads). Until core catch-up Task 4 this
+       was a flat body: the service returned undefined, the hero showed its load failure, and the walks measured
+       that instead of the four figures. The Dashboard case below now fails on the failure state. */
+    http.get('*/api/v1/analytics/dashboard', () => HttpResponse.json({ success: true, data: {
+      net_worth: 46125, total_assets: 61250, total_debts: 15125, investment_total: 0,
+      current_month_income: 6180, current_month_expenses_only: 2904, current_month_total: 3276,
+      current_month_savings_rate: 53,
+      total_income: 6180, total_expenses_only: 2904, total_expenses: 2904, net_cash_flow: 3276, savings_rate: 53,
+      expenses: [],
+    } })),
     /*
      * The wallet. Review reads it for the per-section "earned" badges, so
      * without a handler MSW's `error` strategy takes the whole capture down —
@@ -1524,7 +1522,10 @@ const cases: Case[] = [
      because jsdom's pointer events do not drive a CSS-less SVG reliably and
      focus is the path the keyboard takes anyway. */
   ['dashboard', Dashboard as React.FC, async (container: HTMLElement) => {
-    await screen.findByText('Your range');
+    // Dashboard C (core catch-up Task 4): the page opens on the hero; the range is in it.
+    await screen.findByTestId('goal-range');
+    await screen.findByText('Net Worth');
+    if (container.querySelector('.fp-hero-failed')) throw new Error('dashboard: the hero shows its load failure');
     const peak = container.querySelector<SVGGElement>('g[role="button"][aria-expanded]');
     if (!peak) throw new Error('dashboard: no focusable peak — the range drew no label');
     fireEvent.focus(peak);
@@ -1660,7 +1661,11 @@ const cases: Case[] = [
   ['budgets-guide-button', withGuide(BudgetsMinimal as React.FC, 'budgets', true), async () => findGuideButton()],
   ['goals-guide', withGuide(Goals as React.FC, 'goals', false), async () => findGuideCard(/Goals: every goal/)],
   ['goals-guide-button', withGuide(Goals as React.FC, 'goals', true), async () => findGuideButton()],
-  ['dashboard-guide', withGuide(Dashboard as React.FC, 'dashboard', false), async () => findGuideCard(/Dashboard: where you stand/)],
+  // Dashboard C: the Dashboard draws its tips card only when the "?" asks, so the walk asks.
+  ['dashboard-guide', withGuide(Dashboard as React.FC, 'dashboard', false), async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Dashboard: where you stand/);
+  }],
   ['dashboard-guide-button', withGuide(Dashboard as React.FC, 'dashboard', true), async () => findGuideButton()],
 
   /**
