@@ -1406,11 +1406,11 @@ beforeEach(() => {
      * POINT. *** The walk fixture for holdings once omitted `cost_basis`, so
      * both browser gates measured an Investments page reporting $0.00 — a page
      * in a defect's own shape, reported green. GroupDetail's head now shows
-     * "Recorded: N expenses" from `expense_count`, and the settlement from
-     * `simplified_debts` with BOTH ids: a fixture missing the ids would make
-     * `settlementFor` refuse the group and capture the "this server does not
-     * say who owes whom" state, which is a real state and not the one being
-     * designed.
+     * "Recorded: N expenses" from `expense_count`, and the hero reads the
+     * caller's totals from `GET /groups/settlement?group_id=` (summed on the
+     * server from `simplified_debts` with BOTH ids). A fixture without the
+     * settlement would capture the "we couldn't work out who owes whom" state,
+     * which is a real state and not the one being designed.
      *
      * The amount is `178.02` on purpose — the figure from the live demo that
      * disagreed with the members list's 178.03 (D-235).
@@ -1430,6 +1430,11 @@ beforeEach(() => {
             email: 'jordan@test.com', balance: 178.025 },
         ],
       },
+    })),
+    // The caller's own totals, summed on the server from the line below.
+    http.get('*/api/v1/groups/settlement', () => HttpResponse.json({
+      you_owe: 178.02, you_are_owed: 0, owed_by: [], unreadable: [],
+      you_owe_to: [{ name: 'Jordan Demo', user_id: 'jordan@test.com', amount: 178.02, group_id: 1, group_name: 'Apartment Roommates' }],
     })),
     http.get('*/api/v1/groups/1/balances', () => HttpResponse.json({
       balances: [{
