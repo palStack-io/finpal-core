@@ -19,6 +19,9 @@ import { api } from './services/api';
 import { moduleRegistry } from './modules';
 import { Loading } from './components/common/Loading';
 import './styles/finpal-theme.css';
+import './styles/revamp.css';
+import './styles/revamp-w34.css';
+import './styles/core-legacy.css';
 
 // Auth Pages
 import { Landing } from './pages/Landing';
