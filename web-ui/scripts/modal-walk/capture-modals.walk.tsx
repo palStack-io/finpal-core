@@ -125,11 +125,28 @@ const withTour = (Page: React.FC, page: 'budgets' | 'goals', phone = false): Rea
 
 /** Start the tour and return THE TOUR'S dialog (not merely some dialog). */
 const openTour = async (stepTitle: string) => {
+  // Accounts and Goals open their tips card from the "?" (core catch-up Task 8): ask for it first when the tour button
+  // is not already showing, then start the tour from it.
+  if (!screen.queryByRole('button', { name: /show me around/i })) {
+    const help = screen.queryByRole('button', { name: /about this page/i });
+    if (help) await userEvent.click(help);
+  }
   await userEvent.click(await screen.findByRole('button', { name: /show me around/i }, { timeout: 6000 }));
   const dialog = await screen.findByRole('dialog', { name: /page tour/i });
   await within(dialog).findByText(stepTitle);
   return dialog as HTMLElement;
 };
+
+/** Add an account opens a chooser first; the form is behind "Add it manually". */
+async function openAddAccountForm() {
+  await screen.findByRole('button', { name: /Add an account/i }, { timeout: 6000 });
+  await userEvent.click(screen.getAllByRole('button', { name: /Add an account/i })[0]);
+  await userEvent.click(await screen.findByRole('button', { name: /add it manually/i }));
+  // The chooser has to be gone before the panel is looked for: either one satisfies `findByRole('dialog')`.
+  await waitFor(() => {
+    if (screen.queryByRole('button', { name: /add it manually/i })) throw new Error('chooser still open');
+  });
+}
 
 const OUT = join(__dirname, 'captured');
 
@@ -615,8 +632,10 @@ type Case = {
 };
 
 const openImportModal = async () => {
-  await screen.findByRole('button', { name: /Import CSV/ }, { timeout: 6000 });
-  await userEvent.click(screen.getByRole('button', { name: /Import CSV/ }));
+  // Core catch-up Task 8: Import CSV lives in the Accounts toolbar's options ("More account actions"), the one primary
+  // being "Add an account". Opened through the real menu, so the walk measures the dialog the page opens.
+  await userEvent.click(await screen.findByRole('button', { name: /More account actions/ }, { timeout: 6000 }));
+  await userEvent.click(await screen.findByRole('button', { name: /Import CSV/ }, { timeout: 6000 }));
   return screen.findByText('Upload your transaction history');
 };
 
@@ -748,8 +767,8 @@ const cases: Case[] = [
       await screen.findByRole('button', { name: /New goal/ }, { timeout: 6000 });
       await userEvent.click(screen.getByRole('button', { name: /New goal/ }));
       const dialog = (await screen.findByRole('dialog')) as HTMLElement;
-      await userEvent.selectOptions(
-        await screen.findByLabelText(/What kind of goal is this/), 'payoff');
+      // The kind is a set of tiles (radios), not a select.
+      await userEvent.click(await screen.findByRole('radio', { name: /Debt paydown/ }));
       // Wait for the step's own fetch to land, or the capture is of a panel
       // mid-load — the empty-while-loading trap `settled()` exists for.
       await screen.findByTestId('debt-order');
@@ -768,8 +787,8 @@ const cases: Case[] = [
       await screen.findByRole('button', { name: /New goal/ }, { timeout: 6000 });
       await userEvent.click(screen.getByRole('button', { name: /New goal/ }));
       const dialog = (await screen.findByRole('dialog')) as HTMLElement;
-      await userEvent.selectOptions(
-        await screen.findByLabelText(/What kind of goal is this/), 'sinking');
+      // The kind is a set of tiles (radios), not a select.
+      await userEvent.click(await screen.findByRole('radio', { name: /Bills that are not monthly/ }));
       await screen.findByTestId('sinking-calculator');
       return dialog;
     },
@@ -784,6 +803,9 @@ const cases: Case[] = [
     name: 'slidepanel-goal-edit',
     Page: Goals as React.FC,
     open: async () => {
+      // A goal's Edit lives in its row's options menu ("Options for <name>").
+      await userEvent.click(await screen.findByRole(
+        'button', { name: /Options for Clear the John Lewis Partnership Mastercard/ }, { timeout: 6000 }));
       const edit = await screen.findByRole(
         'button', { name: /Edit Clear the John Lewis Partnership Mastercard/ },
         { timeout: 6000 });
@@ -792,9 +814,28 @@ const cases: Case[] = [
     },
   },
   {
+    /*
+      The chooser first (SimpleFin, or by hand): its own capture, because the slide panel states below are reached
+      THROUGH it. Without it both panel states could silently capture the chooser instead of the form:
+      `findByRole('dialog')` is satisfied by either.
+    */
+    name: 'modal-add-account-chooser',
+    Page: Accounts as React.FC,
+    open: async () => {
+      await screen.findByRole('button', { name: /Add an account/i }, { timeout: 6000 });
+      await userEvent.click(screen.getAllByRole('button', { name: /Add an account/i })[0]);
+      await screen.findByRole('button', { name: /add it manually/i });
+      return (await screen.findByRole('dialog')) as HTMLElement;
+    },
+  },
+  {
     name: 'guide-tour-budgets',
     Page: withTour(BudgetsMinimal as React.FC, 'budgets'),
-    open: async () => openTour('Pick the month'),
+    // Budgets C: the guide card (and its tour button) opens from the hero's help button.
+    open: async () => {
+      await userEvent.click(await screen.findByRole('button', { name: /about this page/i }, { timeout: 6000 }));
+      return openTour('Pick the month');
+    },
     floor: 6,
   },
   {
@@ -813,8 +854,7 @@ const cases: Case[] = [
     name: 'slidepanel-add-account',
     Page: Accounts as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Account/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Account/ }));
+      await openAddAccountForm();
       const dialog = await screen.findByRole('dialog');
       return dialog as HTMLElement;
     },
@@ -829,8 +869,7 @@ const cases: Case[] = [
     name: 'slidepanel-add-account-credit-terms',
     Page: Accounts as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Account/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Account/ }));
+      await openAddAccountForm();
       const dialog = await screen.findByRole('dialog');
       // Reached through its OPTION, not by accessible name: the Account Type
       // `<label>` in `AddAccountForm` carries no `htmlFor` and the `<select>` no
@@ -867,6 +906,9 @@ const cases: Case[] = [
     name: 'slidepanel-edit-account-credit-terms',
     Page: Accounts as React.FC,
     open: async () => {
+      // Edit account lives in the row's options menu.
+      const more = await screen.findAllByRole('button', { name: /^Options for / }, { timeout: 6000 });
+      await userEvent.click(more[0]);
       const edit = await screen.findByRole('button', { name: /Edit account/i }, { timeout: 6000 });
       await userEvent.click(edit);
       const dialog = await screen.findByRole('dialog');
@@ -878,8 +920,8 @@ const cases: Case[] = [
     name: 'slidepanel-add-transaction',
     Page: Transactions as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Transaction/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Transaction/ }));
+      await screen.findByRole('button', { name: /Add a transaction/i }, { timeout: 6000 });
+      await userEvent.click(screen.getByRole('button', { name: /Add a transaction/i }));
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },
@@ -889,8 +931,9 @@ const cases: Case[] = [
     name: 'modal-add-category',
     Page: CategoryManagement as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Category/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Category/ }));
+      // The hero's one action since the Wave 2 port (2026-12-11).
+      await screen.findByRole('button', { name: /New category/ }, { timeout: 6000 });
+      await userEvent.click(screen.getByRole('button', { name: /New category/ }));
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },
@@ -900,8 +943,9 @@ const cases: Case[] = [
     name: 'modal-transaction-rule',
     Page: TransactionRules as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Rule/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Rule/ }));
+      // The hero's one action since the Wave 3 port (2026-12-11); an empty list offers it again, so take the hero's.
+      await screen.findAllByRole('button', { name: /New rule/ }, { timeout: 6000 });
+      await userEvent.click(screen.getAllByRole('button', { name: /New rule/ })[0]);
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },
@@ -919,7 +963,7 @@ const cases: Case[] = [
     name: 'modal-add-holding',
     Page: Investments as React.FC,
     open: async () => {
-      const add = await screen.findAllByRole('button', { name: /Add Holding/ }, { timeout: 6000 });
+      const add = await screen.findAllByRole('button', { name: /Add a holding/ }, { timeout: 6000 });
       await userEvent.click(add[0]);
       await userEvent.type(await screen.findByPlaceholderText(/AAPL, MSFT/), 'AAPL');
       await userEvent.click(screen.getByRole('button', { name: /Enter Details Manually/ }));
@@ -940,8 +984,9 @@ const cases: Case[] = [
     name: 'modal-stock-detail',
     Page: Investments as React.FC,
     open: async () => {
-      await screen.findByText('AAPL', undefined, { timeout: 6000 });
-      await userEvent.click(screen.getByText('AAPL'));
+      // A holding is a list row whose title is a real button named "Open <name>", so the drive clicks that button, as a
+      // keyboard or screen-reader user would.
+      await userEvent.click(await screen.findByRole('button', { name: 'Open Apple Inc.' }, { timeout: 6000 }));
       // Anchored on a label that exists ONLY in the modal. "Apple Inc." is in the
       // holdings row too, so `findByText` rejected with "found multiple" — which
       // reads as a broken drive rather than an ambiguous selector.

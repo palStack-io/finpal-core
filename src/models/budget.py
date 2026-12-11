@@ -70,8 +70,19 @@ class Budget(db.Model):
         
         if self.include_subcategories:
             subcategories = Category.query.filter_by(parent_id=self.category_id).all()
-            subcategory_ids = [subcat.id for subcat in subcategories]
-            
+            # *** A CHILD WITH ITS OWN ACTIVE BUDGET IS COUNTED THERE, NOT AGAIN HERE. *** Rolling it up too counted
+            # the same spending twice: a Groceries 132.90 sat in its own budget and again in Food & Dining's, and the
+            # overview total disagreed with the ledger (transactions review, T-04).
+            # Only budgets the caller can see decide this (core has no row-level security): someone else's budget on
+            # a child category must not take that child out of this one.
+            from src.utils.household import current_viewer_ids
+            budgeted_children = {
+                row.category_id for row in Budget.query.filter(
+                    Budget.category_id.in_([c.id for c in subcategories] or [-1]),
+                    Budget.user_id.in_(current_viewer_ids()),
+                    Budget.active.is_(True), Budget.id != self.id).all()}
+            subcategory_ids = [subcat.id for subcat in subcategories if subcat.id not in budgeted_children]
+
             category_filter = or_(
                 Expense.category_id == self.category_id,
                 Expense.category_id.in_(subcategory_ids) if subcategory_ids else False

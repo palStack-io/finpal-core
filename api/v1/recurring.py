@@ -49,11 +49,22 @@ class RecurringList(Resource):
 
             # Serialize
             result = recurrings_schema.dump(recurring_expenses)
+            body = {'success': True, 'recurring': result}
 
-            return {
-                'success': True,
-                'recurring': result
-            }, 200
+            # Opt-in, so the MCP tool's contract is unchanged (tests/integration/test_recurring_summary.py pins it):
+            # `?summary=1` adds the page's figures and, on each row, its monthly equivalent, next date and section
+            # (src/services/recurring/summary.py). Same rows as above.
+            if request.args.get('summary') in ('1', 'true'):
+                from src.models.user import User
+                from src.services.onboarding.hard_month import local_today
+                from src.services.recurring.summary import recurring_summary
+                user = db.session.get(User, current_user_id)
+                summary, per_row = recurring_summary(recurring_expenses, user, local_today(user))
+                body['summary'] = summary
+                for row in result:
+                    row.update(per_row.get(row.get('id'), {}))
+
+            return body, 200
 
         except Exception as e:
             logger.exception("Failed to list recurring transactions")
@@ -70,6 +81,10 @@ class RecurringList(Resource):
         validated, errors = validate_request(recurring_input, data)
         if errors:
             return validation_error_response(errors)
+
+        from src.utils.category_access import category_refused, refused_response
+        if category_refused(current_user_id, validated.get('category_id')):
+            return refused_response()
 
         try:
             success, message, recurring = recurring_service.add_recurring(

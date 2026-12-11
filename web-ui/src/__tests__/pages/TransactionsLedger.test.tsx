@@ -33,6 +33,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { readFileSync } from 'fs';
@@ -44,9 +45,7 @@ import { Transactions } from '../../pages/Transactions';
 
 const BASE = '*';
 const THEME = readFileSync(
-  join(__dirname, '..', '..', 'styles', 'finpal-theme.css'), 'utf8')
-  // The ledger and row-action rules moved to core-legacy.css until this page is ported (2026-12 catch-up).
-  + readFileSync(join(__dirname, '..', '..', 'styles', 'core-legacy.css'), 'utf8');
+  join(__dirname, '..', '..', 'styles', 'finpal-theme.css'), 'utf8');
 
 beforeAll(() => {
   api.defaults.adapter = 'http';
@@ -101,9 +100,10 @@ describe('the transaction list is one surface, not fifty cards', () => {
     seed();
     const { container } = await renderPage();
 
-    const surfaces = container.querySelectorAll('.fp-ledger');
+    // Wave 1 (2026-11-20): the one surface is the shared Surface; the rows are the shared ListRow.
+    const surfaces = container.querySelectorAll('.fp-tx-list');
     expect(surfaces).toHaveLength(1);
-    expect(container.querySelectorAll('.fp-ledger-row')).toHaveLength(50);
+    expect(container.querySelectorAll('[data-testid="transaction-row"]')).toHaveLength(50);
   });
 
   it('NO ROW CARRIES ITS OWN RADIUS, BORDER OR BACKGROUND', async () => {
@@ -114,12 +114,11 @@ describe('the transaction list is one surface, not fifty cards', () => {
     const { container } = await renderPage();
 
     const offenders: string[] = [];
-    for (const row of container.querySelectorAll('.fp-ledger-row')) {
+    for (const row of container.querySelectorAll('[data-testid="transaction-row"]')) {
       for (const el of [row, ...Array.from(row.querySelectorAll('*'))]) {
         const style = (el as HTMLElement).style;
-        // The action buttons are pills by design — they are controls, not cards,
-        // and a control that looks like a control is the point of them.
-        if ((el as HTMLElement).closest('.fp-row-acts')) continue;
+        // The ⋯ is a control, not a card.
+        if ((el as HTMLElement).closest('.fp-bc-menu-wrap')) continue;
         if (style.borderRadius) offenders.push(`${el.tagName}: radius ${style.borderRadius}`);
         if (style.border) offenders.push(`${el.tagName}: border ${style.border}`);
         if (style.background && style.background !== 'transparent') {
@@ -130,73 +129,52 @@ describe('the transaction list is one surface, not fifty cards', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('drops the 44px coloured icon tile that gave every row two colour events', async () => {
-    seed();
-    const { container } = await renderPage();
-    // Keyed to the tile's mechanism — an svg inside a sized, tinted box — rather
-    // than to the literal `44px`, so a 40px tile does not slip through.
-    const svgsInRows = container.querySelectorAll('.fp-ledger-row svg');
-    for (const svg of svgsInRows) {
-      expect(svg.closest('.fp-row-acts')).not.toBeNull();
-    }
-  });
-
-  it('keeps both action labels on every row (U-04 territory)', async () => {
+  /* *** CHANGED ON PURPOSE (Wave 1, 2026-11-20, approved mockup W1-Transactions). *** The row now carries ONE
+     calm line icon for its category (the mockup's 40 px tile, in the category's line icon, never an emoji and never
+     a red arrow), and its edit and delete moved into the row's ⋯; the row itself opens the edit panel. */
+  it('every row is a target and carries one ⋯ with Edit and Delete', async () => {
     seed();
     await renderPage();
-    // opacity:0 hides these visually until hover; they must stay in the
-    // accessibility tree, so `getAllByLabelText` is the right question.
-    expect(screen.getAllByLabelText('Edit transaction')).toHaveLength(50);
-    expect(screen.getAllByLabelText('Delete transaction')).toHaveLength(50);
-  });
+    expect(screen.getAllByRole('button', { name: /^Open Item/ })).toHaveLength(50);
+    const more = screen.getAllByRole('button', { name: /^Options for Item/ });
+    expect(more).toHaveLength(50);
+    await userEvent.click(more[0]);
+    expect(screen.getByRole('button', { name: 'Edit transaction' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete transaction' })).toBeInTheDocument();
+  }, 40_000);  // 50 rows queried by accessible name is slow in jsdom; the builder ran it past 15 s under load.
 
-  it('groups rows under date labels, each label preceding its own rows', async () => {
+  it('groups rows under day headers, each with its own list, keyed by the stored day', async () => {
     seed();
     const { container } = await renderPage();
-    const groups = container.querySelectorAll('.fp-ledger-group');
-    expect(groups.length).toBeGreaterThan(1);
+    const groups = container.querySelectorAll('[data-testid="transactions-day"]');
+    expect(groups.length).toBe(12);
     for (const group of groups) {
-      expect(group.nextElementSibling?.classList.contains('fp-ledger-rows')).toBe(true);
+      expect(group.querySelector('h3')).not.toBeNull();
+      expect(group.querySelector('ul.fp-list')).not.toBeNull();
     }
   });
 });
 
-describe('the parts of the restructure that only the stylesheet can state', () => {
-  it('the radius is on the container', () => {
-    const ledger = THEME.match(/\.fp-ledger \{[^}]*\}/)?.[0] ?? '';
-    expect(ledger).toMatch(/border-radius:\s*var\(--kt-radius\)/);
-    // Without this the first and last row square off the corners they sit in.
-    expect(ledger).toMatch(/overflow:\s*hidden/);
+/* Since Wave 1 (2026-11-20) the list's look lives in `styles/revamp.css` (`.fp-surface`, `.fp-list-row`, `.fp-day`),
+   shared with every list in the app; the old `.fp-ledger*` and hover-reveal rules are retired. */
+const REVAMP = readFileSync(join(__dirname, '..', '..', 'styles', 'revamp.css'), 'utf8');
+
+describe('the parts of the list that only the stylesheet can state', () => {
+  it('the radius is on the one surface, not on a row', () => {
+    expect(REVAMP).toMatch(/\.fp-surface \{[^}]*border-radius:\s*var\(--surface-radius\)/);
+    const row = REVAMP.match(/\.fp-list-row \{[^}]*\}/)?.[0] ?? '';
+    expect(row).not.toMatch(/border-radius/);
+    expect(row).toMatch(/border-top:\s*1px solid/);   // rows are hairlines inside the surface
   });
 
-  it('a date label carries the hairline that CLOSES the previous group', () => {
-    // Found only in a screenshot: without it a date floats between two days,
-    // belonging to neither. The CSS read perfectly.
-    const rule = THEME.match(/\.fp-ledger-rows \+ \.fp-ledger-group \{[^}]*\}/)?.[0] ?? '';
-    expect(rule).toMatch(/border-top:\s*1px solid/);
+  it('a row is at least 56 px and its ⋯ is a 44 px target, always there (no hover needed)', () => {
+    expect(REVAMP).toMatch(/\.fp-list-row \{[^}]*min-height:\s*56px/);
+    expect(REVAMP).not.toMatch(/\.fp-bc-menu-wrap[^{]*\{[^}]*opacity:\s*0/);
   });
 
-  it('the actions are reachable without a hover — keyboard AND coarse pointer', () => {
-    // A hover-only control does not exist on a tablet, and a keyboard has no
-    // hover at all. Both escapes are asserted because each covers a different
-    // user and losing either is silent.
-    // The rule is keyed to a generic `.fp-revealer` ancestor rather than to the
-    // ledger row, so the accounts list shares ONE definition instead of growing a
-    // second copy that drifts — this project's named failure mode.
-    expect(THEME).toMatch(/\.fp-revealer:focus-within \.fp-row-acts/);
-    const coarse = THEME.match(/@media \(hover: none\) \{[^@]*?\.fp-row-acts \{[^}]*\}/s)?.[0] ?? '';
-    expect(coarse).toMatch(/opacity:\s*1/);
-  });
-
-  it('the row hover carries a second channel, not just a 1.059:1 background', () => {
-    // Removing the border and the translate left the background shift alone, and
-    // it measures 1.059:1 against the card (1.097 dark). The rows are clickable,
-    // so the affordance has to land. box-shadow specifically: it costs no layout,
-    // so it cannot reintroduce the horizontal jump the old transform caused.
-    const hover = THEME.match(/\.fp-ledger-row:hover \{[^}]*\}/)?.[0] ?? '';
-    expect(hover).toMatch(/background:/);
-    expect(hover).toMatch(/box-shadow:\s*inset/);
-    expect(hover).not.toMatch(/transform:/);
+  it('each day header stays in view while its rows scroll, and its total is in tabular figures', () => {
+    expect(REVAMP).toMatch(/\.fp-day__head \{[^}]*position:\s*sticky/);
+    expect(REVAMP).toMatch(/\.fp-day__total \{[^}]*tabular-nums/);
   });
 });
 
@@ -214,24 +192,26 @@ describe('O1 IS ANSWERED — an ordinary expense is NOT red', () => {
    * over-budget category, a negative "left to budget". Actual spend of $10,947
    * is black. Red means "problem", not "expense".
    */
-  it('paints an expense in plain text, income green and a transfer soft', async () => {
+  /* *** REVISED BY THE OWNER 2026-11-21: money out is ORANGE (`--amount-expense`), not plain ink ("the current use of
+     grey is throwing me out"). Orange, not red: red still means a problem, and over-plan keeps its own clay. */
+  it('paints an expense in the orange money-out ink, income green and a transfer soft', async () => {
     seed(['expense', 'income', 'transfer']);
     const { container } = await renderPage();
 
     const amountOf = (label: string) => {
-      const row = screen.getByText(label).closest('.fp-ledger-row')!;
-      const amount = row.querySelector('.fp-ledger-amount') as HTMLElement;
+      const row = screen.getByText(label).closest('[data-testid="transaction-row"]')!;
+      const amount = row.querySelector('[data-testid="transaction-amount"]') as HTMLElement;
       expect(amount, `no amount found on the row for ${label}`).not.toBeNull();
       return amount;
     };
 
-    expect(amountOf('Item 1').style.color).toContain('--text-primary');
+    expect(amountOf('Item 1').style.color).toContain('--amount-expense');
     // --brand-main-green (#15803d, 4.87:1 on card), NOT --brand-green-glow
     // (#22c55e, 2.27:1) — the old income colour was a WCAG AA failure on the
     // figure that matters most, and this change is the moment to stop shipping it.
     expect(amountOf('Item 2').style.color).toContain('--amount-income');
     expect(amountOf('Item 3').style.color).toContain('--text-secondary');
-    expect(container.querySelectorAll('.fp-ledger-row')).toHaveLength(50);
+    expect(container.querySelectorAll('[data-testid="transaction-row"]')).toHaveLength(50);
   });
 
   it('KEYED TO THE MECHANISM: no alarm colour appears on any row amount', async () => {
@@ -242,7 +222,7 @@ describe('O1 IS ANSWERED — an ordinary expense is NOT red', () => {
     seed(['expense', 'income', 'transfer']);
     const { container } = await renderPage();
 
-    const offenders = Array.from(container.querySelectorAll('.fp-ledger-amount'))
+    const offenders = Array.from(container.querySelectorAll('[data-testid="transaction-amount"]'))
       .map((el) => (el as HTMLElement).style.color)
       .filter((c) => /accent-red|#ef4444|rgb\(239/i.test(c));
 
@@ -262,8 +242,8 @@ describe('O1 IS ANSWERED — an ordinary expense is NOT red', () => {
     await renderPage();
 
     const textOf = (label: string) =>
-      screen.getByText(label).closest('.fp-ledger-row')!
-        .querySelector('.fp-ledger-amount')!.textContent ?? '';
+      screen.getByText(label).closest('[data-testid="transaction-row"]')!
+        .querySelector('[data-testid="transaction-amount"]')!.textContent ?? '';
 
     expect(textOf('Item 1')).toMatch(/^\u2212/);   // expense: a real minus sign
     expect(textOf('Item 2')).toMatch(/^\+/);        // income

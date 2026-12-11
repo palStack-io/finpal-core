@@ -113,6 +113,8 @@ def _account_rows(user_ids):
         'name': a.name,
         'type': a.type,
         'balance': float(a.balance) if a.balance is not None else None,
+        # The account's own currency, so a USD card on a euro profile is not drawn in euros.
+        'currency_code': a.currency_code,
         'reason': ('Your bank did not say what kind of account this is, so '
                    'finPal read it from the balance and the name.'),
     } for a in rows]
@@ -133,14 +135,47 @@ def _uncategorised_rows(user_ids):
                     Expense.transaction_type != 'transfer')
             .order_by(Expense.date.desc())
             .limit(SECTION_LIMIT).all())
-    return [{
-        'id': e.id,
-        'description': e.description,
-        'amount': float(e.amount) if e.amount is not None else None,
-        'currency_code': e.currency_code,
-        'date': e.date.isoformat() if e.date else None,
-        'transaction_type': e.transaction_type,
-    } for e in rows]
+    # finPal's guess where it has one, with what it is based on (earlier payments with the same name, or one of the
+    # person's rules; `guess.py`, read only). No basis, no guess: the row keeps asking.
+    from src.services.review.guess import guesses_for
+    guesses = guesses_for(rows, user_ids)
+    out = []
+    for e in rows:
+        row = {
+            'id': e.id,
+            'description': e.description,
+            'amount': float(e.amount) if e.amount is not None else None,
+            'currency_code': e.currency_code,
+            'date': e.date.isoformat() if e.date else None,
+            'transaction_type': e.transaction_type,
+        }
+        if e.id in guesses:
+            row['guess'] = guesses[e.id]
+        out.append(row)
+    return out
+
+
+def _unsorted_income(caller_id, user_ids):
+    """`{count, amount}` of unsorted rows recorded as money coming in, over ALL of them (not the listed 50), in the
+    reader's currency. Until they are sorted they count in every "came in" figure; the page says so once, from here
+    rather than from a sum of the rows it happens to hold."""
+    from src.models.transaction import CategorySplit, Expense
+    from src.models.user import User
+    from src.utils.currency_converter import RateTable
+    from src.utils.helpers import get_base_currency
+
+    # A split row has `category_id = None` on purpose: its splits ARE its categories, so it is already sorted.
+    has_split = CategorySplit.query.filter(CategorySplit.expense_id == Expense.id).exists()
+    rows = (Expense.query
+            .filter(Expense.user_id.in_(user_ids),
+                    Expense.category_id.is_(None),
+                    Expense.transaction_type == 'income',
+                    ~has_split)
+            .all())
+    code = get_base_currency(db.session.get(User, caller_id))['code']
+    amounts = RateTable().amounts_for(rows, code)
+    total = sum(float(amounts[r.id] or 0) for r in rows)
+    return {'count': len(rows), 'amount': round(total, 2)}
 
 
 def _count(model, *filters):
@@ -190,7 +225,8 @@ def build_review(caller_id):
             # questions — see the module docstring.
             'categories': {'action': 'confirm', 'rows': categories},
             'accounts': {'action': 'confirm', 'rows': accounts},
-            'uncategorised': {'action': 'choose', 'rows': uncategorised},
+            'uncategorised': {'action': 'choose', 'rows': uncategorised,
+                              'income': _unsorted_income(caller_id, user_ids)},
         },
     }
 
