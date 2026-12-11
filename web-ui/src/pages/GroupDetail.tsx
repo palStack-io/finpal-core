@@ -1,11 +1,17 @@
+import { formatDate } from '../utils/formatDate';
+import { Data } from '../components/common/Data';
 import React, { useState, useEffect } from 'react';
-import PageHead from '../components/PageHead';
-import { TotalsRow } from '../components/dashboard/TotalsRow';
 import { useAuthStore } from '../store/authStore';
-import { settlementFor } from '../utils/groupSettlement';
-import type { GroupBalance } from '../services/api/groups';
+import { groupsApi, type GroupBalance, type GroupSettlement } from '../services/api/groups';
+import { PageHero } from '../components/PageHero';
+import { PageToolbar } from '../components/PageToolbar';
+import { Surface } from '../components/common/Surface';
+import { ListRow } from '../components/list/ListRow';
+import { PageSkeleton } from '../components/PageSkeleton';
+import { formatMoney } from '../styles/money';
+import { Swap } from '../motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, DollarSign, TrendingUp, TrendingDown, CheckCircle, Settings, UserPlus, Receipt, X, Trash2 } from 'lucide-react';
+import { ArrowLeft, Users, CheckCircle, Settings, UserPlus, Receipt, X, Trash2 } from 'lucide-react';
 import { getBranding } from '../config/branding';
 import { useToast } from '../contexts/ToastContext';
 import { api } from '../services/api';
@@ -19,6 +25,7 @@ import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, 
 import { formActionsStyle } from '../styles/formStyles';
 import { apiErrorMessage } from '../utils/apiError';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
+import { Modal } from '../components/Modal';
 
 interface Member {
   id: string;
@@ -55,16 +62,15 @@ interface GroupData {
 }
 
 const sectionCardStyle: React.CSSProperties = { background: 'var(--bg-card)', backdropFilter: 'blur(8px)', border: '1px solid var(--border-light)', borderRadius: '16px', padding: '24px' };
-const sectionTitleStyle: React.CSSProperties = { fontSize: '24px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '16px' };
 const secondaryBodyStyle: React.CSSProperties = { color: 'var(--text-secondary)', marginBottom: '24px' };
 const fieldLabelStyle: React.CSSProperties = { display: 'block', color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '8px' };
 const secondaryBgStyle: React.CSSProperties = { background: 'var(--bg-secondary)' };
-const truncatedTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: '13px', flex: '1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+const truncatedTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: '14px', flex: '1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 const subheadStyle: React.CSSProperties = { fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)', marginBottom: '4px' };
 const smallBodyStyle: React.CSSProperties = { fontSize: '14px', color: 'var(--text-secondary)' };
 const labelStyle: React.CSSProperties = { color: 'var(--text-primary)', fontWeight: '500', marginBottom: '4px' };
-const smallMetaStyle: React.CSSProperties = { fontSize: '13px', color: 'var(--text-secondary)' };
+const smallMetaStyle: React.CSSProperties = { fontSize: '14px', color: 'var(--text-secondary)' };
 
 /* Lifted out of the render: an object literal in JSX is a new object on every
    keystroke in the group-name field, and `sidebarAndStatCardsMeasured` reads
@@ -106,10 +112,8 @@ const groupSettingsButtonStyle: React.CSSProperties = {
 
 /** Marks which member the reader is. A fact, not a figure. */
 const youTagStyle: React.CSSProperties = {
-  fontSize: '11px',
+  fontSize: '12px',
   fontWeight: 600,
-  letterSpacing: '0.06em',
-  textTransform: 'uppercase',
   color: 'var(--text-secondary)',
   border: '1px solid var(--border-medium)',
   borderRadius: '999px',
@@ -124,13 +128,14 @@ export const GroupDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const branding = getBranding(user?.default_currency_code || 'USD');
+  const branding = getBranding(user?.default_currency_code || 'USD' /* i18n-ignore: currency code */);
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [group, setGroup] = useState<GroupData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [balances, setBalances] = useState<Balance[]>([]);
+  const [serverSettlement, setServerSettlement] = useState<GroupSettlement | null>(null);
   const [showSettleModal, setShowSettleModal] = useState(false);
   const [selectedBalance, setSelectedBalance] = useState<Balance | null>(null);
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
@@ -160,23 +165,16 @@ export const GroupDetail: React.FC = () => {
    * list lists PEOPLE. There is no second source left on the screen for the
    * first one to disagree with.
    *
-   * And it reuses `settlementFor` rather than adding a sum here: the Groups
-   * page's totals and this page's totals are now the same arithmetic on the
-   * same field, which is the other half of not having two answers. A group with
-   * any id-less line is refused whole rather than partly counted — see that
-   * file for why a name match would be the defect.
+   * Since Wave 3 (2026-11-20) the caller's totals are summed on the SERVER (`GET /groups/settlement?group_id=`,
+   * `src/services/group/settlement.py`), the same code the Groups page reads: one arithmetic, no browser sum. A group
+   * with any id-less line is refused whole rather than partly counted.
    */
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
-  const settlement = settlementFor(currentUserId, [{
-    groupId: Number(id),
-    groupName: group?.name ?? '',
-    balances,
-  }]);
-  const unreadable = settlement.unreadable.length > 0;
+  const currency = user?.default_currency_code || 'USD';
 
   /** Pluralised once, because "1 members" is the tell of a count printed raw. */
   const memberCount = group?.members?.length ?? 0;
-  const memberCountLabel = `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`;
+  const memberCountLabel = (memberCount === 1 ? `${memberCount} member` : `${memberCount} members`);
 
   useEffect(() => {
     loadGroupData();
@@ -196,6 +194,8 @@ export const GroupDetail: React.FC = () => {
       // Load group balances
       const balancesRes = await api.get(`/api/v1/groups/${id}/balances`);
       setBalances(balancesRes.data.balances || []);
+      // Where the caller stands in this group: summed on the server, never here (brief rule 5).
+      setServerSettlement(await groupsApi.settlement(Number(id)).catch(() => null));
 
       // Load group transactions (using transactions API filtered by group)
       const transactionsRes = await api.get(`/api/v1/transactions/?group_id=${id}`);
@@ -203,7 +203,7 @@ export const GroupDetail: React.FC = () => {
 
     } catch (error: any) {
       console.error('Failed to load group data:', error);
-      showToast("We couldn't load group data. Try again in a moment.", 'error');
+      showToast('We couldn\'t load group data. Try again in a moment.', 'error');
     } finally {
       setLoading(false);
     }
@@ -218,7 +218,8 @@ export const GroupDetail: React.FC = () => {
     if (!selectedBalance) return;
 
     try {
-      // Record a settlement as a payment transaction in the group
+      // Core records a settlement the way it always has: a payment in the group. Hosted finPal moved this to a
+      // Settlement row by user id (POST /groups/<id>/settlements); core has no such route yet.
       await api.post('/api/v1/transactions/', {
         description: `Settlement: ${selectedBalance.from} paid ${selectedBalance.to}`,
         amount: selectedBalance.amount,
@@ -232,13 +233,13 @@ export const GroupDetail: React.FC = () => {
         }
       });
 
-      showToast("Settlement recorded.", 'success');
+      showToast('Settlement recorded.', 'success');
       setShowSettleModal(false);
       setSelectedBalance(null);
       loadGroupData(); // Refresh data
     } catch (error: any) {
       console.error('Failed to record settlement:', error);
-      showToast(apiErrorMessage(error, "We couldn't record settlement. Try again in a moment."), 'error');
+      showToast(apiErrorMessage(error, 'We couldn\'t record settlement. Try again in a moment.'), 'error');
     }
   };
 
@@ -253,13 +254,13 @@ export const GroupDetail: React.FC = () => {
         email: newMemberEmail.trim()
       });
 
-      showToast("Member added.", 'success');
+      showToast('Member added.', 'success');
       setShowAddMemberModal(false);
       setNewMemberEmail('');
       loadGroupData(); // Refresh data
     } catch (error: any) {
       console.error('Failed to add member:', error);
-      showToast(apiErrorMessage(error, "We couldn't add that member. Try again in a moment."), 'error');
+      showToast(apiErrorMessage(error, 'We couldn\'t add that member. Try again in a moment.'), 'error');
     }
   };
 
@@ -307,12 +308,12 @@ export const GroupDetail: React.FC = () => {
         default_split_values: defaultSplitValues
       });
 
-      showToast("Group updated.", 'success');
+      showToast('Group updated.', 'success');
       setShowSettingsModal(false);
       loadGroupData(); // Refresh data
     } catch (error: any) {
       console.error('Failed to update group:', error);
-      showToast(apiErrorMessage(error, "We couldn't update that group. Try again in a moment."), 'error');
+      showToast(apiErrorMessage(error, 'We couldn\'t update that group. Try again in a moment.'), 'error');
     }
   };
 
@@ -327,396 +328,160 @@ export const GroupDetail: React.FC = () => {
 
   if (loading) {
     return (
-      <>
-        <div style={{ minHeight: '100vh', padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ color: 'var(--text-primary)', fontSize: '18px' }}>Loading...</div>
-        </div>
-      </>
+      <div className="fp-page">
+        <PageSkeleton variant="list" label={'Loading...'} />
+      </div>
     );
   }
 
   if (!group) {
     return (
-      <>
-        <div style={pageContainerStyle}>
-          <div style={{ color: 'var(--text-primary)', fontSize: '18px' }}>Group not found</div>
+      <div className="fp-page">
+        <div className="page-container">
+          <p className="fp-empty-line">{'Group not found'}</p>
+          <button type="button" className="fp-text-btn" onClick={() => navigate('/groups')}>{'Back to groups'}</button>
         </div>
-      </>
+      </div>
     );
   }
 
+  /* Revamp Wave 3 (2026-11-20, mockup W3-Groups): the hero says where YOU stand in this group, from the server
+     (`GET /groups/settlement?group_id=`), with the one primary: settle up with the first person on your side of a
+     line. Then the group's recent shared costs (payer by name), who owes whom (every line can still be settled), and
+     the members. Add member and the group settings are quiet tools under the hero. */
+  const money = (n: number) => formatMoney(n, { currency });
+  const nameOf = (id?: string) => group.members?.find((m) => m.id === id || m.email === id)?.name || id || '';
+  const mine = balances.filter((b) => b.from_id === currentUserId || b.to_id === currentUserId);
+  const firstMine = mine[0];
+  const other = (b: Balance) => (b.from_id === currentUserId ? b.to : b.from);
+  const owedBy = serverSettlement?.owed_by ?? [];
+  const oweTo = serverSettlement?.you_owe_to ?? [];
+  const heroAnswer = !serverSettlement || serverSettlement.unreadable.length > 0 ? (
+    <p className="fp-hero-line">{'We couldn\'t work out who owes whom in this group just now.'}</p>
+  ) : owedBy.length === 0 && oweTo.length === 0 ? (
+    <div className="fp-hero-big"><span className="fp-hero-big__figure">{'All settled up'}</span></div>
+  ) : (
+    <Swap key={`${serverSettlement.you_are_owed}-${serverSettlement.you_owe}`}>
+      <ul className="fp-hero-figures">
+        {owedBy.map((l) => (
+          <li key={`in-${l.user_id}`}>{`${l.name} owes you`} <b className="is-in">{money(l.amount)}</b></li>
+        ))}
+        {oweTo.map((l) => (
+          <li key={`out-${l.user_id}`}>{`You owe ${l.name}`} <b>{money(l.amount)}</b></li>
+        ))}
+      </ul>
+    </Swap>
+  );
+
   return (
     <>
-      <div style={pageContainerStyle}>
+      <div className="fp-page">
         <div className="page-container">
-
-          {/* Header */}
-          <div>
-            <button
-              onClick={() => navigate('/groups')}
-              style={{
-                padding: '8px 16px',
-                background: 'var(--surface-hover)',
-                border: 'none',
-                borderRadius: '8px',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                marginBottom: '16px',
-                fontSize: '14px'
-              }}
-            >
-              <ArrowLeft size={16} /> Back to Groups
+          <button type="button" className="fp-text-btn fp-back-link" onClick={() => navigate('/groups')}>
+            <ArrowLeft size={16} aria-hidden="true" /> {'Back to groups'}
+          </button>
+          <PageHero
+            data-testid="group-hero"
+            ridge="groups"
+            title={<Data>{group.name}</Data>}
+            pill={memberCountLabel}
+            answer={<>
+              {heroAnswer}
+              <p className="fp-hero-line">{group.description ? <><Data>{group.description}</Data>{' \u00b7 '}</> : null}{'A bill you are splitting is not money you spent, so none of this touches your budgets or your goals.'}</p>
+            </>}
+            action={firstMine ? (
+              <button type="button" className="fp-hero-btn mk-press" onClick={() => handleSettle(firstMine)}>
+                <CheckCircle size={18} aria-hidden="true" /> {`Settle up with ${other(firstMine)}`}
+              </button>
+            ) : undefined}
+          />
+          <PageToolbar scope={<span>{memberCountLabel}</span>}>
+            <button type="button" className="fp-tool-btn mk-press" onClick={() => setShowAddMemberModal(true)}>
+              <UserPlus size={16} aria-hidden="true" /> {'Add Member'}
             </button>
+            <button type="button" className="fp-tool-btn mk-press" onClick={() => setShowSettingsModal(true)}
+              aria-label={'Group settings'}>
+              <Settings size={16} aria-hidden="true" />
+            </button>
+          </PageToolbar>
 
-            {/* *** THIS PAGE WAS NEVER REACHED BY THE PAGE-SHELL SWEEP. ***
-                `pageShells.test.ts` flags a page that renders an `h1` WITHOUT
-                `PageHead`, and this one rendered its title through
-                `className="page-title"` on an h1 inside a hand-rolled flex row
-                — so the sweep saw an h1, saw no head, and… actually it did flag
-                it; what it never got was a mockup, because no sheet covered
-                `/groups/:id`. `docs/mockups/orphan-pages-web.html` is that
-                sheet. Unlike Settings there is no competing shell here and no
-                exemption to delete: it is a top-level route with one subject,
-                reached from a card that already has a head. */}
-            <PageHead
-              band="groups"
-              title={group.name}
-              subtitle={
-                group.description
-                  ? `${group.description} · ${memberCountLabel}`
-                  : memberCountLabel
-              }
-              right={
-                <>
-                  <button
-                    onClick={() => setShowAddMemberModal(true)}
-                    style={addMemberButtonStyle}
-                  >
-                    <UserPlus size={16} /> Add Member
-                  </button>
-                  <button
-                    onClick={() => setShowSettingsModal(true)}
-                    aria-label="Group settings"
-                    style={groupSettingsButtonStyle}
-                  >
-                    <Settings size={16} />
-                  </button>
-                </>
-              }
-            >
-              {/* *** THE THREE HEADLINE FIGURES, EACH FROM EXACTLY ONE SOURCE.
-                  *** Inside the head's card rather than in cards of their own —
-                  `sidebarAndStatCardsMeasured` refuses a hand-rolled stat grid
-                  where `TotalsRow` exists. */}
-              <TotalsRow cells={[
-                {
-                  label: 'You owe',
-                  value: unreadable
-                    ? '—'
-                    : `${branding.currencySymbol}${settlement.youOwe.toFixed(2)}`,
-                  valueColor: settlement.youOwe > 0 ? 'var(--re-ink)' : undefined,
-                  note: unreadable
-                    ? 'this server does not say who owes whom'
-                    : (settlement.yourDebts.length
-                      ? `to ${settlement.yourDebts.map((d) => d.to).join(', ')}`
-                      : 'you owe nothing here'),
-                },
-                {
-                  label: 'You are owed',
-                  value: unreadable
-                    ? '—'
-                    : `${branding.currencySymbol}${settlement.youAreOwed.toFixed(2)}`,
-                  note: unreadable
-                    ? 'this server does not say who owes whom'
-                    : (settlement.youAreOwed > 0
-                      ? 'waiting to be settled'
-                      : 'nobody owes you here'),
-                },
-                {
-                  /* *** ABSENT IS NOT ZERO, AND THIS FIELD IS THE REASON THE
-                     PANEL BELOW USED TO LIE. *** `expense_count` arrives from
-                     the server; `undefined` means an older deployment did not
-                     send it, and rendering that as "0 expenses" is the false
-                     statement D-236 is about. */
-                  label: 'Recorded',
-                  value: group.expense_count === undefined
-                    ? '—'
-                    : `${group.expense_count} ${group.expense_count === 1 ? 'expense' : 'expenses'}`,
-                  note: group.expense_count === undefined
-                    ? 'this server does not report a count'
-                    : 'since the group was made',
-                },
-              ]} />
-            </PageHead>
+          <div className="fp-group-grid">
+            <Surface title={'Recent shared costs'} titleId="group-costs-title" data-testid="group-costs">
+              {transactions.length === 0 ? (
+                <p className="fp-empty-line">
+                  {group.expense_count === undefined
+                    ? 'We can\'t show this group\'s expenses. The server doesn\'t report whether there are any. Try refreshing in a moment.'
+                    : group.expense_count > 0
+                      ? (group.expense_count === 1 ? `This group has ${group.expense_count} expense recorded, and none of them could be listed here. They are still counted in the balances above.` : `This group has ${group.expense_count} expenses recorded, and none of them could be listed here. They are still counted in the balances above.`)
+                      : 'No shared expenses yet. Add one when you have something to split.'}
+                </p>
+              ) : (
+                <ul className="fp-list">
+                  {transactions.slice(0, 10).map((tx, i) => {
+                    const payer = tx.paid_by
+                      ? (tx.paid_by === currentUserId ? 'You paid' : `${nameOf(tx.paid_by)} paid`)
+                      : null;
+                    const category = tx.category && typeof tx.category === 'object' && tx.category.name ? tx.category.name : null;
+                    return (
+                      <ListRow
+                        key={tx.id}
+                        index={i}
+                        icon={<Receipt size={18} />}
+                        title={<Data>{tx.description}</Data>}
+                        subtitle={[payer, formatDate(new Date(tx.date)), category].filter(Boolean).join(' \u00b7 ')}
+                        amount={money(tx.amount)}
+                        onOpen={() => setEditingTransaction(tx)}
+                        openLabel={`Edit ${tx.description}`}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </Surface>
 
-            {/* Repeated from `/groups` on purpose, not by drift: it is the one
-                thing a reader must not get wrong about this page, and the two
-                screens are one flow. Repeating a SENTENCE is not D-101;
-                repeating a CALCULATION is, which is what the settlement above
-                stopped doing. */}
-            <p style={{
-              margin: '0 0 24px',
-              fontSize: '13px',
-              color: 'var(--text-secondary)',
-            }}>
-              A bill you are splitting is not money you spent, so none of this
-              touches your budgets or your goals.
-            </p>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '24px' }}>
-
-            {/* Members Card */}
-            <div style={sectionCardStyle}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-                <div style={{ padding: '12px', background: 'rgba(59, 130, 246, 0.2)', borderRadius: '12px' }}>
-                  <Users size={24} color="#3b82f6" />
-                </div>
-                <div>
-                  <h2 style={subheadStyle}>
-                    Members
-                  </h2>
-                  <p style={smallBodyStyle}>{group.members?.length || 0} members</p>
-                </div>
-              </div>
-
-              <div style={flexColGap12}>
-                {group.members?.map((member) => (
-                  <div
-                    key={member.id}
-                    style={{
-                      padding: '16px',
-                      background: 'var(--surface-hover)',
-                      borderRadius: '12px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center'
-                    }}
-                  >
-                    <div>
-                      <div style={labelStyle}>{member.name || member.email}</div>
-                      <div style={smallMetaStyle}>{member.email}</div>
-                    </div>
-                    {/* *** THE PER-MEMBER FIGURE IS GONE, AND IT IS THE HALF OF
-                        D-235 THAT HAD TO GO. *** This rendered
-                        `Math.abs(member.balance).toFixed(2)` — a SECOND rounding
-                        of the same debt the settlement above states, from a
-                        different field, eight lines apart on screen. `-178.025`
-                        became $178.03 here and $178.02 there. Deleting one of
-                        the two sources is the only fix that cannot recur; a
-                        rounding mode would make them agree today.
-                        `member.balance` is still in the payload and still typed,
-                        because the SettleUp modal and the API contract both use
-                        it — what changed is that the page does not render two
-                        answers to one question. Who is `you` is marked instead,
-                        which is a fact the list can state without arithmetic. */}
-                    {member.id === currentUserId && (
-                      <span style={youTagStyle}>you</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Balances Card */}
-            <div style={sectionCardStyle}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-                <div style={{ padding: '12px', background: 'rgba(34, 197, 94, 0.2)', borderRadius: '12px' }}>
-                  <DollarSign size={24} color="#22c55e" />
-                </div>
-                <div>
-                  <h2 style={subheadStyle}>
-                    Balances
-                  </h2>
-                  <p style={smallBodyStyle}>Who owes whom</p>
-                </div>
-              </div>
-
-              <div style={flexColGap12}>
+            <div className="fp-group-side">
+              <Surface title={'Who owes whom'} titleId="group-owes-title" data-testid="group-owes">
                 {balances.length === 0 ? (
-                  <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                    <CheckCircle size={48} style={{ margin: '0 auto 16px', opacity: 0.5 }} />
-                    <p>All settled up!</p>
-                  </div>
+                  <p className="fp-empty-line">{'All settled up. Nobody owes anyone here.'}</p>
                 ) : (
-                  balances.map((balance, index) => (
-                    <div
-                      key={index}
-                      style={{
-                        padding: '16px',
-                        background: 'var(--surface-hover)',
-                        borderRadius: '12px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <div style={{ color: 'var(--text-primary)', fontSize: '14px', marginBottom: '4px' }}>
-                          <span style={{ fontWeight: '600' }}>{balance.from}</span>
-                          {' owes '}
-                          <span style={{ fontWeight: '600' }}>{balance.to}</span>
-                        </div>
-                        {/* *** `--brand-green-glow` IS 2.27:1 ON THE LIGHT CARD, AND
-                            THIS IS THE FIGURE A USER IS ABOUT TO SEND MONEY
-                            AGAINST. *** Pre-existing, not introduced here — and
-                            unmeasured until `groupdetail` joined the contrast
-                            capture, because one green was being used against two
-                            very different backgrounds. `--amount-income` is the
-                            theme-aware pair the theme file created for exactly
-                            this: #15803d at 4.87:1 in light, the glow at 6.42:1
-                            in dark. */}
-                        <div style={{ fontSize: '20px', fontWeight: '600', color: 'var(--amount-income)' }}>
-                          {branding.currencySymbol}{balance.amount.toFixed(2)}
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => handleSettle(balance)}
-                        style={{
-                          padding: '8px 16px',
-                          background: 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
-                          border: 'none',
-                          borderRadius: '8px',
-                          color: 'white',
-                          cursor: 'pointer',
-                          fontWeight: '600',
-                          fontSize: '14px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}
-                      >
-                        <CheckCircle size={14} /> Settle
-                      </button>
-                    </div>
-                  ))
+                  <ul className="fp-list">
+                    {balances.map((balance, index) => (
+                      <ListRow
+                        key={index}
+                        index={index}
+                        icon={<Users size={18} />}
+                        title={`${balance.from} owes ${balance.to}`}
+                        amount={money(balance.amount)}
+                        menu={<button type="button" className="fp-tool-btn mk-press" onClick={() => handleSettle(balance)}
+                          aria-label={`Record that ${balance.from} paid ${balance.to}`}>
+                          {'Settle'}
+                        </button>}
+                      />
+                    ))}
+                  </ul>
                 )}
-              </div>
+              </Surface>
+
+              <Surface title={'Members'} titleId="group-members-title" meta={memberCountLabel}>
+                <ul className="fp-list">
+                  {group.members?.map((member, i) => (
+                    <ListRow
+                      key={member.id}
+                      index={i}
+                      icon={<Users size={18} />}
+                      title={member.name || member.email}
+                      subtitle={member.email}
+                      amount={member.id === currentUserId ? <span className="fp-you-tag">{'you'}</span> : undefined}
+                    />
+                  ))}
+                </ul>
+              </Surface>
             </div>
           </div>
 
-          {/* Transactions */}
-          <div style={sectionCardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-              <div style={{ padding: '12px', background: 'rgba(245, 158, 11, 0.2)', borderRadius: '12px' }}>
-                <Receipt size={24} color="#f59e0b" />
-              </div>
-              <h2 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                Recent Transactions
-              </h2>
-            </div>
-
-            {/* *** "No transactions yet" WAS A FALSE STATEMENT ABOUT A GROUP WITH
-                TWO OF THEM. *** Measured on the live demo: `/groups` showed
-                "Apartment Roommates · 2 expenses", and this panel — whose only
-                source is `/api/v1/transactions/?group_id=1`, which returns 0
-                rows while the unfiltered list returns 37 — greeted the reader
-                with a cheerful empty state. `/api/v1/groups/1/expenses` is a
-                404; there is no such route. AUDIT D-236.
-
-                Whether the filter is unsupported or those two expenses are
-                scoped away from this user is a backend question this change
-                does NOT answer, and claiming a cause without proving it is how
-                three earlier passes went wrong. What it does is stop the panel
-                asserting something the page contradicts: with a count in hand
-                it says the expenses exist and could not be listed, and only
-                calls the group empty when the server says it is empty.
-
-                This is D-77's lesson — an empty demo hid three defects — turned
-                into a dependency rather than a decoration. */}
-            {transactions.length === 0 ? (
-              <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                {group.expense_count === undefined ? (
-                  <>
-                    We can't show this group's expenses. The server doesn't report
-                    whether there are any. Try refreshing in a moment.
-                  </>
-                ) : group.expense_count > 0 ? (
-                  <>
-                    This group has {group.expense_count}{' '}
-                    {group.expense_count === 1 ? 'expense' : 'expenses'} recorded,
-                    and none of them could be listed here. They are still counted
-                    in the balances above.
-                  </>
-                ) : (
-                  <>No shared expenses yet. Add one when you have something to split.</>
-                )}
-              </div>
-            ) : (
-              <div style={flexColGap12}>
-                {transactions.slice(0, 10).map((transaction) => (
-                  <div
-                    key={transaction.id}
-                    onClick={() => setEditingTransaction(transaction)}
-                    style={{
-                      padding: '16px',
-                      background: 'var(--surface-hover)',
-                      borderRadius: '12px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'var(--border-light)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'var(--surface-hover)';
-                    }}
-                  >
-                    <div style={{ flex: 1 }}>
-                      <div style={labelStyle}>
-                        {transaction.description}
-                      </div>
-                      <div style={smallMetaStyle}>
-                        {transaction.paid_by && `Paid by ${transaction.paid_by} • `}{new Date(transaction.date).toLocaleDateString()}
-                        {transaction.category && typeof transaction.category === 'object' && transaction.category.name && ` • ${transaction.category.name}`}
-                      </div>
-                    </div>
-                    <div style={{ fontSize: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>
-                      {branding.currencySymbol}{transaction.amount.toFixed(2)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Settle Modal */}
           {showSettleModal && selectedBalance && (
-            <div
-              style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'var(--overlay-bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 1000
-              }}
-              onClick={() => setShowSettleModal(false)}
-            >
-              <div
-                style={{
-                  background: 'var(--bg-secondary)',
-                  borderRadius: '16px',
-                  padding: '32px',
-                  maxWidth: '500px',
-                  width: '90%',
-                  border: '1px solid var(--border-light)'
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h2 style={sectionTitleStyle}>
-                  Record Settlement
-                </h2>
+            <Modal isOpen onClose={() => setShowSettleModal(false)} title='Record Settlement' maxWidth="500px">
+              <div style={{ padding: '8px 4px' }}>
                 <p style={secondaryBodyStyle}>
                   Confirm that <strong>{selectedBalance.from}</strong> has paid <strong>{selectedBalance.to}</strong>{' '}
                   <strong>{branding.currencySymbol}{selectedBalance.amount.toFixed(2)}</strong>
@@ -736,7 +501,7 @@ export const GroupDetail: React.FC = () => {
                       fontWeight: '600'
                     }}
                   >
-                    Cancel
+                    {'Cancel'}
                   </button>
                   <button
                     type="button"
@@ -748,7 +513,7 @@ export const GroupDetail: React.FC = () => {
                     style={{
                       flex: 1,
                       padding: '12px',
-                      background: 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
+                      background: '#15803d',
                       border: 'none',
                       borderRadius: '8px',
                       color: 'white',
@@ -756,51 +521,23 @@ export const GroupDetail: React.FC = () => {
                       fontWeight: '600'
                     }}
                   >
-                    Record payment
+                    {'Record payment'}
                   </button>
                 </div>
               </div>
-            </div>
+            </Modal>
           )}
 
           {/* Add Member Modal */}
           {showAddMemberModal && (
-            <div
-              style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'var(--overlay-bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 1000
-              }}
-              onClick={() => setShowAddMemberModal(false)}
-            >
-              <div
-                style={{
-                  background: 'var(--bg-secondary)',
-                  borderRadius: '16px',
-                  padding: '32px',
-                  maxWidth: '500px',
-                  width: '90%',
-                  border: '1px solid var(--border-light)'
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h2 style={sectionTitleStyle}>
-                  Add Member
-                </h2>
+            <Modal isOpen onClose={() => setShowAddMemberModal(false)} title='Add Member' maxWidth="500px">
+              <div style={{ padding: '8px 4px' }}>
                 <p style={secondaryBodyStyle}>
-                  Groups are for splitting costs with your household, so you can only add
-                  someone who already has an account in your household.
+                  {'Groups are for splitting costs with your household, so you can only add someone who already has an account in your household.'}
                 </p>
                 <input
                   type="email"
-                  placeholder="Email address"
+                  placeholder={'Email address'}
                   value={newMemberEmail}
                   onChange={(e) => setNewMemberEmail(e.target.value)}
                   className="fp-input"
@@ -828,14 +565,14 @@ export const GroupDetail: React.FC = () => {
                       fontWeight: '600'
                     }}
                   >
-                    Cancel
+                    {'Cancel'}
                   </button>
                   <button
                     onClick={handleAddMember}
                     style={{
                       flex: 1,
                       padding: '12px',
-                      background: 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
+                      background: '#15803d',
                       border: 'none',
                       borderRadius: '8px',
                       color: 'white',
@@ -843,54 +580,27 @@ export const GroupDetail: React.FC = () => {
                       fontWeight: '600'
                     }}
                   >
-                    Add Member
+                    {'Add Member'}
                   </button>
                 </div>
               </div>
-            </div>
+            </Modal>
           )}
 
           {/* Settings Modal */}
           {showSettingsModal && (
-            <div
-              style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'var(--overlay-bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 1000
-              }}
-              onClick={() => setShowSettingsModal(false)}
-            >
-              <div
-                style={{
-                  background: 'var(--bg-secondary)',
-                  borderRadius: '16px',
-                  padding: '32px',
-                  maxWidth: '500px',
-                  width: '90%',
-                  border: '1px solid var(--border-light)'
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h2 style={sectionTitleStyle}>
-                  Group Settings
-                </h2>
+            <Modal isOpen onClose={() => setShowSettingsModal(false)} title='Group Settings' maxWidth="500px">
+              <div style={{ padding: '8px 4px' }}>
                 <p style={secondaryBodyStyle}>
-                  Update the group name and description.
+                  {'Update the group name and description.'}
                 </p>
                 <div style={{ marginBottom: '16px' }}>
                   <label style={fieldLabelStyle}>
-                    Group Name
+                    {'Group Name'}
                   </label>
                   <input
                     type="text"
-                    placeholder="Group name"
+                    placeholder={'Group name'}
                     value={groupName}
                     onChange={(e) => setGroupName(e.target.value)}
                     className="fp-input"
@@ -898,10 +608,10 @@ export const GroupDetail: React.FC = () => {
                 </div>
                 <div style={{ marginBottom: '16px' }}>
                   <label style={fieldLabelStyle}>
-                    Description
+                    {'Description'}
                   </label>
                   <textarea
-                    placeholder="Group description"
+                    placeholder={'Group description'}
                     value={groupDescription}
                     onChange={(e) => setGroupDescription(e.target.value)}
                     rows={3}
@@ -911,7 +621,7 @@ export const GroupDetail: React.FC = () => {
                 </div>
                 <div style={{ marginBottom: '24px' }}>
                   <label style={fieldLabelStyle}>
-                    Default Split Method
+                    {'Default Split Method'}
                   </label>
                   <select
                     value={defaultSplitMethod}
@@ -919,19 +629,19 @@ export const GroupDetail: React.FC = () => {
                     className="fp-input"
                     style={{ cursor: 'pointer' }}
                   >
-                    <option value="equal" style={secondaryBgStyle}>Equal Split</option>
-                    <option value="percentage" style={secondaryBgStyle}>Percentage Split</option>
-                    <option value="custom" style={secondaryBgStyle}>Custom Split</option>
+                    <option value="equal" style={secondaryBgStyle}>{'Equal Split'}</option>
+                    <option value="percentage" style={secondaryBgStyle}>{'Percentage Split'}</option>
+                    <option value="custom" style={secondaryBgStyle}>{'Custom Split'}</option>
                   </select>
                   <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '8px' }}>
-                    This will be the default method for splitting expenses in this group
+                    {'This will be the default method for splitting expenses in this group'}
                   </p>
 
                   {/* Custom Split Values */}
                   {defaultSplitMethod === 'custom' && group?.members && (
                     <div style={{ marginTop: '16px', padding: '16px', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', borderRadius: '8px' }}>
-                      <p style={{ color: '#93c5fd', fontSize: '13px', marginBottom: '12px', fontWeight: '500' }}>
-                        Specify default custom amounts for each member
+                      <p style={{ color: '#93c5fd', fontSize: '14px', marginBottom: '12px', fontWeight: '500' }}>
+                        {'Specify default custom amounts for each member'}
                       </p>
                       {group.members.map((member) => (
                         <div key={member.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
@@ -940,7 +650,7 @@ export const GroupDetail: React.FC = () => {
                           </span>
                           <input
                             type="number"
-                            placeholder="Amount"
+                            placeholder={'Amount'}
                             step="0.01"
                             min="0"
                             value={customSplitValues[member.email] || ''}
@@ -952,7 +662,7 @@ export const GroupDetail: React.FC = () => {
                               border: '1px solid var(--input-border)',
                               borderRadius: '6px',
                               color: 'var(--text-primary)',
-                              fontSize: '13px',
+                              fontSize: '14px',
                               outline: 'none'
                             }}
                           />
@@ -964,8 +674,8 @@ export const GroupDetail: React.FC = () => {
                   {/* Percentage Split Values */}
                   {defaultSplitMethod === 'percentage' && group?.members && (
                     <div style={{ marginTop: '16px', padding: '16px', background: 'rgba(139, 92, 246, 0.1)', border: '1px solid rgba(139, 92, 246, 0.2)', borderRadius: '8px' }}>
-                      <p style={{ color: '#c4b5fd', fontSize: '13px', marginBottom: '12px', fontWeight: '500' }}>
-                        Specify default percentage split for each member
+                      <p style={{ color: '#c4b5fd', fontSize: '14px', marginBottom: '12px', fontWeight: '500' }}>
+                        {'Specify default percentage split for each member'}
                       </p>
                       {group.members.map((member) => (
                         <div key={member.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
@@ -988,11 +698,11 @@ export const GroupDetail: React.FC = () => {
                                 border: '1px solid var(--input-border)',
                                 borderRadius: '6px',
                                 color: 'var(--text-primary)',
-                                fontSize: '13px',
+                                fontSize: '14px',
                                 outline: 'none'
                               }}
                             />
-                            <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>%</span>
+                            <span style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>%</span>
                           </div>
                         </div>
                       ))}
@@ -1015,7 +725,7 @@ export const GroupDetail: React.FC = () => {
                       fontWeight: '600'
                     }}
                   >
-                    Cancel
+                    {'Cancel'}
                   </button>
                   <button
                     type="button"
@@ -1027,7 +737,7 @@ export const GroupDetail: React.FC = () => {
                     style={{
                       flex: 1,
                       padding: '12px',
-                      background: 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
+                      background: '#15803d',
                       border: 'none',
                       borderRadius: '8px',
                       color: 'white',
@@ -1035,18 +745,18 @@ export const GroupDetail: React.FC = () => {
                       fontWeight: '600'
                     }}
                   >
-                    Save Changes
+                    {'Save Changes'}
                   </button>
                 </div>
               </div>
-            </div>
+            </Modal>
           )}
 
           {/* Edit Transaction Panel */}
           <SlidePanel
             isOpen={!!editingTransaction}
             onClose={handleCloseTransactionPanel}
-            title="Edit Transaction"
+            title={'Edit Transaction'}
           >
             <AddTransactionForm
               transaction={editingTransaction || undefined}

@@ -94,3 +94,30 @@ def test_persisted_alert_preserves_data_and_gives_next_step(client, db, auth_hea
     assert next_step in item["message"]
     if kind != "capped":
         assert f"{pct}%" in item["message"]
+
+
+def test_point_values_are_stated_in_the_readers_currency(client, db, auth_headers):
+    """Point values are worked out in dollars; a pound reader gets them in pounds, never dollars with a £ (2026-11-21:
+    Overview showed "Rewards you hold £5,306.80" over cards reading "$2,077.6", the same dollars)."""
+    from decimal import Decimal
+    from src.extensions import db as _db
+    from src.models.currency import Currency
+    from src.modules.pointspal.routes import _ReaderMoney
+    from src.utils.currency_converter import RateTable
+    for code, rate, base in (('USD', 1, True), ('GBP', 1.25, False)):
+        if not Currency.query.filter_by(code=code).first():
+            _db.session.add(Currency(code=code, name=code, symbol=code, rate_to_base=rate, is_base=base))
+    _db.session.commit()
+    user = UserFactory(default_currency_code='GBP')
+    money = _ReaderMoney(user.id)
+    assert money.code == 'GBP'
+    expected = float(round(RateTable().convert(Decimal('100'), 'USD', 'GBP'), 2))
+    assert money(100) == expected and expected != 100.0
+
+    body = client.get('/api/v1/pointspal/overview', headers=auth_headers(user)).get_json()
+    assert body['value_currency'] == 'GBP' and body['total_value'] == 0.0 and 'total_value_usd' in body
+    redeem = client.get('/api/v1/pointspal/redeem', headers=auth_headers(user)).get_json()
+    assert redeem['value_currency'] == 'GBP' and redeem['total_value'] == 0.0
+
+    usd = UserFactory(default_currency_code='USD')
+    assert _ReaderMoney(usd.id)(12.345) == 12.35

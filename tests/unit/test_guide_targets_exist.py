@@ -27,10 +27,16 @@ PAGE_FILES = {
     'learnpal-range': 'modules/learnpal/pages/Range.tsx',
 }
 
+# A page whose hero lives in its own component: the tour targets sit there (Budgets C puts the month arrows and the
+# figures in `BudgetsHero.tsx`, which only BudgetsMinimal renders).
+PAGE_PARTS = {
+    'budgets': ['components/budgets/BudgetsHero.tsx'],
+}
+
 
 def test_every_tour_target_is_a_data_guide_on_its_page():
     for page, entry in PAGE_GUIDES.items():
-        source = (SRC / PAGE_FILES[page]).read_text()
+        source = '\n'.join((SRC / f).read_text() for f in [PAGE_FILES[page], *PAGE_PARTS.get(page, [])])
         for step in entry.get('tour', []):
             target = re.escape(step['target'])
             # `data-guide="x"`, or a conditional `data-guide={cond ? 'x' : undefined}` (a target

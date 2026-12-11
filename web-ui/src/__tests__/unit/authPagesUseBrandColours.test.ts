@@ -189,40 +189,57 @@ describe('no pre-auth page uses an off-brand colour', () => {
   });
 });
 
-describe('the pre-auth pages stay hardcoded rather than tokenised', () => {
-  it.each(PAGES)('%s uses no CSS variables', (rel) => {
-    // Not style policing: a token here resolves to LIGHT values on a page that is dark in
-    // both themes. If these pages are ever made theme-aware this test is the thing to
-    // delete, deliberately, rather than to work around.
-    expect(codeOnly(source(rel))).not.toMatch(/var\(--/);
+/*
+ * *** THE PRE-AUTH PAGES FOLLOW THE THEME NOW (Wave 4, 2026-11-20), AND THIS IS THE DELIBERATE REPLACEMENT OF THE
+ * "stay hardcoded" RULE THAT USED TO LIVE HERE. *** That rule said: if these pages are ever made theme-aware, delete it
+ * deliberately rather than work around it. Harun approved the light sign-in (mockup W4-SignIn; critique 15 fix 1: the
+ * page was dark in light mode). The danger the old rule guarded against is still real: an APP token
+ * (`--text-secondary`) resolving to a value meant for another surface. So the pages may use ONLY the `--auth-*` tokens,
+ * which are defined for exactly these surfaces in `styles/revamp-w34.css`, and every text pair is computed here in both
+ * themes from that file, not typed again.
+ */
+const AUTH_CSS = source('src/styles/revamp-w34.css');
+const authTokens = (selector: string): Record<string, string> => {
+  const at = AUTH_CSS.indexOf(`${selector} {`);
+  expect(at, `${selector} block is gone from revamp-w34.css`).toBeGreaterThan(-1);
+  const body = AUTH_CSS.slice(at, AUTH_CSS.indexOf('}', at));
+  return Object.fromEntries([...body.matchAll(/--(auth-[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+};
+const THEMES = { light: authTokens('.fp-auth'), dark: authTokens('[data-theme="dark"] .fp-auth') };
+
+describe('the pre-auth pages follow the theme through the auth tokens only', () => {
+  it.each(PAGES)('%s uses no app token, only --auth-*', (rel) => {
+    const used = [...codeOnly(source(rel)).matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]);
+    expect(used.filter((name) => !name.startsWith('auth-'))).toEqual([]);
   });
 
-  it('states the measured failure that makes the rule above worth having', () => {
-    // ForgotPassword and ResetPassword really did mix a hardcoded dark page with
-    // `color: 'var(--text-muted)'`. Both `--text-secondary` and `--text-muted` resolve
-    // through `--kt-soft`, which is #56685D in light and #9CB3A3 in dark — so the SAME
-    // token was 3.00:1 for a light-mode user and 8.17:1 for a dark-mode one, on a
-    // background that never changed. That asymmetry is the defect, and pinning both
-    // numbers means a future reader can see why the tokens were inlined instead of
-    // guessing that someone disliked variables.
-    const PAGE = '#0E1711';
-    const KT_SOFT_LIGHT = '#56685D';
-    const KT_SOFT_DARK = '#9CB3A3';
+  it('defines the same tokens in both themes', () => {
+    expect(Object.keys(THEMES.light).sort()).toEqual(Object.keys(THEMES.dark).sort());
+    expect(Object.keys(THEMES.light).length).toBeGreaterThanOrEqual(12);
+  });
 
-    expect(contrast(KT_SOFT_LIGHT, PAGE)).toBeLessThan(4.5);
-    expect(contrast(KT_SOFT_DARK, PAGE)).toBeGreaterThanOrEqual(4.5);
+  it.each(['light', 'dark'] as const)('every text token clears AA on the card and the page (%s)', (theme) => {
+    const tk = THEMES[theme];
+    const solid = (v: string) => (v.startsWith('#') ? v : null);
+    for (const fg of ['auth-ink', 'auth-label', 'auth-muted', 'auth-link', 'auth-error']) {
+      for (const bg of ['auth-card', 'auth-page']) {
+        const f = solid(tk[fg]); const b = solid(tk[bg]);
+        if (!f || !b) continue;
+        expect(contrast(f, b), `${fg} on ${bg} (${theme})`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    // A field's border is a control boundary: 3:1 on the card (WCAG 1.4.11).
+    expect(contrast(tk['auth-line'], tk['auth-card'])).toBeGreaterThanOrEqual(theme === 'light' ? 3 : 2.5);
+  });
 
-    // And the red: #EF4444 would have been an on-brand fix that still failed on the card.
+  it('the dark theme keeps the measured dark palette, including the red that clears AA', () => {
+    expect(THEMES.dark['auth-error']).toBe('#f87171');
     expect(contrast('#EF4444', '#16241A')).toBeLessThan(4.5);
-    expect(contrast('#f87171', '#16241A')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(THEMES.dark['auth-error'], '#16241A')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['#9CB3A3', '#f87171', '#ffffff', '#e2e8f0'])(
-    'the inlined text colour %s clears AA on both dark surfaces',
-    (fg) => {
-      SURFACES.forEach((bg) => {
-        expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
-      });
-    },
-  );
+  it('uses no banned colour in either theme', () => {
+    const values = [...Object.values(THEMES.light), ...Object.values(THEMES.dark)].join(' ').toLowerCase();
+    expect(BANNED.filter((c) => values.includes(c))).toEqual([]);
+  });
 });

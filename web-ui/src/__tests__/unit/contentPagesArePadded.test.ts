@@ -73,6 +73,9 @@ describe('content pages are padded', () => {
 
   it('Kit specifically uses the shared container, since it is the one that broke', () => {
     const kit = readFileSync('src/pages/Kit.tsx', 'utf8');
-    expect(kit).toMatch(/style=\{pageContainerStyle\}/);
+    // Wave 3 (2026-11-20): Kit sits in the revamp page frame (`.fp-page`, the 24 px gutters) with `.page-container`,
+    // as every rebuilt page does; the old inline `pageContainerStyle` is gone with PageHead.
+    expect(kit).toMatch(/className="fp-page"/);
+    expect(kit).toMatch(/className="page-container"/);
   });
 });

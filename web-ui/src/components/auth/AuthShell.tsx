@@ -159,8 +159,6 @@ const KICK = '#86efac';
  * text colour on this shell clears AA with room to spare, and the ratios are
  * pinned in `authShellArtIsImported.test.ts`.
  */
-const PAGE = '#0B120D';
-const PANEL = '#16241A';
 /** Brand dark. The peaks are decorative, so these carry opacity, not contrast. */
 const PEAK = '#166534';
 const PEAK_SHADE = '#0f4a26';
@@ -340,7 +338,7 @@ export default function AuthShell({
   short = false,
 }: AuthShellProps) {
   return (
-    <div className="auth-entry" style={{ background: PAGE }}>
+    <div className="auth-entry fp-auth" style={{ background: 'var(--auth-page)' }}>
       {/* *** THE WAY BACK LIVES IN THE SHELL NOW. *** Login and Register each
           carried their own identical absolutely-positioned "Back to Home" link,
           and ForgotPassword, ResetPassword and the OIDC failure had none — so
@@ -350,9 +348,9 @@ export default function AuthShell({
           Left at `/` it would have linked the login page to ITSELF — which is
           the dead end this one shared link was created to remove, reintroduced
           by a routing change. The marketing page is what "home" means here. */}
-      <Link to="/welcome" className="auth-entry-back" style={{ color: SOFT }}
-        onMouseEnter={(e) => { e.currentTarget.style.color = INK; }}
-        onMouseLeave={(e) => { e.currentTarget.style.color = SOFT; }}>
+      <Link to="/welcome" className="auth-entry-back" style={{ color: 'var(--auth-muted)' }}
+        onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--auth-ink)'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--auth-muted)'; }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           aria-hidden="true" focusable="false">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -364,10 +362,8 @@ export default function AuthShell({
       <div className="auth-entry-hero">
         <span
           style={{
-            fontSize: '0.6875rem',
-            letterSpacing: '0.11em',
-            textTransform: 'uppercase',
-            fontWeight: 700,
+            fontSize: '14px',
+            fontWeight: 600,
             color: KICK,
           }}
         >
@@ -380,9 +376,9 @@ export default function AuthShell({
         <p
           style={{
             margin: '1rem 0 0.75rem',
-            fontSize: '2.375rem',
-            fontWeight: 800,
-            letterSpacing: '-0.026em',
+            fontSize: '36px',
+            fontWeight: 700,
+            letterSpacing: '-0.02em',
             lineHeight: 1.08,
             maxWidth: '15ch',
             color: INK,
@@ -390,7 +386,7 @@ export default function AuthShell({
         >
           {headline}
         </p>
-        <p style={{ margin: 0, fontSize: '0.96875rem', lineHeight: 1.55, maxWidth: '34ch', color: SOFT }}>
+        <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.55, maxWidth: '34ch', color: '#cfe3d6' }}>
           {blurb}
         </p>
       </div>
@@ -398,8 +394,8 @@ export default function AuthShell({
       <div
         className="auth-entry-panel"
         style={{
-          background: PANEL,
-          border: '1px solid rgba(134, 239, 172, 0.16)',
+          background: 'var(--auth-card)',
+          border: '1px solid var(--auth-card-border)',
           /* `short` no longer sets a minimum height — the panel is sized by its
              own content now that the page, not the panel, owns the viewport.
              The prop is kept because all five pages pass it and it still says
@@ -418,7 +414,7 @@ export default function AuthShell({
         <p style={{
           margin: '1.25rem 0 0',
           textAlign: 'center',
-          color: SOFT,
+          color: 'var(--auth-muted)',
           fontSize: '0.8125rem',
         }}>
           part of palStack ecosystem

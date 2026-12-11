@@ -35,7 +35,7 @@ const WHY: Record<Failure, string> = {
 };
 
 /** The page's own dark surface — the same one Login and Register paint. */
-const PAGE = 'linear-gradient(135deg, #0E1711 0%, #16241A 100%)';
+const PAGE = 'var(--auth-page)';
 
 export const OidcCallback: React.FC = () => {
   const navigate = useNavigate();
@@ -94,14 +94,13 @@ export const OidcCallback: React.FC = () => {
             <h1 style={{
               margin: '0 0 0.375rem',
               fontSize: '1.1875rem',
-              fontWeight: 700,
-              color: '#ffffff',
+              fontWeight: 600,
+              color: 'var(--auth-ink)',
             }}>
-
-              We couldn't finish signing you in. Return to sign-in and try again.
+              {"We couldn't finish signing you in. Return to sign-in and try again."}
             </h1>
-            <p style={{ margin: '0 0 1.25rem', fontSize: '0.8125rem', color: '#9CB3A3' }}>
-              {WHY[failure]} Nothing has changed on your account.
+            <p style={{ margin: '0 0 1.25rem', fontSize: '0.8125rem', color: 'var(--auth-muted)' }}>
+              {`${WHY[failure]} Nothing has changed on your account.`}
             </p>
             <button
               onClick={() => { window.location.href = '/login/oidc'; }}
@@ -129,9 +128,9 @@ export const OidcCallback: React.FC = () => {
                 marginTop: '0.5625rem',
                 padding: '0.625rem 1.25rem',
                 background: 'transparent',
-                border: '1px solid #517E60',
+                border: '1px solid var(--auth-line)',
                 borderRadius: '8px',
-                color: '#e2e8f0',
+                color: 'var(--auth-label)',
                 cursor: 'pointer',
                 fontWeight: 600,
                 fontSize: '0.84375rem',
@@ -144,7 +143,7 @@ export const OidcCallback: React.FC = () => {
   }
 
   return (
-    <div style={{
+    <div className="fp-auth" style={{
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -154,8 +153,8 @@ export const OidcCallback: React.FC = () => {
       <div style={{
         width: '40px',
         height: '40px',
-        border: '3px solid #517E60',
-        borderTop: '3px solid #22c55e',
+        border: '3px solid var(--auth-line)',
+        borderTop: '3px solid var(--auth-link)',
         borderRadius: '50%',
         animation: 'spin 1s linear infinite'
       }} />

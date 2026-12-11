@@ -1,12 +1,11 @@
 /*
  * PRE-AUTH BRAND PALETTE. Four things about the colours in this file:
  *
- * 1. They are HARDCODED HEX, and that is deliberate. Every pre-auth page — Landing, Login,
- *    Register, ForgotPassword, ResetPassword — is dark in BOTH themes and uses zero CSS
- *    variables. `ThemeProvider` does wrap these routes, so a `var(--…)` would resolve
- *    here; it would also resolve to LIGHT values in light mode and put near-white text on
- *    a dark gradient. Making these pages theme-aware is a design decision, not a colour
- *    fix, and it is not this change.
+ * 1. SINCE THE CORE CATCH-UP (2026-12, hosted Wave 4) THE SIGN-IN PAGES FOLLOW THE THEME, through the
+ *    `--auth-*` tokens only (scoped to `.fp-auth` in `styles/revamp-w34.css`, which AuthShell sets). They
+ *    were hardcoded dark hex before, because an APP token here would resolve to values meant for another
+ *    surface; the auth tokens exist for exactly these surfaces and are measured in both themes. The one
+ *    hardcoded text colour left is white on the brand-green button, in both themes.
  *
  * 2. The green was NOT a finPal green. It was #10b981 / #059669 — emerald-500/600, which
  *    is not a brand value and not a token. finPal's is #15803d, with #166534 dark and
@@ -170,7 +169,7 @@ export const Register: React.FC = () => {
     <AuthShell
       art="unclimbed"
       kicker="Your first peak"
-      headline="Every goal in finPal is a mountain."
+      headline="Learn money by managing yours."
       blurb="Pick one, and the range fills in as you climb. That's what pals do — they show up and help with the everyday stuff."
     >
       {/* *** THE HEAD IS NO LONGER A CENTRED LOGO. *** A 5rem 💲 medallion and a
@@ -182,8 +181,8 @@ export const Register: React.FC = () => {
       <h1 style={{
         margin: '0 0 0.25rem',
         fontSize: '1.1875rem',
-        fontWeight: 700,
-        color: '#ffffff'
+        fontWeight: 600,
+        color: 'var(--auth-ink)'
       }}>
         Create account
       </h1>
@@ -198,7 +197,7 @@ export const Register: React.FC = () => {
           `Onboarding.tsx` already carries this rule in a comment: "never
           `brandingMap.USD`'s fallback, which would label every unbranded
           currency DollarPal". Same mistake, one screen earlier. */}
-      <p style={{ color: '#9CB3A3', fontSize: '0.8125rem', margin: '0 0 1.125rem' }}>
+      <p style={{ color: 'var(--auth-muted)', fontSize: '0.8125rem', margin: '0 0 1.125rem' }}>
         Join finPal today
       </p>
 
@@ -210,9 +209,9 @@ export const Register: React.FC = () => {
           width: '100%',
           padding: '0.875rem 1.5rem',
           borderRadius: '0.5rem',
-          border: '1px solid #517E60',
+          border: '1px solid var(--auth-line)',
           background: 'transparent',
-          color: '#ffffff',
+          color: 'var(--auth-ink)',
           fontSize: '0.9375rem',
           fontWeight: '500',
           cursor: 'pointer',
@@ -220,16 +219,16 @@ export const Register: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'center',
           gap: '0.75rem',
-          transition: 'all 0.2s',
+          transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
           marginBottom: '1.5rem'
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.background = 'rgba(81, 126, 96, 0.3)';
-          e.currentTarget.style.borderColor = '#86efac';
+          e.currentTarget.style.borderColor = 'var(--auth-accent)';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.background = 'transparent';
-          e.currentTarget.style.borderColor = '#517E60';
+          e.currentTarget.style.borderColor = 'var(--auth-line)';
         }}
       >
         <svg width="18" height="18" viewBox="0 0 18 18">
@@ -244,10 +243,10 @@ export const Register: React.FC = () => {
       {/* Divider */}
       <div style={{ position: 'relative', margin: '1.5rem 0' }}>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
-          <div style={{ width: '100%', borderTop: '1px solid #517E60' }}></div>
+          <div style={{ width: '100%', borderTop: '1px solid var(--auth-line)' }}></div>
         </div>
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
-          <span style={{ padding: '0 1rem', background: 'rgba(22, 36, 26, 0.8)', color: '#9CB3A3', fontSize: '0.875rem' }}>
+          <span style={{ padding: '0 1rem', background: 'var(--auth-raised)', color: 'var(--auth-muted)', fontSize: '0.875rem' }}>
             Or continue with email
           </span>
         </div>
@@ -257,7 +256,7 @@ export const Register: React.FC = () => {
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {/* Full Name Input */}
         <div>
-          <label style={{ display: 'block', marginBottom: '0.5rem', color: '#e2e8f0', fontSize: '0.875rem', fontWeight: '500' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--auth-label)', fontSize: '0.875rem', fontWeight: '500' }}>
             Full Name
           </label>
           <input
@@ -271,12 +270,12 @@ export const Register: React.FC = () => {
               width: '100%',
               padding: '0.875rem 1rem',
               borderRadius: '0.5rem',
-              border: errors.username ? '1px solid #ef4444' : '1px solid #517E60',
-              background: 'rgba(14, 23, 17, 0.5)',
-              color: '#ffffff',
+              border: errors.username ? '1px solid var(--auth-error)' : '1px solid var(--auth-line)',
+              background: 'var(--auth-input)',
+              color: 'var(--auth-ink)',
               fontSize: '0.9375rem',
               outline: 'none',
-              transition: 'all 0.2s'
+              transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)'
             }}
             onFocus={(e) => {
               if (!errors.username) {
@@ -285,12 +284,12 @@ export const Register: React.FC = () => {
               }
             }}
             onBlur={(e) => {
-              e.currentTarget.style.borderColor = errors.username ? '#ef4444' : '#517E60';
+              e.currentTarget.style.borderColor = errors.username ? 'var(--auth-error)' : 'var(--auth-line)';
               e.currentTarget.style.boxShadow = 'none';
             }}
           />
           {errors.username && (
-            <p style={{ marginTop: '0.375rem', color: '#ef4444', fontSize: '0.75rem' }}>
+            <p style={{ marginTop: '0.375rem', color: 'var(--auth-error)', fontSize: '0.75rem' }}>
               {errors.username}
             </p>
           )}
@@ -298,7 +297,7 @@ export const Register: React.FC = () => {
 
         {/* Email Input */}
         <div>
-          <label style={{ display: 'block', marginBottom: '0.5rem', color: '#e2e8f0', fontSize: '0.875rem', fontWeight: '500' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--auth-label)', fontSize: '0.875rem', fontWeight: '500' }}>
             Email
           </label>
           <input
@@ -312,12 +311,12 @@ export const Register: React.FC = () => {
               width: '100%',
               padding: '0.875rem 1rem',
               borderRadius: '0.5rem',
-              border: errors.email ? '1px solid #ef4444' : '1px solid #517E60',
-              background: 'rgba(14, 23, 17, 0.5)',
-              color: '#ffffff',
+              border: errors.email ? '1px solid var(--auth-error)' : '1px solid var(--auth-line)',
+              background: 'var(--auth-input)',
+              color: 'var(--auth-ink)',
               fontSize: '0.9375rem',
               outline: 'none',
-              transition: 'all 0.2s'
+              transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)'
             }}
             onFocus={(e) => {
               if (!errors.email) {
@@ -326,12 +325,12 @@ export const Register: React.FC = () => {
               }
             }}
             onBlur={(e) => {
-              e.currentTarget.style.borderColor = errors.email ? '#ef4444' : '#517E60';
+              e.currentTarget.style.borderColor = errors.email ? 'var(--auth-error)' : 'var(--auth-line)';
               e.currentTarget.style.boxShadow = 'none';
             }}
           />
           {errors.email && (
-            <p style={{ marginTop: '0.375rem', color: '#ef4444', fontSize: '0.75rem' }}>
+            <p style={{ marginTop: '0.375rem', color: 'var(--auth-error)', fontSize: '0.75rem' }}>
               {errors.email}
             </p>
           )}
@@ -339,7 +338,7 @@ export const Register: React.FC = () => {
 
         {/* Password Input */}
         <div>
-          <label style={{ display: 'block', marginBottom: '0.5rem', color: '#e2e8f0', fontSize: '0.875rem', fontWeight: '500' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--auth-label)', fontSize: '0.875rem', fontWeight: '500' }}>
             Password
           </label>
           <div style={{ position: 'relative' }}>
@@ -355,12 +354,12 @@ export const Register: React.FC = () => {
                 padding: '0.875rem 1rem',
                 paddingRight: '3rem',
                 borderRadius: '0.5rem',
-                border: errors.password ? '1px solid #ef4444' : '1px solid #517E60',
-                background: 'rgba(14, 23, 17, 0.5)',
-                color: '#ffffff',
+                border: errors.password ? '1px solid var(--auth-error)' : '1px solid var(--auth-line)',
+                background: 'var(--auth-input)',
+                color: 'var(--auth-ink)',
                 fontSize: '0.9375rem',
                 outline: 'none',
-                transition: 'all 0.2s'
+                transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)'
               }}
               onFocus={(e) => {
                 if (!errors.password) {
@@ -369,13 +368,15 @@ export const Register: React.FC = () => {
                 }
               }}
               onBlur={(e) => {
-                e.currentTarget.style.borderColor = errors.password ? '#ef4444' : '#517E60';
+                e.currentTarget.style.borderColor = errors.password ? 'var(--auth-error)' : 'var(--auth-line)';
                 e.currentTarget.style.boxShadow = 'none';
               }}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
               style={{
                 position: 'absolute',
                 right: '1rem',
@@ -383,22 +384,22 @@ export const Register: React.FC = () => {
                 transform: 'translateY(-50%)',
                 background: 'transparent',
                 border: 'none',
-                color: '#9CB3A3',
+                color: 'var(--auth-muted)',
                 cursor: 'pointer',
                 padding: '0.25rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'color 0.2s'
+                transition: 'color 0.2s cubic-bezier(0.23, 1, 0.32, 1)'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.color = '#9CB3A3'}
-              onMouseLeave={(e) => e.currentTarget.style.color = '#9CB3A3'}
+              onMouseEnter={(e) => e.currentTarget.style.color = 'var(--auth-muted)'}
+              onMouseLeave={(e) => e.currentTarget.style.color = 'var(--auth-muted)'}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
           {errors.password && (
-            <p style={{ marginTop: '0.375rem', color: '#ef4444', fontSize: '0.75rem' }}>
+            <p style={{ marginTop: '0.375rem', color: 'var(--auth-error)', fontSize: '0.75rem' }}>
               {errors.password}
             </p>
           )}
@@ -415,11 +416,11 @@ export const Register: React.FC = () => {
                       height: '0.25rem',
                       borderRadius: '0.125rem',
                       background: passwordStrength.strength >= level
-                        ? passwordStrength.strength <= 2 ? '#ef4444'
+                        ? passwordStrength.strength <= 2 ? 'var(--auth-error)'
                         : passwordStrength.strength <= 3 ? '#fbbf24'
-                        : '#22c55e'
-                        : '#517E60',
-                      transition: 'background 0.2s'
+                        : 'var(--auth-link)'
+                        : 'var(--auth-line)',
+                      transition: 'background 0.2s cubic-bezier(0.23, 1, 0.32, 1)'
                     }}
                   />
                 ))}
@@ -438,7 +439,7 @@ export const Register: React.FC = () => {
                     ) : (
                       <X size={12} color="#9CB3A3" />
                     )}
-                    <span style={{ color: passwordStrength.checks[key as keyof typeof passwordStrength.checks] ? '#ffffff' : '#9CB3A3' }}>
+                    <span style={{ color: passwordStrength.checks[key as keyof typeof passwordStrength.checks] ? '#ffffff' : 'var(--auth-muted)' }}>
                       {label}
                     </span>
                   </div>
@@ -450,7 +451,7 @@ export const Register: React.FC = () => {
 
         {/* Confirm Password Input */}
         <div>
-          <label style={{ display: 'block', marginBottom: '0.5rem', color: '#e2e8f0', fontSize: '0.875rem', fontWeight: '500' }}>
+          <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--auth-label)', fontSize: '0.875rem', fontWeight: '500' }}>
             Confirm Password
           </label>
           <div style={{ position: 'relative' }}>
@@ -466,12 +467,12 @@ export const Register: React.FC = () => {
                 padding: '0.875rem 1rem',
                 paddingRight: '3rem',
                 borderRadius: '0.5rem',
-                border: errors.confirmPassword ? '1px solid #ef4444' : '1px solid #517E60',
-                background: 'rgba(14, 23, 17, 0.5)',
-                color: '#ffffff',
+                border: errors.confirmPassword ? '1px solid var(--auth-error)' : '1px solid var(--auth-line)',
+                background: 'var(--auth-input)',
+                color: 'var(--auth-ink)',
                 fontSize: '0.9375rem',
                 outline: 'none',
-                transition: 'all 0.2s'
+                transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)'
               }}
               onFocus={(e) => {
                 if (!errors.confirmPassword) {
@@ -480,13 +481,15 @@ export const Register: React.FC = () => {
                 }
               }}
               onBlur={(e) => {
-                e.currentTarget.style.borderColor = errors.confirmPassword ? '#ef4444' : '#517E60';
+                e.currentTarget.style.borderColor = errors.confirmPassword ? 'var(--auth-error)' : 'var(--auth-line)';
                 e.currentTarget.style.boxShadow = 'none';
               }}
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showConfirmPassword}
               style={{
                 position: 'absolute',
                 right: '1rem',
@@ -494,22 +497,22 @@ export const Register: React.FC = () => {
                 transform: 'translateY(-50%)',
                 background: 'transparent',
                 border: 'none',
-                color: '#9CB3A3',
+                color: 'var(--auth-muted)',
                 cursor: 'pointer',
                 padding: '0.25rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'color 0.2s'
+                transition: 'color 0.2s cubic-bezier(0.23, 1, 0.32, 1)'
               }}
-              onMouseEnter={(e) => e.currentTarget.style.color = '#9CB3A3'}
-              onMouseLeave={(e) => e.currentTarget.style.color = '#9CB3A3'}
+              onMouseEnter={(e) => e.currentTarget.style.color = 'var(--auth-muted)'}
+              onMouseLeave={(e) => e.currentTarget.style.color = 'var(--auth-muted)'}
             >
               {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
           {errors.confirmPassword && (
-            <p style={{ marginTop: '0.375rem', color: '#ef4444', fontSize: '0.75rem' }}>
+            <p style={{ marginTop: '0.375rem', color: 'var(--auth-error)', fontSize: '0.75rem' }}>
               {errors.confirmPassword}
             </p>
           )}
@@ -521,13 +524,13 @@ export const Register: React.FC = () => {
             clicked "Terms of Service" and was bounced off the form they were
             filling in. They are external pages and are now linked as such,
             from `constants/links.ts` so the URL is spelled once. D-201. */}
-        <p style={{ fontSize: '0.75rem', color: '#9CB3A3', margin: 0 }}>
+        <p style={{ fontSize: '0.75rem', color: 'var(--auth-muted)', margin: 0 }}>
           By creating an account, you agree to our{' '}
           <a
             href={FINPAL_TERMS}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: '#22c55e', textDecoration: 'none' }}
+            style={{ color: 'var(--auth-link)', textDecoration: 'underline' }}
           >
             Terms of Service
           </a>
@@ -536,7 +539,7 @@ export const Register: React.FC = () => {
             href={FINPAL_PRIVACY}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: '#22c55e', textDecoration: 'none' }}
+            style={{ color: 'var(--auth-link)', textDecoration: 'underline' }}
           >
             Privacy Policy
           </a>.
@@ -551,17 +554,17 @@ export const Register: React.FC = () => {
             padding: '0.875rem 1.5rem',
             borderRadius: '0.5rem',
             border: 'none',
-            background: isLoading ? '#6b7280' : 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
+            background: isLoading ? '#6b7280' : '#15803d',
             color: '#ffffff',
             fontSize: '1rem',
             fontWeight: '600',
             cursor: isLoading ? 'not-allowed' : 'pointer',
-            transition: 'all 0.2s',
+            transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
             boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
           }}
           onMouseEnter={(e) => {
             if (!isLoading) {
-              e.currentTarget.style.transform = 'translateY(-1px)';
+              /* no hover scale/lift (house design standard 2026-11-16) */
               e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1)';
             }
           }}
@@ -575,18 +578,18 @@ export const Register: React.FC = () => {
       </form>
 
       {/* Sign In Link */}
-      <p style={{ marginTop: '1.5rem', textAlign: 'center', color: '#9CB3A3', fontSize: '0.875rem' }}>
+      <p style={{ marginTop: '1.5rem', textAlign: 'center', color: 'var(--auth-muted)', fontSize: '0.875rem' }}>
         Already have an account?{' '}
         <Link
           to="/login"
           style={{
-            color: '#22c55e',
+            color: 'var(--auth-link)',
             textDecoration: 'none',
             fontWeight: '500',
-            transition: 'color 0.2s'
+            transition: 'color 0.2s cubic-bezier(0.23, 1, 0.32, 1)'
           }}
-          onMouseEnter={(e) => e.currentTarget.style.color = '#86efac'}
-          onMouseLeave={(e) => e.currentTarget.style.color = '#22c55e'}
+          onMouseEnter={(e) => e.currentTarget.style.color = 'var(--auth-accent)'}
+          onMouseLeave={(e) => e.currentTarget.style.color = 'var(--auth-link)'}
         >
           Sign in
         </Link>

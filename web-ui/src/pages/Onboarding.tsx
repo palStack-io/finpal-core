@@ -6,7 +6,7 @@ import { useToast } from '../contexts/ToastContext';
 import { type Currency } from '../config/branding';
 import { useCurrencies } from '../hooks/useCurrencies';
 import type { OnboardingData } from '../types/user';
-import { DollarSign, Globe, Bell, Smile, ChevronRight, ChevronLeft } from 'lucide-react';
+import { DollarSign, Globe, Bell, ChevronRight, ChevronLeft } from 'lucide-react';
 import { apiErrorMessage } from '../utils/apiError';
 import { NUMBER_FORMATS } from '../constants/numberFormats';
 import { tabular } from '../styles/money';
@@ -66,12 +66,6 @@ const timezones = [
   'Pacific/Auckland',
 ];
 
-const profileEmojis = [
-  '😊', '😎', '🤓', '🦊', '🐱', '🐶', '🦁', '🐼',
-  '🦄', '🐉', '🌟', '🔥', '💎', '🎯', '🚀', '💰',
-  '🌈', '🎨', '🎵', '🏆', '⚡', '🍀', '🌺', '🦋',
-];
-
 export const Onboarding: React.FC = () => {
   const navigate = useNavigate();
   const { updateUser } = useAuthStore();
@@ -85,8 +79,8 @@ export const Onboarding: React.FC = () => {
    * any of those, and the four words the product runs on — mountains, coins,
    * gear, badges — were left to be learned by guessing.
    *
-   * Three phases rather than nine steps in one counter: the original four
-   * configure steps are untouched (a fifth, the Learn as you go question, was added later), orientation is four screens in front of
+   * Three phases rather than nine steps in one counter: four configure steps (the emoji step left on
+   * 2026-11-16, the Learn as you go question is the fourth), orientation is four screens in front of
    * them, and base camp is the closing screen that used to be a "Complete"
    * button. `POST /auth/onboarding` still fires exactly once, from base camp.
    */
@@ -131,7 +125,7 @@ export const Onboarding: React.FC = () => {
   };
 
   const handleNext = () => {
-    if (step < 5) {
+    if (step < 4) {
       setStep(step + 1);
     }
   };
@@ -229,7 +223,7 @@ export const Onboarding: React.FC = () => {
                 color: ONBOARDING_MUTED,
                 fontSize: '0.875rem',
                 cursor: 'pointer',
-                transition: 'all 0.2s'
+                transition: 'var(--t-ui)'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.borderColor = '#94a3b8';
@@ -245,11 +239,11 @@ export const Onboarding: React.FC = () => {
               Skip for now
             </button>
             </div>
-            <div style={{ fontSize: '0.7rem', letterSpacing: '0.16em', fontWeight: 600, color: '#f4c95d', marginBottom: '0.5rem' }}>
-              YOUR CLIMB STARTS HERE
+            <div style={{ fontSize: '14px', fontWeight: 600, color: '#f4c95d', marginBottom: '0.5rem' }}>
+              Your climb starts here
             </div>
             <h1 style={{
-              fontSize: '2rem',
+              fontSize: '28px',
               fontWeight: '700',
               color: '#ffffff',
               marginBottom: '0.5rem'
@@ -257,7 +251,7 @@ export const Onboarding: React.FC = () => {
               Welcome to finPal
             </h1>
             <p style={{ color: ONBOARDING_MUTED, fontSize: '0.875rem' }}>
-              Let's get you set up in just a few steps
+              Four short steps. You can change any of them later in Settings.
             </p>
 
           </div>
@@ -289,10 +283,10 @@ export const Onboarding: React.FC = () => {
               strip, deliberately: it is one flow. */}
           <div
             role="group"
-            aria-label={`Step ${step} of 5`}
+            aria-label={`Step ${step} of 4`}
             style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', marginBottom: '2rem' }}
           >
-            {[1, 2, 3, 4, 5].map((n) => (
+            {[1, 2, 3, 4].map((n) => (
               <span
                 key={n}
                 style={{
@@ -300,7 +294,7 @@ export const Onboarding: React.FC = () => {
                   height: '0.5rem',
                   borderRadius: '9999px',
                   background: n <= step ? '#86efac' : 'rgba(148, 163, 184, 0.22)',
-                  transition: 'width 0.2s ease',
+                  transition: 'width 0.2s var(--ease-out)',
                 }}
               />
             ))}
@@ -316,7 +310,7 @@ export const Onboarding: React.FC = () => {
                     height: '3rem',
                     width: '3rem',
                     borderRadius: '9999px',
-                    background: 'linear-gradient(135deg, #15803d 0%, #fbbf24 100%)',
+                    background: '#15803d',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -324,7 +318,7 @@ export const Onboarding: React.FC = () => {
                     <DollarSign size={24} color="#ffffff" />
                   </div>
                   <div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#ffffff', marginBottom: '0.25rem' }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 600, color: '#ffffff', marginBottom: '0.25rem' }}>
                       Choose Your Currency
                     </h2>
                     <p style={{ fontSize: '0.875rem', color: ONBOARDING_MUTED, margin: 0 }}>
@@ -358,7 +352,7 @@ export const Onboarding: React.FC = () => {
                           border: isSelected ? '2px solid #15803d' : `2px solid ${ONBOARDING_LINE}`,
                           background: isSelected ? 'rgba(21, 128, 61, 0.1)' : 'rgba(15, 23, 42, 0.5)',
                           cursor: 'pointer',
-                          transition: 'all 0.2s',
+                          transition: 'var(--t-ui)',
                           boxShadow: isSelected ? '0 4px 6px -1px rgba(21, 128, 61, 0.3)' : 'none'
                         }}
                         onMouseEnter={(e) => {
@@ -437,7 +431,7 @@ export const Onboarding: React.FC = () => {
                     height: '3rem',
                     width: '3rem',
                     borderRadius: '9999px',
-                    background: 'linear-gradient(135deg, #15803d 0%, #fbbf24 100%)',
+                    background: '#15803d',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -445,7 +439,7 @@ export const Onboarding: React.FC = () => {
                     <Globe size={24} color="#ffffff" />
                   </div>
                   <div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#ffffff', marginBottom: '0.25rem' }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 600, color: '#ffffff', marginBottom: '0.25rem' }}>
                       Select Your Timezone
                     </h2>
                     <p style={{ fontSize: '0.875rem', color: ONBOARDING_MUTED, margin: 0 }}>
@@ -472,7 +466,7 @@ export const Onboarding: React.FC = () => {
                           background: isSelected ? 'rgba(21, 128, 61, 0.1)' : 'rgba(15, 23, 42, 0.5)',
                           cursor: 'pointer',
                           textAlign: 'left',
-                          transition: 'all 0.2s',
+                          transition: 'var(--t-ui)',
                           boxShadow: isSelected ? '0 4px 6px -1px rgba(21, 128, 61, 0.3)' : 'none'
                         }}
                         onMouseEnter={(e) => {
@@ -504,7 +498,7 @@ export const Onboarding: React.FC = () => {
                     height: '3rem',
                     width: '3rem',
                     borderRadius: '9999px',
-                    background: 'linear-gradient(135deg, #15803d 0%, #fbbf24 100%)',
+                    background: '#15803d',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
@@ -512,7 +506,7 @@ export const Onboarding: React.FC = () => {
                     <Bell size={24} color="#ffffff" />
                   </div>
                   <div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#ffffff', marginBottom: '0.25rem' }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 600, color: '#ffffff', marginBottom: '0.25rem' }}>
                       Notification Preferences
                     </h2>
                     <p style={{ fontSize: '0.875rem', color: ONBOARDING_MUTED, margin: 0 }}>
@@ -541,7 +535,7 @@ export const Onboarding: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        transition: 'all 0.2s'
+                        transition: 'var(--t-ui)'
                       }}
                       onMouseEnter={(e) => {
                         e.currentTarget.style.borderColor = ONBOARDING_MUTED;   // 5.99:1 — hover is MORE visible than rest
@@ -561,7 +555,7 @@ export const Onboarding: React.FC = () => {
                         width: '2.75rem',
                         borderRadius: '9999px',
                         background: formData.notifications[item.key] ? '#15803d' : ONBOARDING_LINE,
-                        transition: 'background 0.2s',
+                        transition: 'background 0.2s var(--ease-out)',
                         position: 'relative',
                         flexShrink: 0
                       }}>
@@ -572,7 +566,7 @@ export const Onboarding: React.FC = () => {
                           background: '#ffffff',
                           boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.3)',
                           transform: formData.notifications[item.key] ? 'translateX(1.25rem)' : 'translateX(0.125rem)',
-                          transition: 'transform 0.2s',
+                          transition: 'transform 0.2s var(--ease-out)',
                           marginTop: '0.125rem'
                         }}></div>
                       </div>
@@ -582,99 +576,12 @@ export const Onboarding: React.FC = () => {
               </div>
             )}
 
-            {/* Step 4: Profile Emoji */}
-            {step === 4 && (
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-                  <div style={{
-                    height: '3rem',
-                    width: '3rem',
-                    borderRadius: '9999px',
-                    background: 'linear-gradient(135deg, #15803d 0%, #fbbf24 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}>
-                    <Smile size={24} color="#ffffff" />
-                  </div>
-                  <div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#ffffff', marginBottom: '0.25rem' }}>
-                      Pick Your Emoji
-                    </h2>
-                    <p style={{ fontSize: '0.875rem', color: ONBOARDING_MUTED, margin: 0 }}>
-                      Choose an emoji as your picture
-                    </p>
-                  </div>
-                </div>
+            {/* The old step 4 (an emoji avatar) was removed 2026-11-16 in hosted finPal: the house design standard has no
+                emoji in our UI. */}
 
-                <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                  <div style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '96px',
-                    height: '96px',
-                    borderRadius: '24px',
-                    background: 'rgba(21, 128, 61, 0.15)',
-                    border: '3px solid rgba(21, 128, 61, 0.3)',
-                    fontSize: '56px',
-                    lineHeight: 1,
-                    marginBottom: '0.75rem'
-                  }}>
-                    {formData.profile_emoji}
-                  </div>
-                  <p style={{ color: ONBOARDING_MUTED, fontSize: '0.875rem' }}>This will appear as your picture</p>
-                </div>
-
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(8, 1fr)',
-                  gap: '0.75rem'
-                }}>
-                  {profileEmojis.map((emoji) => {
-                    const isSelected = formData.profile_emoji === emoji;
-                    return (
-                      <button
-                        key={emoji}
-                        onClick={() => setFormData((prev) => ({ ...prev, profile_emoji: emoji }))}
-                        style={{
-                          padding: '0.75rem',
-                          borderRadius: '0.75rem',
-                          border: isSelected ? '2px solid #15803d' : `2px solid ${ONBOARDING_LINE}`,
-                          background: isSelected ? 'rgba(21, 128, 61, 0.1)' : 'rgba(15, 23, 42, 0.5)',
-                          cursor: 'pointer',
-                          fontSize: '1.75rem',
-                          lineHeight: 1,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          transition: 'all 0.2s',
-                          boxShadow: isSelected ? '0 4px 6px -1px rgba(21, 128, 61, 0.3)' : 'none'
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isSelected) {
-                            e.currentTarget.style.borderColor = ONBOARDING_MUTED;   // 5.99:1 — hover is MORE visible than rest
-                            e.currentTarget.style.background = 'rgba(15, 23, 42, 0.7)';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isSelected) {
-                            e.currentTarget.style.borderColor = ONBOARDING_LINE;
-                            e.currentTarget.style.background = 'rgba(15, 23, 42, 0.5)';
-                          }
-                        }}
-                      >
-                        {emoji}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Step 5: Learn as you go. Saves on the click (PUT /users/profile): the
-                onboarding endpoint does not take this field. Unanswered stays NULL, which reads as on. */}
-            {step === 5 && <LearnQuestion chosen={learnChoice} onChosen={setLearnChoice} />}
+            {/* Step 4 (2026-11-19): Learn as you go. Saves on the click (PUT /users/profile): the onboarding
+                endpoint does not take this field. Unanswered stays NULL, which reads as on. */}
+            {step === 4 && <LearnQuestion chosen={learnChoice} onChosen={setLearnChoice} />}
           </div>
 
           {/* Navigation Buttons */}
@@ -700,7 +607,7 @@ export const Onboarding: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
-                transition: 'all 0.2s',
+                transition: 'var(--t-ui)',
                 opacity: step === 1 ? 0.5 : 1
               }}
               onMouseEnter={(e) => {
@@ -720,14 +627,14 @@ export const Onboarding: React.FC = () => {
               Back
             </button>
 
-            {step < 5 ? (
+            {step < 4 ? (
               <button
                 onClick={handleNext}
                 style={{
                   padding: '0.75rem 1.5rem',
                   borderRadius: '0.5rem',
                   border: 'none',
-                  background: 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
+                  background: '#15803d',
                   color: '#ffffff',
                   fontSize: '0.9375rem',
                   fontWeight: '600',
@@ -735,11 +642,11 @@ export const Onboarding: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  transition: 'all 0.2s',
+                  transition: 'var(--t-ui)',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-1px)';
+                  /* no hover scale/lift (house design standard 2026-11-16) */
                   e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.2)';
                 }}
                 onMouseLeave={(e) => {
@@ -758,17 +665,17 @@ export const Onboarding: React.FC = () => {
                   padding: '0.75rem 1.5rem',
                   borderRadius: '0.5rem',
                   border: 'none',
-                  background: isLoading ? '#64748b' : 'linear-gradient(135deg, #15803d 0%, #166534 100%)',
+                  background: isLoading ? '#64748b' : '#15803d',
                   color: '#ffffff',
                   fontSize: '0.9375rem',
                   fontWeight: '600',
                   cursor: isLoading ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.2s',
+                  transition: 'var(--t-ui)',
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
                 }}
                 onMouseEnter={(e) => {
                   if (!isLoading) {
-                    e.currentTarget.style.transform = 'translateY(-1px)';
+                    /* no hover scale/lift (house design standard 2026-11-16) */
                     e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.2)';
                   }
                 }}

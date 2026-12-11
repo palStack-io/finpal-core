@@ -16,6 +16,13 @@ FINPAL_TO_POINTSPAL = {
     "restaurants": "dining",
     "restaurant": "dining",
     "food": "dining",
+    # finPal's own default names (2026-11-22): "Food & Dining" is the default parent category, and it mapped to
+    # "other", so dining spent there earned and was recommended as "everything else".
+    "food & dining": "dining",
+    "dining out": "dining",
+    "fast food": "dining",
+    "coffee shops": "dining",
+    "food delivery": "dining",
 
     # Transportation (split by sub-type where identifiable)
     "transportation": "gas",        # broad bucket defaults to gas

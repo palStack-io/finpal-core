@@ -298,6 +298,11 @@ class SyncStatus(Resource):
         }, 200
 
 
+def _card_name(opt: dict) -> str:
+    """A card with no nickname is named by its program (it used to answer "", and a client said "use your ."). """
+    return opt.get('card_nickname') or opt.get('program_name') or ''
+
+
 @points_ns.route('/sync')
 class SyncTrigger(Resource):
     @points_ns.doc('trigger_sync', security='Bearer')
@@ -410,13 +415,12 @@ class BestCard(Resource):
         user_id = get_jwt_identity()
         category = request.args.get('category', '').strip()
         if not category:
-            return {'message': 'category query param is required'}, 400
+            return {'message': 'Choose a category first.'}, 400
 
-        from src.modules.pointspal.service import build_optimizer
-        recommendations = build_optimizer(user_id)
-        match = next((r for r in recommendations if r['category'] == category), None)
+        from src.modules.pointspal.service import build_optimizer, find_category
+        match = find_category(build_optimizer(user_id), category)
         if not match:
-            return {'message': f'No cards found for category {category!r}'}, 404
+            return {'message': f'No cards cover {category} yet. Add one in your wallet to see a recommendation.'}, 404
         return match, 200
 
 
@@ -487,8 +491,35 @@ def _get_period_key(period: str) -> tuple:
     return 'monthly', f'{now.year}-{now.month:02d}'
 
 
-def _wallet_card_dict(card) -> dict:
+class _ReaderMoney:
+    """Point values are worked out in US dollars (every program's cents-per-point is USD); this restates them in the
+    reader's own currency so a pound or euro household never sees dollars printed with a £ or € (2026-11-21: Overview
+    showed "Rewards you hold £5,306.80" over cards reading "$2,077.6", the same dollars). The `_usd` fields stay as they
+    were for older clients; new fields carry the converted value and `value_currency`."""
+
+    def __init__(self, user_id):
+        from src.extensions import db
+        from src.models.user import User
+        from src.utils.currency_converter import RateTable
+        user = db.session.get(User, user_id)
+        self.code = (user.default_currency_code if user else None) or 'USD'
+        self._rates = RateTable() if self.code != 'USD' else None
+
+    def __call__(self, usd):
+        if self._rates is None:
+            return round(float(usd), 2)
+        from decimal import Decimal
+        return float(round(self._rates.convert(Decimal(str(usd)), 'USD', self.code), 2))
+
+
+def _reader_totals(user_id, total_usd, uplift):
+    money = _ReaderMoney(user_id)
+    return {'total_value': money(total_usd), 'max_redeemable': money(total_usd * uplift), 'value_currency': money.code}
+
+
+def _wallet_card_dict(card, money: '_ReaderMoney | None' = None) -> dict:
     """Transform UserCard → WalletCard shape expected by frontend."""
+    money = money or _ReaderMoney(card.user_id)
     from src.modules.pointspal.models import PointsEarnCategory, SpendPeriodTotal
     program = card.program
     issuer = program.issuer if program else ''
@@ -553,6 +584,11 @@ def _wallet_card_dict(card) -> dict:
         'last_four': card.last_four or '',
         'points': int(total_pts),
         'est_value_usd': est_value,
+        'est_value': money(est_value),
+        # The cash value (the program's base_cpp, else 1 cent): what the pointsPal home and All cards show, so the
+        # cards add up to the home's figure (2026-11-22 redesign). est_value stays the published-valuation one.
+        'cash_value': money(total_pts * ((program.base_cpp or 1.0) if program else 1.0) / 100),
+        'value_currency': money.code,
         'annual_fee': annual_fee or 0,
         'avg_rate_ytd': avg_rate,
         'verified_at': card.user_last_verified_at.isoformat() if card.user_last_verified_at else None,
@@ -596,8 +632,9 @@ class OverviewView(Resource):
         # Total value across all cards
         total_value = 0.0
         overview_cards = []
+        money = _ReaderMoney(user_id)
         for card in cards:
-            d = _wallet_card_dict(card)
+            d = _wallet_card_dict(card, money)
             total_value += d['est_value_usd']
             overview_cards.append({
                 'id': d['id'],
@@ -606,6 +643,7 @@ class OverviewView(Resource):
                 'issuer_color': d['issuer_color'],
                 'points': d['points'],
                 'est_value_usd': d['est_value_usd'],
+                'est_value': d['est_value'],
                 'annual_fee': d['annual_fee'],
                 'expiry_alert': d['expiry_alert'],
                 'stale': d['stale_status'] != 'ok',
@@ -686,6 +724,9 @@ class OverviewView(Resource):
 
         return {
             'total_value_usd': round(total_value, 2),
+            'total_value': money(total_value),
+            'max_redeemable': money(total_value * 1.25),
+            'value_currency': money.code,
             'pts_earned_this_month': int(pts_earned),
             'pts_missed_this_month': int(pts_missed),
             'active_cap_alerts': len(alerts),
@@ -697,6 +738,29 @@ class OverviewView(Resource):
         }, 200
 
 
+@pointspal_ns.route('/home')
+class HomeView(Resource):
+    @pointspal_ns.doc('home', security='Bearer')
+    @jwt_required()
+    def get(self):
+        """The pointsPal home (2026-11-22 redesign): every figure once, in the reader's currency."""
+        from src.modules.pointspal.home import home
+        return home(get_jwt_identity()), 200
+
+
+@pointspal_ns.route('/cards/<int:card_id>/page')
+class CardPageView(Resource):
+    @pointspal_ns.doc('card_page', security='Bearer')
+    @jwt_required()
+    def get(self, card_id):
+        """One card's page (2026-11-22 redesign)."""
+        from src.modules.pointspal.card_page import card_page
+        page = card_page(get_jwt_identity(), card_id)
+        if page is None:
+            return {'message': 'Card not found'}, 404
+        return page, 200
+
+
 @pointspal_ns.route('/caps')
 class CapsView(Resource):
     @pointspal_ns.doc('caps', security='Bearer')
@@ -704,51 +768,29 @@ class CapsView(Resource):
     def get(self):
         """Cap tracker: per-card per-category cap status."""
         user_id = get_jwt_identity()
-        period = request.args.get('period', 'monthly')
-        period_type, period_key = _get_period_key(period)
 
-        from src.modules.pointspal.models import UserCard, PointsEarnCategory, SpendPeriodTotal
+        # Each cap over its OWN period (pointsPal redesign 2026-11-22): the `period` query no longer relabels a cap.
+        # It stays accepted, so an older client's request still answers.
+        from src.modules.pointspal.models import UserCard
+        from src.modules.pointspal.caps import cap_rows
 
-        cards = UserCard.query.filter_by(user_id=user_id).all()
         results = []
-
-        for card in cards:
-            if not card.program_id:
-                continue
-            ecs = PointsEarnCategory.query.filter_by(program_id=card.program_id).all()
-            for ec in ecs:
-                if not ec.cap_amount:
-                    continue
-                spt = SpendPeriodTotal.query.filter_by(
-                    user_card_id=card.id,
-                    category=ec.category,
-                    period_type=period_type,
-                    period_key=period_key,
-                ).first()
-                spent = spt.total_spent if spt else 0.0
-                cap_pct = round((spent / ec.cap_amount) * 100, 1) if ec.cap_amount else 0
-                status = 'ok'
-                if cap_pct >= 100:
-                    status = 'capped'
-                elif cap_pct >= 80:
-                    status = 'warning'
-
-                effective_rate = ec.multiplier if status != 'capped' else (ec.multiplier_fallback or 1.0)
-                room_left = max(0, ec.cap_amount - spent) if ec.cap_amount else 0
-
+        money = _ReaderMoney(user_id)
+        for card in UserCard.query.filter_by(user_id=user_id).all():
+            for row in cap_rows(card, money=money):
                 results.append({
-                    'category': ec.category,
-                    'emoji': _CATEGORY_EMOJI.get(ec.category, '💳'),
-                    'card_name': card.card_nickname or '',
-                    'cap_amount': ec.cap_amount,
-                    'cap_period': period_type,
-                    'spent': round(spent, 2),
-                    'cap_pct': cap_pct,
-                    'status': status,
-                    'effective_rate': effective_rate,
-                    'normal_rate': ec.multiplier,
-                    'room_left': round(room_left, 2),
-                    'resets_at': '',
+                    'category': row['category'],
+                    'emoji': _CATEGORY_EMOJI.get(row['category'], '💳'),
+                    'card_name': card.card_nickname or (card.program.program_name if card.program else ''),
+                    'cap_amount': row['cap_amount'],
+                    'cap_period': row['cap_period'],
+                    'spent': row['spent'],
+                    'cap_pct': row['pct'],
+                    'status': row['status'],
+                    'effective_rate': row['multiplier'] if row['status'] != 'capped' else row['fallback'],
+                    'normal_rate': row['multiplier'],
+                    'room_left': row['room_left'],
+                    'resets_at': row['resets'],
                     'recommended_switch': None,
                 })
 
@@ -804,7 +846,8 @@ class FacadeCardList(Resource):
         user_id = get_jwt_identity()
         from src.modules.pointspal.models import UserCard
         cards = UserCard.query.filter_by(user_id=user_id).all()
-        return [_wallet_card_dict(c) for c in cards], 200
+        money = _ReaderMoney(get_jwt_identity())
+        return [_wallet_card_dict(c, money) for c in cards], 200
 
     @pointspal_ns.doc('add_wallet_card', security='Bearer')
     @pointspal_ns.expect(card_input)
@@ -939,11 +982,10 @@ class RecommendView(Resource):
         category = request.args.get('category', '').strip()
         amount = float(request.args.get('amount', 100))
         if not category:
-            return {'message': 'category param required'}, 400
+            return {'message': 'Choose a category first.'}, 400
 
-        from src.modules.pointspal.service import build_optimizer
-        recs = build_optimizer(user_id)
-        match = next((r for r in recs if r['category'] == category), None)
+        from src.modules.pointspal.service import build_optimizer, find_category
+        match = find_category(build_optimizer(user_id), category)
 
         if not match:
             return {'message': f'No cards found for {category!r}'}, 404
@@ -963,7 +1005,8 @@ class RecommendView(Resource):
                 'good' if i == 1 else 'ok'
             )
             all_cards.append({
-                'card_name': opt['card_nickname'] or '',
+                'card_name': _card_name(opt),
+                'cash_back': opt.get('currency_name') == 'Cash Back',
                 'program': opt['program_name'] or '',
                 'nominal_rate': opt.get('multiplier', 1.0),
                 'effective_rate': opt['multiplier'],
@@ -975,7 +1018,7 @@ class RecommendView(Resource):
             })
             if i == 0 and opt['cap_status'] == 'capped' and len(match['all_options']) > 1:
                 displaced = {
-                    'card_name': opt['card_nickname'] or '',
+                    'card_name': _card_name(opt),
                     'normal_rate': opt['multiplier'],
                     'status': 'capped',
                     'cap_note': f'Cap at {opt.get("cap_pct", 100):.0f}%',
@@ -985,7 +1028,8 @@ class RecommendView(Resource):
             'category': category,
             'amount': amount,
             'winner': {
-                'card_name': best['card_nickname'] or '',
+                'card_name': _card_name(best),
+                'cash_back': best.get('currency_name') == 'Cash Back',
                 'pts_earned': winner_pts,
                 'value_usd': winner_value,
                 'effective_rate': best['multiplier'],
@@ -1109,8 +1153,10 @@ class RedeemView(Resource):
         return {
             'total_value_usd': round(total_value, 2),
             'max_redeemable_usd': round(total_value * 1.4, 2),
+            **_reader_totals(user_id, total_value, 1.4),
             'total_points': total_pts,
             'card_count': len(cards),
             'programs': list(programs_map.values()),
             'tips': tips,
         }, 200
+

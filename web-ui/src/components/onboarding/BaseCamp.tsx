@@ -1,3 +1,4 @@
+import { ServerCopy } from '../common/Data';
 import React from 'react';
 
 import { useDataStatement } from '../../hooks/useDataStatement';
@@ -46,7 +47,7 @@ export const BaseCamp: React.FC<{ onStart: () => void; starting?: boolean }> = (
           {acts.map((act) => (
             <li key={act.slug} style={actRow}>
               <CoinDisc size={20} />
-              <span style={{ ...body, margin: 0 }}>{act.title}</span>
+              <span style={{ ...body, margin: 0 }}><ServerCopy>{act.title}</ServerCopy></span>
             </li>
           ))}
         </ul>
@@ -82,11 +83,11 @@ const CARD_BG = 'rgba(148, 163, 184, 0.08)';
 const CARD_LINE = 'rgba(148, 163, 184, 0.22)';
 
 const heading: React.CSSProperties = {
-  fontSize: '1.5rem', fontWeight: 700, color: INK,
+  fontSize: '1.5rem', fontWeight: 600, color: INK,
   margin: '0 0 0.75rem', lineHeight: 1.25,
 };
 const body: React.CSSProperties = {
-  fontSize: '0.95rem', lineHeight: 1.6, color: BODY,
+  fontSize: '16px', lineHeight: 1.6, color: BODY,
   margin: '0 0 0.75rem',
 };
 const actRow: React.CSSProperties = {

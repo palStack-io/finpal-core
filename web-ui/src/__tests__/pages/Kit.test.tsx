@@ -45,6 +45,15 @@ describe('Your kit', () => {
     vi.mocked(coinService.getWallet).mockResolvedValue(WALLET as never);
   });
 
+  it('Wave 3: says what is next in the hero, keeps the coins to one quiet line, and folds owned pieces', async () => {
+    render(<Kit />);
+    const hero = await screen.findByTestId('kit-hero');
+    expect(hero).toHaveTextContent('Next:');
+    expect(hero).toHaveTextContent('headlamp');
+    expect(screen.getByTestId('kit-coins')).toHaveTextContent('540 coins');
+    expect(screen.getByText('Yours (1)').closest('details')).not.toHaveAttribute('open');
+  });
+
   it('renders at all', async () => {
     render(<Kit />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Your kit' }))
@@ -69,7 +78,8 @@ describe('Your kit', () => {
 
     // It lives in the "what else" list now (FINPAL-30) — the point stands
     // wherever it is drawn: the title, and not one word finPal cannot justify.
-    const row = screen.getByTestId('act-open-has_a_goal');
+    // The hero (and its h1) is drawn before the wallet arrives, so wait for the row itself.
+    const row = await screen.findByTestId('act-open-has_a_goal');
     expect(row.textContent).toContain('Name what you are working toward');
     expect(row.querySelector('p')).toBeNull();
   });
@@ -107,11 +117,14 @@ describe('Your kit', () => {
       render(<Kit />);
       await screen.findByRole('heading', { level: 1, name: 'Your kit' });
 
-      for (const a of WALLET.acts) {
-        const drawn = screen.queryByTestId(`act-${a.slug}`)
-          ?? screen.queryByTestId(`act-open-${a.slug}`);
-        expect(drawn, `${a.slug} is drawn in neither list`).toBeTruthy();
-      }
+      // The lists arrive after the heading; on a loaded builder the loop ran before them (2026-11-22, flaky on llm).
+      await waitFor(() => {
+        for (const a of WALLET.acts) {
+          const drawn = screen.queryByTestId(`act-${a.slug}`)
+            ?? screen.queryByTestId(`act-open-${a.slug}`);
+          expect(drawn, `${a.slug} is drawn in neither list`).toBeTruthy();
+        }
+      });
     });
 
   it('*** DRAWS NO HEADING OVER AN EMPTY LIST ***', async () => {
@@ -214,5 +227,18 @@ describe('badges', () => {
     render(<Kit />);
     await screen.findByRole('heading', { level: 1, name: 'Your kit' });
     expect(screen.queryByTestId('badges')).toBeNull();
+  });
+});
+
+describe('a brand-new self-host with no wallet rows', () => {
+  it('draws the empty state: no NaN, no undefined, and no "every piece is yours" for a shop with nothing in it', async () => {
+    vi.mocked(coinService.getWallet).mockResolvedValue(
+      { earned: 0, balance: 0, acts: [], gear: [], badges: [] } as never);
+    const { container } = render(<Kit />);
+    await screen.findByRole('heading', { level: 1, name: 'Your kit' });
+    expect(screen.getByTestId('kit-coins')).toHaveTextContent('0 coins');
+    expect(screen.queryByText('Every piece is yours.')).toBeNull();
+    expect(screen.queryByText(/^Yours \(/)).toBeNull();
+    expect(container.textContent).not.toMatch(/NaN|undefined|Infinity/);
   });
 });

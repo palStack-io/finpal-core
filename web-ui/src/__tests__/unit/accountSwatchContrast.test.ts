@@ -128,8 +128,11 @@ describe('the account icon is legible on its own tint', () => {
     // The mechanism matters as much as the ratio — see the two wrong fixes in the header.
     // A render-time decision cannot work here, and a filter is invisible to the gate.
     const page = read('src/pages/Accounts.tsx');
-    expect(page).toMatch(/ACCOUNT_SWATCH_TINT_ALPHA/);
-    expect(page).toMatch(/color: 'var\(--text-primary\)'/);
+    // Core catch-up Task 8 (premium's Wave 1): the account icon is the shared ListRow tile, whose glyph is the ink
+    // TOKEN in CSS.
+    const css = read('src/styles/revamp.css');
+    expect(page).toMatch(/<ListRow/);
+    expect(css).toMatch(/\.fp-list-row__icon \{[^}]*color: var\(--g-ink\)/);
     expect(page).not.toMatch(/filter: *brightness/);
   });
 });

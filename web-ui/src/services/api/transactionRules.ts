@@ -26,6 +26,16 @@ export interface TransactionRule {
   is_system?: boolean;
 }
 
+/** How a rule is doing on this month's real transactions (server: `src/services/transaction_rule/activity.py`). */
+export type RuleState = 'working' | 'waiting' | 'paused';
+export interface RuleActivity {
+  window: { key: 'month'; start: string; end: string };
+  /** Distinct transactions any active rule matched this month (two rules on one row count it once). */
+  matched_transactions: number;
+  counts: Record<RuleState, number>;
+  rules: { id: number; matched: number; state: RuleState }[];
+}
+
 export interface TransactionRulesResponse {
   rules: TransactionRule[];
 }
@@ -108,6 +118,12 @@ export const transactionRulesApi = {
   // Get rule statistics
   getStats: async (): Promise<{ success: boolean; stats: { total_rules: number; active_rules: number; inactive_rules: number; total_matches: number; most_used_rules: any[] } }> => {
     const response = await api.get('/api/v1/transaction-rules/stats');
+    return response.data;
+  },
+
+  // This month's matches per rule (reads only; no counter moves)
+  activity: async (): Promise<RuleActivity> => {
+    const response = await api.get<RuleActivity>('/api/v1/transaction-rules/activity');
     return response.data;
   },
 };
