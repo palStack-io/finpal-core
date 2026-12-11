@@ -25,6 +25,8 @@ test('a signed-in user reaches Goals from the sidebar', async ({ page }) => {
   await pageIsLoaded(page, /Goals/);
 });
 
+// Since the core catch-up (Task 8) the hero's range labels every goal by name too (an SVG label inside a button),
+// so a goal is found by its card's heading, and a card is the goal's own `article` (the list also has a goal-* id).
 test('the seeded goals render with the SERVER’s progress', async ({ page }) => {
   await page.goto('/goals');
   await pageIsLoaded(page, /Goals/);
@@ -33,10 +35,10 @@ test('the seeded goals render with the SERVER’s progress', async ({ page }) =>
   // goals rendered" would pass with the achieved one missing and the badge
   // untested. The summits reached fold under their own line (Goals option A), so open it first.
   await page.getByTestId('goal-summits').locator('summary').click();
-  await expect(page.getByText(/Pay off the/)).toBeVisible();
-  await expect(page.getByText('Emergency fund')).toBeVisible();
-  await expect(page.getByText('New laptop')).toBeVisible();
-  await expect(page.getByText('Holiday fund')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Pay off the/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Emergency fund' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New laptop' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Holiday fund' })).toBeVisible();
 
   // *** THE PERCENTAGE IS THE SERVER'S AND MUST NOT BE 0% OR 100% ON A SEEDED
   // DEMO. *** An empty bar is indistinguishable from a figure that never
@@ -81,7 +83,7 @@ test('the contribution breakdown names two payers and flags imports', async ({
   await pageIsLoaded(page, /Goals/);
 
   // The Emergency fund is the linked household goal on the co-owned account.
-  const card = page.locator('[data-testid^="goal-"]', {
+  const card = page.locator('article[data-testid^="goal-"]', {
     has: page.getByText('Emergency fund'),
   });
   // The breakdown sits in the row's Details fold (Goals option A).
@@ -109,11 +111,11 @@ test('creating a goal persists it and it survives a reload', async ({
   await page.getByLabel(/Target amount/).fill('1500');
   await page.getByRole('button', { name: /Create goal/ }).click();
 
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
 
   await page.reload();
   await pageIsLoaded(page, /Goals/);
-  await expect(page.getByText(name), 'the goal did not survive a reload').toBeVisible();
+  await expect(page.getByRole('heading', { name }), 'the goal did not survive a reload').toBeVisible();
 
   // Clean up, so the suite can run twice — and so the next run's counts hold.
   //
@@ -128,7 +130,7 @@ test('creating a goal persists it and it survives a reload', async ({
   // Driving the REAL path rather than restoring the old label also buys the
   // confirm flow its only coverage: that the first click ARMS rather than
   // deletes, which is the entire point of the safety fix.
-  const created = page.locator('[data-testid^="goal-"]', {
+  const created = page.locator('article[data-testid^="goal-"]', {
     has: page.getByText(name),
   });
   // Edit lives in the row's options menu ("Options for <name>").
@@ -167,9 +169,9 @@ test('a goal delete can be called off, and calling it off keeps the goal', async
   await page.getByLabel('Name').fill(name);
   await page.getByLabel(/Target amount/).fill('900');
   await page.getByRole('button', { name: /Create goal/ }).click();
-  await expect(page.getByText(name)).toBeVisible();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
 
-  const created = page.locator('[data-testid^="goal-"]', {
+  const created = page.locator('article[data-testid^="goal-"]', {
     has: page.getByText(name),
   });
   // Edit lives in the row's options menu ("Options for <name>").
@@ -183,7 +185,7 @@ test('a goal delete can be called off, and calling it off keeps the goal', async
   // round trip distinguishes "kept" from "deleted and still drawn".
   await page.reload();
   await pageIsLoaded(page, /Goals/);
-  await expect(page.getByText(name), 'Keep it deleted the goal anyway').toBeVisible();
+  await expect(page.getByRole('heading', { name }), 'Keep it deleted the goal anyway').toBeVisible();
 
   // and now really remove it, so the suite can run twice
   // Edit lives in the row's options menu ("Options for <name>").
