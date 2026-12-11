@@ -4,7 +4,6 @@ import { accountService, type AccountSummary } from '../services/accountService'
 import { useToast } from '../contexts/ToastContext';
 import { useAuthStore } from '../store/authStore';
 import { formatMoney, Money, tabular } from '../styles/money';
-import { getBranding } from '../config/branding';
 import { getDefaultColorForType, ACCOUNT_SWATCH_TINT_ALPHA } from '../constants/accountColors';
 import { SlidePanel } from '../components/SlidePanel';
 import { AddAccountForm } from '../components/forms/AddAccountForm';
@@ -85,7 +84,6 @@ export const Accounts = () => {
   useSurfaceCoins('accounts');
   const { showToast } = useToast();
   const { user } = useAuthStore();
-  const branding = getBranding(user?.default_currency_code || 'USD');
   const [showBalances, setShowBalances] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -741,11 +739,6 @@ export const Accounts = () => {
           }}
           accounts={accounts}
         />
-
-          {/* Footer */}
-          <div className="fp-page-footer">
-            Part of {branding.parentBrand} ecosystem
-          </div>
       </div>
       </div>
     </>

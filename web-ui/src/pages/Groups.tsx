@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Users, DollarSign, ArrowRight, X, Search, Mail } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
-import { getBranding } from '../config/branding';
 import { groupsApi, type Group } from '../services/api/groups';
 import { SlidePanel } from '../components/SlidePanel';
 import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, flexColGap20, sectionHeaderStyle, pageContainerStyle, pageMaxWidthStyle, cardStyle, tableStyle } from '../styles/layoutStyles';
@@ -460,7 +459,6 @@ const tinyMetaStyle: React.CSSProperties = { color: 'var(--text-muted)', fontSiz
 export const Groups: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const branding = getBranding(user?.default_currency_code || 'USD');
 
   const [groups, setGroups] = useState<Group[]>([]);
   /* The settlement is attributed by user id, never by display name — see
@@ -961,11 +959,6 @@ export const Groups: React.FC = () => {
                 </p>
               </div>
             </div>
-          </div>
-
-          {/* Footer */}
-          <div className="fp-page-footer">
-            Part of {branding.parentBrand} ecosystem
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { CoinAwardProvider } from './contexts/CoinAwardContext';
 import { CoinAwardContainer } from './components/coins/CoinAwardContainer';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { Sidebar } from './components/layout/Sidebar';
+import { PageFooter } from './components/layout/PageFooter';
 import { useAuthStore } from './store/authStore';
 import { api } from './services/api';
 import { moduleRegistry } from './modules';
@@ -142,6 +143,8 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           reader does not read the page underneath the open navigation. */}
       <main className="main-content" aria-hidden={drawerOpen || undefined}>
         {children}
+        {/* The one footer under every signed-in page: the palStack line and the not-advice line (2026-12-10). */}
+        <PageFooter />
       </main>
     </div>
   );

@@ -3,7 +3,6 @@ import { Search, Plus, ArrowUpRight, ArrowDownRight, Calendar, Edit, Trash2, Loa
 import { transactionsApi, Transaction, TransactionPagination } from '../services/api/transactions';
 import { useAuthStore } from '../store/authStore';
 import { formatMoney, Money, moneyStyle, tabular } from '../styles/money';
-import { getBranding } from '../config/branding';
 import { SlidePanel } from '../components/SlidePanel';
 import { AddTransactionForm } from '../components/forms/AddTransactionForm';
 import { TotalsRow } from '../components/dashboard/TotalsRow';
@@ -47,7 +46,6 @@ export const Transactions: React.FC = () => {
   // still gets its moment on the next paint (D-106's shape).
   useSurfaceCoins('transactions');
   const { user } = useAuthStore();
-  const branding = getBranding(user?.default_currency_code || 'USD');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -621,11 +619,6 @@ export const Transactions: React.FC = () => {
               </div>
             </>
           )}
-
-          {/* Footer */}
-          <div className="fp-page-footer">
-            Part of {branding.parentBrand} ecosystem
-          </div>
         </div>
       </div>
 

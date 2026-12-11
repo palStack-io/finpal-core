@@ -164,14 +164,6 @@ describe('the classes reconciled in this slice match what ships', () => {
     expect(rule).not.toMatch(/#0f172a/);
   });
 
-  it('.fp-page-footer is centred text, not a right-aligned dialog footer', () => {
-    // Core's footer rule sits in core-legacy.css until the footer is ported (2026-12 catch-up).
-    const css = THEME + readFileSync(join(SRC, 'styles', 'core-legacy.css'), 'utf8');
-    const rule = css.match(/\.fp-page-footer \{[^}]*\}/)?.[0] ?? '';
-    expect(rule).toMatch(/text-align:\s*center/);
-    expect(rule).not.toMatch(/justify-content:\s*flex-end/);
-  });
-
   it('.fp-error-banner carries no bottom margin of its own', () => {
     // Four of its five inline twins had none; baking 20px in is what made it
     // un-adoptable without moving four layouts.
