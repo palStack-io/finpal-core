@@ -399,8 +399,15 @@ class GoalList(Resource):
             dirty = _stamp(goal, svc) or dirty
         if dirty:
             db.session.commit()
-        return {'success': True,
-                'goals': [_serialize(g, svc) for g in goals]}, 200
+        body = {'success': True, 'goals': [_serialize(g, svc) for g in goals]}
+        # `?summary=1` (opt-in, so the plain list is unchanged): the Goals hero's three totals
+        # (`src/services/goal/summary.py`), over the same goals the list returns, in the reader's currency.
+        if request.args.get('summary') in ('1', 'true'):
+            from src.models.user import User
+            from src.services.goal.summary import goals_summary
+            reader = db.session.get(User, caller)
+            body['summary'] = goals_summary(goals, svc, getattr(reader, 'default_currency_code', None))
+        return body, 200
 
     @ns.doc('create_goal', security='Bearer')
     @ns.expect(goal_model)
