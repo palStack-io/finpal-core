@@ -112,29 +112,15 @@ describe('the rail', () => {
   const rail = () => readFileSync(
     join(process.cwd(), 'src/components/layout/Sidebar.tsx'), 'utf8');
 
-  it('sends "View basecamp" to /basecamp, not /settings — renamed from Profile (owner, 2026-09-26)', () => {
+  it('the profile menu under the name holds Basecamp, Kit and Settings (Navigation A, core 2026-12-11)', () => {
     const src = rail();
-    expect(src).toContain("navigate('/basecamp')");
-    expect(src).toContain('View basecamp');
-    expect(src).not.toContain('View profile</div>');
-    /* The header specifically — Settings is still reachable from the nav. */
-    const header = src.slice(src.indexOf('user-profile-header'),
-                             src.indexOf('user-profile-header') + 200);
-    expect(header).not.toContain("navigate('/settings')");
+    expect(src).toContain('<NavLink to="/basecamp" className="profile-menu__item">');
+    expect(src).toContain('<NavLink to="/kit" className="profile-menu__item">');
+    expect(src).toContain('<NavLink to="/settings" className="profile-menu__item">');
   });
 
-  it('shows at most TWO badges, newest first', () => {
-    /* A third wraps the line and the rail has no vertical room to give. */
-    expect(rail()).toMatch(/badges\.slice\(0,\s*2\)/);
-  });
-
-  it('LABELS each disc rather than relying on a hover tooltip', () => {
-    /* *** `GoalStrip` NEXT DOOR CARRIES ITS MEANING IN `title` ALONE, WHICH
-       DOES NOT EXIST ON TOUCH *** — so on every phone that row is
-       permanently unexplained. `BadgeIcon`'s `title` prop sets `aria-label`
-       as well, which is the real affordance; this asserts the rail passes
-       it rather than rendering bare discs. */
-    expect(rail()).toMatch(/<BadgeIcon[^>]*title=\{b\.title\}/s);
+  it('shows no badge discs in the rail any more: they live on Basecamp (hosted finPal 2026-11-21)', () => {
+    expect(rail()).not.toMatch(/<BadgeIcon/);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { act } from 'react';
 import { Sidebar } from '../../components/layout/Sidebar';
@@ -95,7 +95,7 @@ describe('Sidebar — modules section', () => {
   });
 });
 
-describe('Sidebar — Learn near the top (UX audit 2026-11-20 P1-1)', () => {
+describe('Sidebar — Navigation A (hosted finPal 2026-11-21, core 2026-12-11)', () => {
   afterEach(() => {
     localStorage.clear();
     act(() => { useAuthStore.getState().logout(); });
@@ -110,26 +110,39 @@ describe('Sidebar — Learn near the top (UX audit 2026-11-20 P1-1)', () => {
       'token', 'refresh',
     );
   });
+  const railHrefs = () => Array.from(document.querySelectorAll('.sidebar-nav a.nav-item')).map((a) => a.getAttribute('href'));
 
-  it('puts a plain "Learn" link second, right after Dashboard, not under Modules', () => {
+  it('Sidebar lists the core menu in order and has no Ask item', () => {
     signIn({ modules: ['learnpal'] });
     renderSidebar();
-    const links = screen.getAllByRole('link').map((a) => a.textContent?.trim());
-    expect(links.indexOf('Learn')).toBe(links.indexOf('Dashboard') + 1);
-    expect(screen.getByRole('link', { name: 'Learn' }).getAttribute('href')).toBe('/learnpal');
-    expect(screen.queryByText('learnPal')).not.toBeInTheDocument();
-    // learnPal was the only module: no empty Modules heading is left behind.
-    expect(screen.queryByText('Modules')).not.toBeInTheDocument();
+    expect(railHrefs()).toEqual(['/dashboard', '/transactions', '/budgets', '/analytics', '/accounts', '/goals', '/learnpal', '/groups']);
+    // Folded into page tabs and Settings, so they leave the rail; the routes still answer.
+    for (const gone of ['/categories', '/rules', '/review', '/recurring', '/investments', '/ask']) expect(railHrefs()).not.toContain(gone);
+    expect(screen.queryByText('Ask')).toBeNull();
+    // One list, no group headings; learnPal is the Learn item, so no Modules heading is left behind.
+    for (const old of ['Money', 'Plan', 'Insight', 'Shared', 'Modules']) expect(screen.queryByText(old)).toBeNull();
   });
 
-  it('has no Learn link when the module is off or hidden', () => {
+  it('profile menu holds Basecamp, Kit, Settings', () => {
+    signIn({ modules: ['learnpal'] });
+    renderSidebar();
+    expect(document.getElementById('profile-menu-panel')).toBeNull();
+    fireEvent.click(document.querySelector('.profile-menu__button') as HTMLElement);
+    const panel = document.getElementById('profile-menu-panel')!;
+    expect(Array.from(panel.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual(['/basecamp', '/kit', '/settings']);
+    expect(panel.querySelector('button')?.textContent).toMatch(/Switch to light mode/);   // the mock theme is dark
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.getElementById('profile-menu-panel')).toBeNull();
+  });
+
+  it('has no Learn item when learnPal is not installed or the person hid it', () => {
     signIn({ modules: [] });
     const { unmount } = renderSidebar();
-    expect(screen.queryByRole('link', { name: 'Learn' })).not.toBeInTheDocument();
+    expect(railHrefs()).not.toContain('/learnpal');
     unmount();
     act(() => { useAuthStore.getState().logout(); });
     signIn({ modules: ['learnpal'], hidden_modules: ['learnpal'] });
     renderSidebar();
-    expect(screen.queryByRole('link', { name: 'Learn' })).not.toBeInTheDocument();
+    expect(railHrefs()).not.toContain('/learnpal');
   });
 });

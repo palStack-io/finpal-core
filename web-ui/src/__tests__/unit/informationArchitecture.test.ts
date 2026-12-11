@@ -33,8 +33,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const SRC = resolve(process.cwd(), 'src');
+// FINPAL_MOBILE_DIR points at another phone checkout (a worktree); by default the monorepo's finPal/mobile.
 const MOBILE_MORE = resolve(
-  process.cwd(), '../../mobile/app/(tabs)/more.tsx');
+  process.env.FINPAL_MOBILE_DIR ?? resolve(process.cwd(), '../../mobile'), 'app/(tabs)/more.tsx');
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -109,8 +110,8 @@ describe('the two clients share one nav vocabulary', () => {
   const web = headingsOf(readFileSync(
     join(SRC, 'components/layout/Sidebar.tsx'), 'utf8'));
 
-  it('web declares the five groups, in order', () => {
-    expect(web).toEqual(['Money', 'Plan', 'Insight', 'Shared', 'Modules']);
+  it('web declares Navigation A\'s vocabulary (one menu, then Modules; core 2026-12-11)', () => {
+    expect(web).toEqual(['Menu', 'Modules']);
   });
 
   // Reading across the repo boundary is deliberate: mobile lives in the OUTER

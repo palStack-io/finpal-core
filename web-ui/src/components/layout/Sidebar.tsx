@@ -1,81 +1,117 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack,
   LayoutDashboard,
   ArrowLeftRight,
   Wallet,
   Target,
   TrendingUp,
   Users,
-  LineChart,
-  Settings,
-  Repeat,
-  Tags,
-  Filter,
   Flag,
-  ListChecks,
   Sun,
   Moon,
   LogOut,
   ChevronRight,
+  ChevronDown,
   GraduationCap,
 } from 'lucide-react';
+import { Data } from '../common/Data';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuthStore } from '../../store/authStore';
 import { moduleRegistry } from '../../modules';
 import { MODULE_SLUG as LEARN_SLUG } from '../../modules/learnpal/manifest';
 import { useReviewStore } from '../../store/reviewStore';
 import type { ModuleManifest } from '../../modules/registry';
-import { useBadges, useCoinBalance, useOpenSurfaces } from '../../contexts/CoinAwardContext';
-import { BadgeIcon } from '../BadgeIcon';
+import { useCoinBalance, useOpenSurfaces } from '../../contexts/CoinAwardContext';
 import { Cairn } from '../Cairn';
 
-/**
- * The nav is grouped by WHAT YOU ARE DOING, and the headings are shared with
- * mobile's `more.tsx` so the two clients answer "where do I find X?" the same way.
- * `iaParity.test.ts` fails if these five headings and the mobile ones diverge.
- *
- * Categories, Recurring and Rules live here rather than inside Settings: they are
- * features, not preferences, and Settings had grown to twelve tabs in a
- * ~1,250-line file. See docs/superpowers/specs/2026-08-07-finpal-ia-and-mobile-parity-design.md.
- */
-export const NAV_GROUP_HEADINGS = ['Money', 'Plan', 'Insight', 'Shared', 'Modules'] as const;
+/** The avatar is the person's own emoji when they picked one (their content, not our copy), else their initials. */
+const initials = (name?: string | null) =>
+  (name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '·';
 
+/**
+ * The rail's vocabulary, shared with the phone's Menu tab (`app/(tabs)/more.tsx`); `informationArchitecture.test.ts`
+ * fails if the two diverge.
+ */
+export const NAV_GROUP_HEADINGS = ['Menu', 'Modules'] as const;
+
+/*
+ * *** NAVIGATION A (hosted finPal 2026-11-21; core 2026-12-11). *** One list, no group headings: the pages, with Learn
+ * after Goals when learnPal is on. Review and Recurring are tabs on Transactions, Investments a tab on Accounts,
+ * Categories and Rules sit in Settings ("Categories and rules"), and Basecamp, Kit and Settings are in the menu under
+ * the person's name. Every old route still answers. Core has no Ask, so the list starts at the Dashboard, which is where
+ * sign-in lands.
+ */
 const navGroups = [
   {
-    heading: 'Money',
+    heading: 'Menu',
     items: [
       { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
       { name: 'Transactions', path: '/transactions', icon: ArrowLeftRight },
-      { name: 'Accounts', path: '/accounts', icon: Wallet },
-      // Investments is spliced in here when the feature is on — see the render.
-    ],
-  },
-  {
-    heading: 'Plan',
-    items: [
       { name: 'Budgets', path: '/budgets', icon: Target },
+      { name: 'Analytics', path: '/analytics', icon: TrendingUp },
+      { name: 'Accounts', path: '/accounts', icon: Wallet },
       { name: 'Goals', path: '/goals', icon: Flag },
-      { name: 'Recurring', path: '/recurring', icon: Repeat },
-      { name: 'Categories', path: '/categories', icon: Tags },
-      { name: 'Rules', path: '/rules', icon: Filter },
-      // Carries the only badge in the rail — see the render. It sits in Plan
-      // rather than in a heading of its own because NAV_GROUP_HEADINGS is
-      // mirrored by mobile and compared by a test: a sixth heading here would
-      // be a silent parity break, and "keep your setup straight" is what this
-      // group already is.
-      { name: 'Review', path: '/review', icon: ListChecks },
-      // *** ALSO IN `Plan`, AND FOR THE SAME REASON AS Review ABOVE. ***
-      // NAV_GROUP_HEADINGS is mirrored by mobile and compared by a test, so a
-      // sixth heading here is a silent parity break. Kit belongs beside Review
-      // anyway: Review is where coins are earned and Kit is where they go.
-      { name: 'Kit', path: '/kit', icon: Backpack },
+      { name: 'Groups', path: '/groups', icon: Users },
     ],
   },
-  { heading: 'Insight', items: [{ name: 'Analytics', path: '/analytics', icon: TrendingUp }] },
-  { heading: 'Shared', items: [{ name: 'Groups', path: '/groups', icon: Users }] },
 ];
+
+/** Learn goes after Goals, only when learnPal is on and not hidden (its range and lessons are linked from Learn). */
+const LEARN_ITEM = { name: 'Learn', path: `/${LEARN_SLUG}`, icon: GraduationCap };
+
+/**
+ * The menu under the person's name: Basecamp, Kit (with the coins to spend), Settings and the theme. Hosted finPal
+ * moved Basecamp and Kit onto Learn's "Your climb"; core keeps them here until its Learn has that card.
+ * A disclosure, not an ARIA menu: real links in a list; Escape and an outside click close it, and focus returns.
+ */
+const ProfileMenu: React.FC<{
+  name: React.ReactNode; initials: string; coins: number | null; theme: string; onToggleTheme: () => void;
+}> = ({ name, initials: ini, coins, theme, onToggleTheme }) => {
+  const [open, setOpen] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const location = useLocation();
+  React.useEffect(() => { setOpen(false); }, [location.pathname]);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); button.current?.focus(); } };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <div className="profile-menu" ref={box}>
+      <button ref={button} type="button" className="profile-menu__button" data-rail-keep-open aria-expanded={open}
+        aria-controls="profile-menu-panel" onClick={() => setOpen((o) => !o)}>
+        <span className="user-avatar" aria-hidden="true">{ini}</span>
+        <span className="profile-menu__name">{name}</span>
+        <ChevronDown size={16} aria-hidden="true" className="profile-menu__chev" />
+      </button>
+      {open && (
+        <div id="profile-menu-panel" className="profile-menu__panel">
+          <NavLink to="/basecamp" className="profile-menu__item">Basecamp</NavLink>
+          <NavLink to="/kit" className="profile-menu__item">
+            Kit
+            {/* The purse: ambient text, not an alert pill; absent when not asked yet (null) and at zero. */}
+            {coins !== null && coins > 0 && (
+              <span aria-label={`${coins} coins to spend`}
+                style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 600, color: 'var(--status-warn)' }}>
+                {coins.toLocaleString()}
+              </span>
+            )}
+          </NavLink>
+          <NavLink to="/settings" className="profile-menu__item">Settings</NavLink>
+          <button type="button" className="profile-menu__item" data-rail-keep-open onClick={onToggleTheme}>
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            {theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
 
 /*
  * *** THE RAIL'S SECTION HEADINGS WERE 1.52:1 IN LIGHT AND 2.61:1 IN DARK —
@@ -101,7 +137,7 @@ const navGroupHeadingStyle: React.CSSProperties = {
   color: 'var(--text-secondary)',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
-  fontFamily: "'Bricolage Grotesque', sans-serif",
+  fontFamily: 'var(--font-sans)',
 };
 
 const NavGroupHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -176,7 +212,7 @@ const ModuleNavSection: React.FC<{ manifest: ModuleManifest }> = ({ manifest }) 
         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
       >
         <span style={{ fontSize: 14, lineHeight: 1 }}>{manifest.icon}</span>
-        <span style={{ flex: 1, fontSize: 13, fontWeight: 600, fontFamily: "'Bricolage Grotesque', sans-serif" }}>
+        <span style={{ flex: 1, fontSize: 13, fontWeight: 600, fontFamily: 'var(--font-sans)' }}>
           {manifest.label}
         </span>
         {/* `opacity: 0.6` put this at 2.53:1 in light against a 3:1 floor for a
@@ -218,7 +254,7 @@ const ModuleNavSection: React.FC<{ manifest: ModuleManifest }> = ({ manifest }) 
                       <span style={{
                         marginLeft: 'auto', background: 'var(--re600)', color: '#fff',
                         borderRadius: 20, fontSize: 10, fontWeight: 700,
-                        padding: '1px 6px', fontFamily: "'Bricolage Grotesque', sans-serif",
+                        padding: '1px 6px', fontFamily: 'var(--font-sans)',
                       }}>
                         {alertCount}
                       </span>
@@ -308,10 +344,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const learnInRail = !!user?.modules?.includes(LEARN_SLUG) && !(user?.hidden_modules ?? []).includes(LEARN_SLUG);
 
   const coinBalance = useCoinBalance();
-  /* Newest first, already sorted by the provider. TWO, because a third would
-     wrap the line and the rail has no vertical room to give. */
-  const badges = useBadges();
-  const recentBadges = badges.slice(0, 2);
   const openSurfaces = useOpenSurfaces();
 
   /**
@@ -368,30 +400,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               momentum; "3 of 47" is a report card, and a permanent "0" badge
               would nag about a job already done. `null` means "not asked yet"
               and must not render as 0 — claiming an all-clear the app has not
-              earned. */}
-          {/* *** THE PURSE, AND IT IS TEXT RATHER THAN A PILL ON PURPOSE. ***
-              The Review badge beside it is a pill because it is an ALERT —
-              something is waiting for you. A balance is ambient information,
-              so it takes no background and invents no colour.
-              `var(--status-warn)` is the amber ROLE token and is MEASURED in
-              both themes: #8A6A2F at 5.02:1 on the light card, #E8B872 at
-              8.9:1 on #16241A. (`--kt-seg-4` used raw in LIGHT is the 3.06:1
-              trap the kit file warns about; this is not that.)
-              Absent when null, and absent at zero — same rule as the badge:
-              null is "not asked yet" and a confident 0 is a claim the app has
-              not earned. */}
-          {item.path === '/kit' && coinBalance !== null && coinBalance > 0 && (
-            <span
-              aria-label={`${coinBalance} coins to spend`}
-              style={{
-                marginLeft: 'auto', fontSize: 12, fontWeight: 700,
-                color: 'var(--status-warn)', letterSpacing: '0.01em',
-              }}
-            >
-              {coinBalance.toLocaleString()}
-            </span>
-          )}
-          {item.path === '/review' && reviewTotal !== null && reviewTotal > 0 && (
+              earned. Needs review is a tab on Transactions now (Navigation A),
+              so its count rides that item. */}
+          {item.path === '/transactions' && reviewTotal !== null && reviewTotal > 0 && (
             <span
               aria-label={`${reviewTotal} to review`}
               style={{
@@ -424,104 +435,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
          header and the module links in one place, rather than threading onClose
          through five call sites and missing one. */
       onClick={onClose ? (e) => {
-          if ((e.target as HTMLElement).closest('a,button')) onClose();
+          const el = e.target as HTMLElement;
+          // The profile menu's own toggle opens a menu; it must not close the phone drawer.
+          if (el.closest('[data-rail-keep-open]')) return;
+          if (el.closest('a,button')) onClose();
         } : undefined}
     >
-      {/* User Profile Header */}
-      <div className="sidebar-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {/* *** THIS WENT TO /settings UNTIL 2026-09-20, BECAUSE THERE WAS
-              NO PROFILE PAGE. *** The link had been pointing at the
-              preferences screen since the rail was built. */}
-          <div className="user-profile-header" onClick={() => navigate('/basecamp')} style={{ flex: 1 }}>
-            <div className="user-avatar">{user?.profile_emoji || '👤'}</div>
-            <div className="user-info">
-              <div className="user-name">{user?.name || 'User'}</div>
-              {/* *** THE TWO MOST RECENT BADGES, OR THE OLD LINE. *** Owner
-                  chose discs over a named badge: two fit where one name does,
-                  and the rail is the one place in the app with no room for
-                  words. `useBadges` reads the wallet this provider has
-                  already loaded — a second fetch here would be one request
-                  per page view for two small discs.
-
-                  *** EACH DISC IS LABELLED, NOT TOOLTIPPED. *** `GoalStrip`
-                  next door carries its meaning in a `title` attribute, which
-                  does not exist on touch — so on every phone that row is
-                  permanently unexplained. Not repeating it here: `title` is
-                  the hover affordance and `aria-label` is the real one. */}
-              {/* *** THE LABEL STAYS EVEN WHEN BADGES SHOW, BECAUSE
-                  REPLACING IT COST THE ONLY CLUE THE HEADER IS CLICKABLE.
-                  *** The first version swapped "View profile" out for the
-                  discs, and the owner then went looking for the shelf under
-                  Settings — which is what a name plus an unlabelled disc
-                  invites. The discs are an ornament ON the link, not a
-                  replacement for it. */}
-              <div className="user-email">View basecamp</div>
-              {recentBadges.length > 0 ? (
-                <div
-                  style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 4 }}
-                  data-testid="rail-badges"
-                >
-                  {/* *** 32, NOT 20 — `gearIsLegible` REFUSED THE SMALLER
-                      ONE AND WAS RIGHT. *** The disc insets its glyph to
-                      58%, so 20 draws an 11.6px device: the same illegible
-                      smudge the goal strip was shipping. The approved mockup
-                      drew these at 18px, which the floor also forbids, so
-                      the mockup was showing something that cannot ship. */}
-                  {recentBadges.map((b) => (
-                    <BadgeIcon key={b.slug} slug={b.slug} size={32} title={b.title} />
-                  ))}
-                  {badges.length > recentBadges.length && (
-                    <span className="user-email" style={{ fontSize: 11.5 }}>
-                      +{badges.length - recentBadges.length}
-                    </span>
-                  )}
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <button
-            onClick={toggleTheme}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            style={{
-              flexShrink: 0, width: 32, height: 32, borderRadius: '50%',
-              border: '1px solid var(--border-medium)',
-              background: 'var(--nav-hover)',
-              cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: 'var(--text-secondary)',
-              transition: 'background 0.2s, color 0.2s',
-            }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'var(--border-light)'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'var(--nav-hover)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
-          >
-            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-        </div>
+      {/* The person: one button with their initials (or their own emoji) and name, opening Basecamp, Kit, Settings and
+          the theme (hosted finPal 2026-11-21: the badge discs and "View basecamp" line crowded the rail). */}
+      <div className="sidebar-header sidebar-header--compact">
+        <ProfileMenu
+          name={user?.name ? <Data>{user.name}</Data> : 'User'}
+          initials={user?.profile_emoji?.trim() || initials(user?.name)}
+          coins={coinBalance}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
       </div>
 
       {/* Navigation */}
       <nav className="sidebar-nav">
-        {navGroups.map(group => {
-          // Investments is feature-gated and belongs with Accounts — both are
-          // "what you hold". Spliced at render rather than declared, so the
-          // group data stays a plain constant the parity test can read.
-          let items: readonly NavItem[] = group.heading === 'Money' && features?.investments !== false
-            ? [...group.items, { name: 'Investments', path: '/investments', icon: LineChart }]
-            : group.items;
-          // *** LEARN IS SECOND, RIGHT AFTER DASHBOARD (UX audit 2026-11-20 P1-1). *** It was the
-          // learnPal module section, last before Settings and below the rail's fold. Spliced here for
-          // the same reason as Investments, and only when the module is on and not hidden. Its
-          // range and lessons pages are linked from the Learn page itself.
-          if (group.heading === 'Money' && learnInRail) {
-            items = [items[0], { name: 'Learn', path: `/${LEARN_SLUG}`, icon: GraduationCap }, ...items.slice(1)];
-          }
-          return (
-            <React.Fragment key={group.heading}>
-              <NavGroupHeading>{group.heading}</NavGroupHeading>
-              {renderNavItems(items)}
-            </React.Fragment>
-          );
+        {navGroups.map((group) => {
+          const at = group.items.findIndex((item) => item.path === '/goals');
+          const items: NavItem[] = learnInRail
+            ? [...group.items.slice(0, at + 1), LEARN_ITEM, ...group.items.slice(at + 1)]
+            : [...group.items];
+          return <React.Fragment key={group.heading}>{renderNavItems(items)}</React.Fragment>;
         })}
 
         {/* ── Modules section — driven by moduleRegistry + user.modules ── */}
@@ -533,7 +472,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           // point here; the point is that a payload from an older server has no
           // `hidden_modules` key, and undefined must mean NOTHING hidden.
           const hidden = new Set(user?.hidden_modules ?? []);
-          // learnPal is not listed here: it is "Learn" near the top of the rail (above).
+          // learnPal is the Learn item in the list above, so it is not listed here a second time.
           const visibleModules = activeModules.filter(m => !hidden.has(m.slug) && m.slug !== LEARN_SLUG);
           if (visibleModules.length === 0) return null;
           return (
@@ -544,27 +483,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           );
         })()}
 
-        <div className="nav-divider" />
-        {renderNavItems([{ name: 'Settings', path: '/settings', icon: Settings }])}
       </nav>
 
       {/* Footer */}
       <div className="sidebar-footer">
         {/* Logout */}
-        <div
+        {/* A <button>, not a clickable <div>: the div was unreachable by keyboard (WCAG 2.1.1). */}
+        <button
+          type="button"
           className="nav-item"
           onClick={handleLogout}
-          /* `--accent-red` is #EF4444, which is 3.38:1 on the rail's hover
-             surface and 3.65:1 at rest — below AA on the one control that
-             signs you out. `--re-ink` is the theme's red for TEXT and exists
-             for exactly this asymmetry: #b91c1c light (5.81 / 6.28) and
-             #f87171 dark (5.83). The same split as --g-ink vs the brand
-             green, and the same reason. */
-          style={{ cursor: 'pointer', color: 'var(--re-ink)', marginBottom: '12px' }}
+          /* `--re-ink` is the theme's red for TEXT: `--accent-red` was 3.38:1 on the rail's hover surface. */
+          style={{ cursor: 'pointer', color: 'var(--re-ink)', marginBottom: '12px', background: 'none', border: 0, width: '100%', font: 'inherit', textAlign: 'left' }}
         >
-          <LogOut size={18} />
-          <span style={{ fontSize: '13px', fontWeight: 600 }}>Logout</span>
-        </div>
+          <LogOut size={18} aria-hidden="true" />
+          <span style={{ fontSize: '14px', fontWeight: 600 }}>Logout</span>
+        </button>
 
         {/* finPal Branding */}
         <div className="logo-footer">
