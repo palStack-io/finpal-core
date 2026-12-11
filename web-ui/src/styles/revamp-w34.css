@@ -1,0 +1,222 @@
+/* ── finPal revamp, Waves 3 and 4 pages (2026-11-20): Rules, Investments, Groups, Kit + Basecamp, Settings, sign-in and
+   onboarding. Loaded after revamp.css (App.tsx), in its own file so it never fights Wave 2's additions there.
+   Shared pieces (hero, surface, list row, toolbar) live in revamp.css; this file only adds what these pages need. */
+
+/* A quiet tool under the hero (an outline button): never a second filled primary. */
+.fp-tool-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--border-medium, var(--border-light)); background: var(--bg-card); color: var(--text-primary);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--mk-fast) var(--mk-ease), border-color var(--mk-fast) var(--mk-ease); }
+.fp-tool-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.fp-tool-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.fp-tool-btn:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
+.fp-inline-note { margin: 0 0 16px; padding: 12px 18px; border-radius: 14px; font-size: 14px; color: var(--g-ink);
+  background: color-mix(in srgb, var(--brand-main-green) 8%, var(--bg-card)); }
+.fp-surface__lead { margin: 0 0 6px; font-size: 14px; color: var(--text-secondary); max-width: 70ch; }
+
+/* ── Rules: working, waiting (folded), paused; two columns from a laptop width ── */
+.fp-rules { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 1100px) { .fp-rules { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .fp-rules > [data-testid="rules-working"] { grid-row: span 3; } }
+.fp-rules > :only-child { grid-column: 1 / -1; }
+.fp-rule-count { font-size: 15px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums lining-nums; }
+
+/* ── Investments: holdings (stacked rows at every width) beside where the value sits ── */
+.fp-invest-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 1100px) { .fp-invest-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.fp-gain { color: var(--text-primary); font-variant-numeric: tabular-nums lining-nums; }
+.fp-gain.is-up { color: var(--amount-income); }
+.fp-surface__foot { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--border-light); font-size: 13px; color: var(--text-secondary); }
+.fp-split-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; margin: 8px 0 10px; }
+.fp-split-bar > span { flex-basis: 0; min-width: 2px; }
+.fp-split-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--text-secondary); }
+.fp-split-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.fp-split-legend b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fp-split-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ── Groups and group detail ── */
+.fp-back-link { gap: 6px; margin: 0 0 8px; text-decoration: none; }
+.fp-group-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 1100px) { .fp-group-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+.fp-group-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.fp-you-tag { font-size: 12px; font-weight: 600; color: var(--text-secondary); border: 1px solid var(--border-medium, var(--border-light));
+  border-radius: 999px; padding: 3px 9px; }
+/* A row's own small action (Settle) sits in the 44 px menu column and may be wider than it. */
+.fp-group-side .fp-list-row.has-menu { grid-template-columns: 40px minmax(0, 1fr) auto auto; }
+
+/* ── Basecamp: the scene, then Nova and the kit side by side, badges full width ── */
+.fp-basecamp__scene { overflow: hidden; margin-bottom: 18px; }
+.fp-basecamp__grid { grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 0; }
+@media (min-width: 1024px) { .fp-basecamp__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fp-basecamp__grid > .basecamp__facts > [data-testid="nova"] { margin-bottom: 0 !important; border-radius: var(--surface-radius) !important;
+  box-shadow: var(--surface-shadow); }
+.fp-basecamp__wide, .fp-basecamp__grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.fp-inline-link { color: var(--g-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+a.fp-hero-btn { text-decoration: none; }
+
+/* ── Kit: quiet coins, one shop grid, owned pieces folded, 44 px Buy ── */
+.fp-kit-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); margin-top: 6px; }
+.fp-kit-piece { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 14px;
+  border: 1px solid var(--border-light); background: var(--bg-card); text-align: center; min-width: 0; }
+.fp-kit-piece.is-locked > svg, .fp-kit-piece.is-locked > img { opacity: 0.4; }
+.fp-kit-piece.is-owned { background: var(--surface-hover); }
+.fp-kit-piece__name { font-size: 14px; font-weight: 600; color: var(--text-primary); text-transform: capitalize; }
+.fp-kit-piece__meta { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.fp-kit-piece__meta.is-owned { color: var(--g-ink); font-weight: 600; }
+.fp-kit-bar { width: 100%; height: 4px; border-radius: 99px; background: var(--progress-track); overflow: hidden; margin-top: 4px; }
+.fp-kit-bar > div { height: 100%; background: var(--brand-main-green); }
+.fp-kit-buy { width: 100%; justify-content: center; margin-top: 6px; }
+.fp-kit-yours { margin-bottom: 18px; }
+.fp-kit-yours > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; font-weight: 600;
+  color: var(--text-primary); }
+.fp-kit-acts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 18px 0; align-items: start; }
+@media (min-width: 1024px) { .fp-kit-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fp-kit-act { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-light); font-size: 14px; }
+.fp-kit-act.is-open { color: var(--text-secondary); }
+.fp-kit-act__text { min-width: 0; flex: 1; }
+.fp-kit-act__title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.fp-kit-act__revealed { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+.fp-kit-act__coins { font-size: 13px; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-kit-badges { display: flex; flex-wrap: wrap; gap: 12px; }
+.fp-kit-badge { display: flex; gap: 10px; align-items: center; padding: 10px 13px; border-radius: 12px; border: 1px solid var(--border-light); }
+
+/* ── Settings: 44 px rail rows, an ink password checklist, a 44 px show-password button ── */
+.fp-settings-nav .nav-item { min-height: 44px; }
+.fp-settings-content .fp-page-hero { margin-bottom: 16px; }
+.fp-pw-eye { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: inline-flex;
+  align-items: center; justify-content: center; border: none; background: none; border-radius: 10px; color: var(--text-secondary); cursor: pointer; }
+.fp-pw-eye:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: -2px; }
+.fp-pw-checks { margin: -12px 0 24px; font-size: 13px; color: var(--text-secondary); }
+.fp-pw-checks__title { margin: 0 0 4px; font-weight: 600; color: var(--text-primary); }
+.fp-pw-checks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.fp-pw-checks li { display: flex; align-items: center; gap: 8px; }
+.fp-pw-checks li.is-met { color: var(--text-primary); }
+.fp-pw-checks li.is-met svg { color: var(--g-ink); }
+.fp-pw-checks__req { font-size: 12px; color: var(--text-muted); }
+
+/* ── Sign-in, sign-up, forgot and reset password (Wave 4): they follow the theme now (critique 15, fix 1: the page was
+   dark in light mode). One set of auth tokens, scoped to `.fp-auth` (AuthShell and the OIDC wait), so a page can never
+   pick up an app token that assumes another surface. Light is the default; dark keeps the earlier dark palette exactly.
+   The brand message sits on its own deep-green evening-sky panel (the page hero's sky) in BOTH themes, so its white
+   text never changes. Contrast pairs are computed in authPagesUseBrandColours.test.ts from the values below. */
+.fp-auth {
+  --auth-page: #f4f7f4;
+  --auth-card: #ffffff;
+  --auth-card-border: #dfe7e1;
+  --auth-raised: #f4f7f4;
+  --auth-input: #ffffff;
+  --auth-ink: #0f1f16;
+  --auth-label: #0f1f16;
+  --auth-muted: #56645b;
+  --auth-line: #7a9183;
+  --auth-link: #15803d;
+  --auth-accent: #166534;
+  --auth-error: #b91c1c;
+  --auth-warn: #92400e;
+}
+[data-theme="dark"] .fp-auth {
+  --auth-page: #0B120D;
+  --auth-card: #16241A;
+  --auth-card-border: rgba(134, 239, 172, 0.16);
+  --auth-raised: rgba(22, 36, 26, 0.8);
+  --auth-input: rgba(14, 23, 17, 0.5);
+  --auth-ink: #ffffff;
+  --auth-label: #e2e8f0;
+  --auth-muted: #9CB3A3;
+  --auth-line: #517E60;
+  --auth-link: #22c55e;
+  --auth-accent: #86efac;
+  --auth-error: #f87171;
+  --auth-warn: #fcd34d;
+}
+.fp-auth .auth-entry-hero {
+  align-self: stretch; display: flex; flex-direction: column; justify-content: center;
+  margin: 24px 0 170px; padding: 40px 40px; border-radius: 24px;
+  background: linear-gradient(180deg, #0b2a1b 0%, #11402a 55%, #1d5a3b 100%); background-color: #0a2316;
+}
+.fp-auth .auth-entry-panel { box-shadow: var(--surface-shadow); align-self: center; }
+.fp-auth input, .fp-auth button, .fp-auth select { font: inherit; }
+.fp-auth button { min-height: 44px; }
+@media (max-width: 767px) {
+  .fp-auth .auth-entry-hero { margin: 0; padding: 22px 20px; }
+}
+@media (max-width: 1023px) and (min-width: 768px) {
+  .fp-auth .auth-entry-hero { margin-bottom: 130px; }
+}
+
+/* Investments pictures (2026-11-21, InvestmentVisuals.tsx): put in vs now, how each has done, by sector. */
+.fp-invest-visuals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+@media (min-width: 1100px) { .fp-invest-visuals { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .fp-invest-visuals > :first-child { grid-row: span 2; } }
+.fp-inv-vs, .fp-inv-done, .fp-inv-sectors { list-style: none; margin: 0; padding: 0; }
+.fp-inv-vs__row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0;
+  border-top: 1px solid var(--kt-line, var(--border-light)); }
+.fp-inv-vs__row:first-child { border-top: 0; }
+.fp-inv-vs__name, .fp-inv-done__name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.fp-inv-vs__bars { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fp-inv-vs__bars i { display: block; height: 10px; border-radius: 5px; min-width: 2px; }
+.fp-inv-vs__in { background: var(--kt-seg-5); }
+.fp-inv-vs__now { background: var(--amount-income); }
+.fp-inv-vs__now.is-down { background: var(--amount-expense); }
+.fp-inv-vs__figs { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums; }
+.fp-inv-vs__figs b { font-weight: 600; color: var(--text-primary); }
+.fp-inv-gain { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.fp-inv-gain.is-up { color: var(--amount-income); }
+.fp-inv-gain.is-down { color: var(--amount-expense); }
+.fp-inv-key { display: flex; gap: 18px; margin: 10px 0 0; font-size: 13px; color: var(--text-secondary); }
+.fp-inv-key span { display: inline-flex; align-items: center; gap: 6px; }
+.fp-inv-key__dot { display: inline-block; width: 12px; height: 8px; border-radius: 4px; }
+.fp-inv-done__row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 12px; align-items: center; padding: 8px 0; }
+.fp-inv-done__row .fp-inv-gain { text-align: right; }
+.fp-inv-done__axis { position: relative; height: 12px; border-radius: 6px; background: var(--progress-track); }
+.fp-inv-done__axis::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-secondary); }
+.fp-inv-done__bar { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--amount-income); min-width: 2px; }
+.fp-inv-done__bar.is-down { background: var(--amount-expense); }
+.fp-inv-sectors li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 44px; gap: 10px; align-items: center; padding: 6px 0;
+  font-size: 14px; color: var(--text-primary); }
+.fp-inv-sectors b { font-weight: 600; font-variant-numeric: tabular-nums lining-nums; }
+.fp-inv-sectors__pct { text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.fp-inv-sectors__name { min-width: 0; overflow-wrap: anywhere; }
+
+/* One holding's price over time (PriceHistoryCard.tsx, 2026-11-21): the line, a dashed line at the price paid. */
+.fp-price-card { margin: 0 0 24px; padding: 20px; background: var(--bg-card); border: 1px solid var(--kt-line, var(--border-light)); border-radius: 12px; }
+.fp-price-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.fp-price-card__title { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-primary); }
+.fp-price-chart { display: block; width: 100%; height: 160px; }
+.fp-price-chart__line { fill: none; stroke: var(--amount-income); stroke-width: 2; }
+.fp-price-chart__line.is-down { stroke: var(--amount-expense); }
+.fp-price-chart__area { fill: color-mix(in srgb, var(--amount-income) 14%, transparent); }
+.fp-price-chart__area.is-down { fill: color-mix(in srgb, var(--amount-expense) 14%, transparent); }
+.fp-price-chart__paid { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 5 4; }
+.fp-price-chart__foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 0; font-size: 13px;
+  color: var(--text-secondary); font-variant-numeric: tabular-nums lining-nums; }
+.fp-price-chart__foot b { color: var(--text-primary); font-weight: 600; }
+.fp-price-chart__key { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 13px; color: var(--text-secondary); }
+.fp-price-chart__key i { display: inline-block; width: 18px; border-top: 1px dashed var(--text-secondary); }
+
+/* Investments emphasis (2026-11-21): the portfolio over time, "Worth knowing", today's move on a row. */
+.fp-perf { padding: 20px; }
+.fp-perf__title { margin: 0; font-size: 22px; font-weight: 600; color: var(--text-primary); }
+.fp-perf__sub { margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
+.fp-perf__head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; font-size: 14px; color: var(--text-secondary); }
+.fp-perf__head .fp-inv-gain { font-size: 22px; font-weight: 600; }
+.fp-perf__chart { display: block; width: 100%; height: 220px; }
+/* Layout (Harun 2026-11-21, "not wasting real estate"): chart | notes, holdings | side column, then the wide bars. */
+.fp-inv-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-bottom: 18px; align-items: stretch; }
+@media (min-width: 1100px) { .fp-inv-top { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.fp-inv-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.fp-inv-wide { margin-top: 18px; }
+.fp-inv-notes { min-width: 0; }
+.fp-inv-notes__list { list-style: none; margin: 0; padding: 0; }
+.fp-inv-note { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-top: 1px solid var(--kt-line, var(--border-light)); }
+.fp-inv-note:first-child { border-top: none; padding-top: 2px; }
+.fp-inv-note:last-child { padding-bottom: 0; }
+.fp-inv-note__body { font-size: 14px; line-height: 1.45; color: var(--text-secondary); }
+.fp-inv-note__title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.fp-inv-note__title.is-up { color: var(--amount-income); }
+.fp-inv-note__title.is-down { color: var(--amount-expense); }
+.fp-inv-today { margin-left: 10px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.fp-inv-today.is-up { color: var(--amount-income); }
+.fp-inv-today.is-down { color: var(--amount-expense); }
+.fp-hero-small { font-size: 14px; font-weight: 600; opacity: 0.9; }

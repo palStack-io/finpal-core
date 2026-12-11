@@ -56,7 +56,7 @@ const THEME = join(WEB_UI, 'src', 'styles', 'finpal-theme.css');
 const FONT_DIR = join(WEB_UI, 'src', 'assets', 'fonts');
 
 /** The weights the direction actually uses. 700 is deliberately not bundled. */
-const BUNDLED_WEIGHTS = ['300', 'regular', '500', '600'];
+const BUNDLED_WEIGHTS = ['regular', '500', '600', '700'];
 
 const FONT_EXT = /\.(woff2?|ttf|otf|eot)/i;
 
@@ -157,7 +157,7 @@ describe('the built artifact loads its fonts from this origin only', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('emits all four Outfit woff2 into the build, and no other font format', () => {
+  it('emits the four Plus Jakarta Sans woff2 into the build, and no other font format', () => {
     // The other half of the claim: "no remote origin" is satisfied perfectly by
     // shipping no font at all.
     const fonts = builtFiles
@@ -166,7 +166,7 @@ describe('the built artifact loads its fonts from this origin only', () => {
 
     expect(fonts).toHaveLength(4);
     for (const weight of BUNDLED_WEIGHTS) {
-      expect(fonts.some((f) => f.includes(`outfit-v15-latin-${weight}`))).toBe(true);
+      expect(fonts.some((f) => f.includes(`plus-jakarta-sans-v12-latin-${weight}`))).toBe(true);
     }
     // Vite fingerprints anything it pipelines. If these ever land unhashed at the
     // build root it means they were moved to `public/`, which also moves them out
@@ -189,19 +189,20 @@ describe('the built artifact loads its fonts from this origin only', () => {
     expect(faces).toHaveLength(4);
     for (const face of faces) {
       expect(face).toMatch(/font-display:\s*swap/);
-      expect(face).toMatch(/url\(\s*["']?\/assets\/outfit-v15-latin-/);
+      expect(face).toMatch(/url\(\s*["']?\/assets\/plus-jakarta-sans-v12-latin-/);
     }
     // Every weight declared is a weight shipped, and vice versa.
     const declared = faces
       .map((f) => f.match(/font-weight:\s*(\d+)/)?.[1])
       .filter(Boolean)
       .sort();
-    expect(declared).toEqual(['300', '400', '500', '600']);
+    // Plus Jakarta Sans 400-700, the one family since 2026-11-21 (Bricolage Grotesque retired).
+    expect(declared).toEqual(['400', '500', '600', '700']);
   });
 });
 
 describe('the source states the obligations this gate protects', () => {
-  it('--font-sans names Outfit first and keeps a real fallback behind it', () => {
+  it('--font-sans names Plus Jakarta Sans first and keeps a real fallback behind it', () => {
     const theme = readFileSync(THEME, 'utf8');
     const decl = theme.match(/--font-sans:\s*([^;]+);/)?.[1] ?? '';
     const stack = decl
@@ -209,7 +210,7 @@ describe('the source states the obligations this gate protects', () => {
       .map((s) => s.trim().replace(/^['"]|['"]$/g, ''))
       .filter(Boolean);
 
-    expect(stack[0]).toBe('Outfit');
+    expect(stack[0]).toBe('Plus Jakarta Sans');
     // A bare `--font-sans: 'Outfit'` turns a missing file into an unreadable app
     // rather than an ugly one. system-ui specifically, because it resolves to the
     // right native face on every platform — and because Outfit has no ₹ glyph, so
@@ -224,19 +225,20 @@ describe('the source states the obligations this gate protects', () => {
     // font. The subsetted woff2 carry name ID 14 (the licence URL) but their name
     // ID 13 (the full licence description) is EMPTY — the subsetter dropped it —
     // so the text is not recoverable from the binaries and has to be vendored.
-    const ofl = join(FONT_DIR, 'OFL.txt');
+    const ofl = join(FONT_DIR, 'OFL-plus-jakarta-sans.txt');
     expect(existsSync(ofl)).toBe(true);
     const text = readFileSync(ofl, 'utf8');
     expect(text).toMatch(/SIL OPEN FONT LICENSE Version 1\.1/i);
-    expect(text).toMatch(/Copyright 2021 The Outfit Project Authors/);
+    expect(text).toMatch(/Copyright 2020 The Plus Jakarta Sans Project Authors/);
     expect(existsSync(join(FONT_DIR, 'PROVENANCE.md'))).toBe(true);
   });
 
-  it('bundles exactly the four weights the direction uses', () => {
+  it('bundles exactly the weights the direction uses: Plus Jakarta Sans 400-700, one family', () => {
     const files = readdirSync(FONT_DIR).filter((f) => f.endsWith('.woff2'));
     expect(files).toHaveLength(4);
-    // 700 is not an oversight. Bundling a weight no page renders is dead payload
-    // on an app people install on their own hardware.
-    expect(files.some((f) => f.includes('-700'))).toBe(false);
+    // Outfit 700 since 2026-11-21: the revamp sets bold in about 190 places, and without the file the browser faked it
+    // from 600. Bricolage (the display face) has 600 and 700 only: the house standard caps weights at 700.
+    expect(files.some((f) => f.startsWith('plus-jakarta-sans') && f.includes('-700'))).toBe(true);
+    expect(files.filter((f) => f.startsWith('bricolage'))).toHaveLength(0);
   });
 });

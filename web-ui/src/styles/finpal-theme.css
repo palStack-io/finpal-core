@@ -1,52 +1,57 @@
-/* ── Outfit, bundled — the display face for the "kitchen table" direction ─────
-   SELF-HOSTED, AND THAT IS THE WHOLE POINT. These four files are served from the
-   app's own origin. No fonts.googleapis.com, no fonts.gstatic.com, anywhere in
-   the shipped artifact: people self-host finPal Core specifically to avoid
-   third-party calls, and an air-gapped install has no route to gstatic at all.
-   `noRemoteFontOrigin.test.ts` scans the BUILT output and fails on any remote
-   font origin — including one pasted into a component, since it is keyed to the
-   mechanism rather than to a filename.
-
-   Provenance, sha256s and the licence check are in
-   `src/assets/fonts/PROVENANCE.md`; the OFL-1.1 text is `src/assets/fonts/OFL.txt`,
-   and it was confirmed against the `name` table of the binaries actually pulled,
-   not taken from the plan.
-
-   `font-display: swap` renders in the fallback immediately and swaps when Outfit
-   arrives, so a slow or failed load costs a reflow rather than a blank page.
-
-   Weights 300/400/500/600 only. NOT 700 — no page in this direction uses it, and
-   an unused weight is dead payload on a self-hosted app. */
+/* ── Plus Jakarta Sans, bundled — the body face (Harun 2026-11-21: "lets do jakarta", gatherPal's face; was Outfit) ──
+   SELF-HOSTED, AND THAT IS THE WHOLE POINT. These files are served from the app's own origin: no fonts.googleapis.com,
+   no fonts.gstatic.com anywhere in the shipped artifact (gatherPal links Google Fonts; finPal deliberately does not).
+   `noRemoteFontOrigin.test.ts` scans the BUILT output and fails on any remote font origin.
+   Provenance, sha256s and licence: `src/assets/fonts/PROVENANCE.md`; OFL-1.1 text `OFL-plus-jakarta-sans.txt`.
+   Weights 400/500/600/700 (the house standard caps weights at 700; a 300 request renders as 400).
+   `font-display: swap` renders the fallback first and swaps when the face arrives. */
 @font-face {
-  font-family: 'Outfit';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
-  src: url('../assets/fonts/outfit-v15-latin-300.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Outfit';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../assets/fonts/outfit-v15-latin-regular.woff2') format('woff2');
+  src: url('../assets/fonts/plus-jakarta-sans-v12-latin-regular.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Outfit';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('../assets/fonts/outfit-v15-latin-500.woff2') format('woff2');
+  src: url('../assets/fonts/plus-jakarta-sans-v12-latin-500.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Outfit';
+  font-family: 'Plus Jakarta Sans';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('../assets/fonts/outfit-v15-latin-600.woff2') format('woff2');
+  src: url('../assets/fonts/plus-jakarta-sans-v12-latin-600.woff2') format('woff2');
 }
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/plus-jakarta-sans-v12-latin-700.woff2') format('woff2');
+}
+/* 700 added 2026-11-21: the revamp sets bold (700) in about 190 places and, with no 700 file, browsers faked it by
+   smearing the 600 (synthetic bold). See PROVENANCE.md. */
+/* Plus Jakarta Sans has a narrow word space (0.17em in this subset, against about 0.25em for Outfit and the system
+   font), so sentences read as run together ("Everyonein yourhousehold", font trial 2026-11-21). gatherPal adds word
+   spacing for the same reason; 0.08em brings it to about 0.25em. */
+body { word-spacing: 0.08em; }
+
+/* ── Type polish (Harun 2026-11-21: "polish it, look professional") ─────────────────────────────────────────────────
+   One family (Plus Jakarta Sans everywhere; Bricolage Grotesque retired), fewer bolds (700 only on page titles and the
+   one big figure, 26px and up; 600 elsewhere), tighter tracking on large text, and tabular figures everywhere so
+   amounts line up by the decimal point. */
+body { font-variant-numeric: tabular-nums lining-nums; }
+h1, .page-title, .fp-page-hero__title, .fp-hero-big__figure, .fp-bc-big-number, .fp-hero-figures b, .fp-month-card__total { letter-spacing: -0.02em; }
+h2, .fp-surface__title, .fp-report-h2, .fp-section-title, .fp-sectioncard-title { letter-spacing: -0.01em; }
+
 
 :root {
+  /* Redesign A1 (2026-11-26): the ink of any link nobody styled; never the browser blue. Areas override it (--area-ink). */
+  --link-ink: #166534;
   /* Typography. Declared once, as a token: body font-family was previously set
      in BOTH index.css (system-ui) and here (SF Pro Display). This file loads
      second so SF Pro won, which meant the app rendered in one face on macOS and
@@ -55,13 +60,13 @@
      system-ui resolves to SF on Apple platforms anyway, and to the correct native
      face on Windows and Linux, so it is strictly better than naming SF directly.
 
-     'Outfit' is now first, and THE REST OF THE STACK STAYS. That is not
+     'Plus Jakarta Sans' (gatherPal's face, Harun 2026-11-21; was Outfit) is first, and THE REST OF THE STACK STAYS. That is not
      defensive padding: it is the difference between a missing file and an
-     unreadable app. It also does real work every day — Outfit has no `₹` glyph
+     unreadable app. It also does real work every day — the bundled latin subset has no `₹` glyph
      in any subset, including the full upstream font, and INR is a supported
      currency here, so the fallback carries that symbol for every INR user. See
      `src/assets/fonts/PROVENANCE.md`. */
-  --font-sans: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   /* The income amount, and it is a ROLE rather than a brand colour — O1, owner
@@ -79,6 +84,9 @@
      Declared as `var(--brand-*)` rather than as hexes so this introduces no
      fourth copy of a brand value. */
   --amount-income: var(--brand-main-green);
+  /* Money out wears orange (Harun 2026-11-21: grey ink for spending "throws me out"). Its own token, not the
+     clay of --status-over, so over-budget keeps its meaning. #c2410c is 5.18:1 on white and AA on the card. */
+  --amount-expense: #c2410c;
 
 
   /* ── THE APP WEARS THE KITCHEN-TABLE PALETTE ────────────────────────────────
@@ -207,7 +215,7 @@
   --peak-backdrop-opacity: 0.16;
   /* *** SNOW IS ITS OWN COLOUR, NOT THE CARD'S. *** Everest's cap was filled
      with `--bg-card`, which reads as snow on a near-white card and as a HOLE on
-     the dark one — the summit vanished into the background (owner screenshot,
+     the dark one — her summit vanished into the background (owner screenshot,
      2026-09-26). Light keeps the look it always had. */
   --peak-snow: var(--bg-card);
   /* The range's backdrop ridge. Separate from `--peak-backdrop-opacity`, which
@@ -292,10 +300,7 @@
      already covered the red half; blue had no ink token at all. #1d4ed8 clears
      both blue tints (5.28 / 5.20) and is still recognisably the same blue. */
   --bl-ink: #1d4ed8;
-  /* learnPal lesson charts: rust, and only for interest and debt (design move 1, 2026-11-20).
-     #b4541a on --kt-card measures about 4.9:1, so a rust bar clears 3:1 as a non-text mark. */
-  --lp-rust: #b4541a;
-  --ink: #0f172a; --ink2: #1e293b; --ink3: #334155;
+  --ink: var(--kt-ink); --ink2: #1e293b; --ink3: #334155;
   /* `--muted` was #64748b and failed AA on two of the four surfaces it lands
      on: **4.16:1** on the page wash (#edf1ea, 12 elements — the × close
      buttons) and **4.35:1** on the red tint. #5a6a80 is the smallest shift that
@@ -307,8 +312,10 @@
      made that worth checking — lightening `--g700`, which paints BOTH ink and
      surface, fixed its text and broke every white-on-green button in dark mode.
      A token cannot be both and change for only one. D-103. */
-  --muted: #5a6a80; --light: #94a3b8; --border: #e2e8f0;
-  --bg: #f8fafc; --white: #ffffff;
+  --muted: #5a6a80; --light: #94a3b8; --border: var(--kt-line);
+  /* Light mode too, as dark already does (FIN-W-12, 2026-11-17): pointsPal's page and card were slate (#f8fafc,
+     #ffffff) inside finPal's green wash, so its pages looked like another product. --muted was checked on the wash. */
+  --bg: var(--kt-wash); --white: var(--kt-card);
   --grad: linear-gradient(135deg, #15803d, #16a34a 50%, #22c55e);
   --grad-gold: linear-gradient(135deg, #f59e0b, #fbbf24 60%, #fcd34d);
   --sh-xs: 0 1px 2px rgba(0,0,0,.05);
@@ -348,7 +355,7 @@
   --kt-hover: #F3F6F0;       /* row hover. NOTE: 1.059:1 against the card — the
                                 plan's open nit. Slice 3 owns that decision on
                                 screen; this is the mockup value, not a verdict. */
-  --kt-line-track: #DCE3D7;  /* segmented-control pill track (Transactions).
+  --kt-line-track: #C3CFC5;  /* segmented-control pill track (Transactions).
                                 Same paint as --kt-line, different role. */
   --kt-axis-track: #E8EDE3;  /* share-bar remainder + By person/By category pill
                                 track (Dashboard). A DIFFERENT value from
@@ -359,7 +366,8 @@
 
   /* Text. */
   --kt-ink: #17301F;         /* deep green-black, not neutral. */
-  --kt-soft: #56685D;        /* meta, subtitles, control labels. */
+  --kt-on-green: #ffffff;    /* text on a green fill; the dark theme uses the wash. */
+  --kt-soft: #405349;        /* meta, subtitles, control labels. Darker 2026-11-21 (Harun: text read light). */
   --kt-green: #15803d;       /* UNCHANGED BRAND (= --brand-main-green). 4.39:1 on
                                 the wash, so GREEN TEXT ON CARD SURFACES ONLY; on
                                 the wash green is legal as a FILL (non-text, 3:1).
@@ -371,7 +379,7 @@
      it carries no information (WCAG 1.4.11 covers objects required to
      understand the content), so the gate records it as decorative rather than
      checking it. */
-  --kt-line: #DCE3D7;
+  --kt-line: #C3CFC5;  /* darker 2026-11-21 (Harun: box borders too faint) */
 
   /* Share-bar segments and their 10px legend dots — the same colours, and the
      dots are what identify each segment, so these are graphical objects
@@ -383,6 +391,12 @@
   --kt-seg-3: #AB5437;
   --kt-seg-4: #B8884D;
   --kt-seg-5: #8A9484;
+  /* Categories, budgets, holdings, sectors (Harun 2026-11-21): every one a different hue, and none green or red, which
+     mean money in and money out. --cat-rest is the neutral for "everything else" and "not sorted yet". Each clears 3:1
+     on the card as a graphical object. */
+  --cat-1: #2563eb; --cat-2: #7c3aed; --cat-3: #0e7490; --cat-4: #db2777;
+  --cat-5: #a16207; --cat-6: #4338ca; --cat-7: #a21caf; --cat-8: #475569;
+  --cat-rest: #9ca3af;
 
   /* Geometry. THE 22px RADIUS BELONGS TO THE CONTAINER, NOT THE ROW — that one
      move is what lets the direction survive a 50-row page (4404px -> 3875px,
@@ -391,9 +405,12 @@
 }
 
 [data-theme="dark"] {
+  --link-ink: #8fd49a;
   /* See --amount-income in :root. The glow is legible here (6.42:1) and is
      the value income has always used; only LIGHT was failing. */
   --amount-income: var(--brand-green-glow);
+  /* Money out on dark: #fb923c, about 8:1 on the dark card. */
+  --amount-expense: #fb923c;
   /* Only WARN needs a dark value; over and ok resolve through already
      theme-aware tokens. 8.86:1 on the dark card. */
   --status-warn: var(--kt-seg-4);
@@ -450,12 +467,13 @@
   --peak-unmeasured: var(--text-muted);
   --peak-backdrop-opacity: 0.22;
   --peak-snow: #e9f0e6;
-  /* 0.22 measured 1.54:1 against the card; 0.34 is ~2:1. */
+  /* 0.22 measured 1.54:1 against the card; 0.34 is ~2:1, the light theme's
+     ridge reads at a similar step because a light surface shows alpha more. */
   --range-ridge-opacity: 0.34;
-  /* 20% black over half a peak pushed its right edge into the dark card. */
   --range-shade-max: 0.07;
 
-  --head-sky: #12211A;
+  /* Redesign W1 (2026-11-26): the charcoal card is #1a1e23, so the head band steps up to the raised charcoal. */
+  --head-sky: #22272e;
   /* Was #20362A — 1.29:1 on the sky, which is why every page head's ridge
      looked absent in dark. #325640 measures 2.02:1: visible, still scenery. */
   --head-ridge: #325640;
@@ -529,8 +547,6 @@
      tints the icon buttons land on; the brand #3b82f6 is too dark against them
      for the same reason its light counterpart is too light. */
   --bl-ink: #60a5fa;
-  /* The dark twin of `--lp-rust`: the light value is too dark on #16241A; #f0915a is about 7:1 there. */
-  --lp-rust: #f0915a;
   --sh-xs: 0 1px 2px rgba(0,0,0,.25);
   --sh-sm: 0 2px 8px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.2);
   --sh-md: 0 6px 20px rgba(0,0,0,.4);
@@ -556,33 +572,38 @@
 
      Dark is the safer of the two palettes (worst body text 6.50:1 against
      light's 4.05), and every dark segment clears 3:1 (4.81-9.26). */
-  --kt-wash: #0E1711;
-  --kt-card: #16241A;
-  --kt-hover: #1B2C20;
+  --kt-wash: #111417;
+  --kt-card: #1a1e23;
+  --kt-hover: #22272e;
   /* NOT `--kt-line` the way light's track is — dark's segmented control track
      in kitchen-table-transactions.html is its own literal. The gate pins that
      asymmetry so slice 3 does not port the light identity across by assuming
      the two palettes are symmetric. */
-  --kt-line-track: #1E3024;
+  --kt-line-track: #22272e;
   /* DERIVED, NOT MOCKED — kitchen-table-states.html has no dark pane, so the
      dashboard's axis track has no approved dark value. Set to the pill track
      dark already uses rather than left to inherit light's #E8EDE3. Measured:
      soft 6.25, ink 12.02, green 7.11, clay 5.62. Slice 6 may revisit it
      together with the light-mode drift between the two tracks. */
-  --kt-axis-track: #1E3024;
+  --kt-axis-track: #22272e;
 
-  --kt-ink: #E9F0E6;
-  --kt-soft: #9CB3A3;
+  --kt-ink: #eef1f4;
+  --kt-soft: #a8b0ba;
   --kt-green: #5FCE8B;
+  /* Text on a green fill (the ask box, 2026-11-06): white is unreadable on this light green, the wash is not. */
+  --kt-on-green: var(--kt-wash);
   --kt-clay: #E39068;
 
-  --kt-line: #27382C;
+  --kt-line: #2a3038;
 
   --kt-seg-1: #4ADE80;
   --kt-seg-2: #3F9D6E;
   --kt-seg-3: #E39068;
   --kt-seg-4: #E8B872;
   --kt-seg-5: #7FB89A;
+  --cat-1: #60a5fa; --cat-2: #a78bfa; --cat-3: #22d3ee; --cat-4: #f472b6;
+  --cat-5: #facc15; --cat-6: #818cf8; --cat-7: #e879f9; --cat-8: #94a3b8;
+  --cat-rest: #6b7280;
 }
 
 body {
@@ -591,7 +612,7 @@ body {
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
 }
 
 /* Light mode gradient background */
@@ -633,7 +654,7 @@ body {
      than the viewport. */
   box-sizing: border-box;
   overflow-x: hidden;
-  transition: background-color 0.3s ease;
+  transition: background-color 0.3s var(--ease-out);
 }
 
 /* Sidebar styles */
@@ -646,7 +667,7 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 100;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
+  transition: background-color 0.3s var(--ease-out), border-color 0.3s var(--ease-out);
 }
 
 /* ── Below --bp-phone: the sidebar goes off-canvas ──────────────────────────
@@ -679,12 +700,15 @@ body {
 
   .sidebar {
     transform: translateX(-100%);
-    transition: transform 0.25s ease, background-color 0.3s ease, border-color 0.3s ease;
-    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+    /* Drawer curve and no shadow while closed: the 24px shadow of the off-screen drawer showed as a grey band down
+       the left edge of every phone screen (design audit 2026-11-16). */
+    transition: transform var(--dur-sheet) var(--ease-drawer), box-shadow var(--dur-sheet) var(--ease-out);
+    box-shadow: none;
   }
 
   .sidebar.is-open {
     transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
   }
 
   .sidebar-scrim {
@@ -727,7 +751,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar {
-    transition: background-color 0.3s ease, border-color 0.3s ease;
+    transition: background-color 0.3s var(--ease-out), border-color 0.3s var(--ease-out);
   }
 }
 
@@ -738,32 +762,23 @@ body {
 .sidebar-header {
   padding: 24px 20px;
   border-bottom: 1px solid var(--border-light);
-  transition: border-color 0.3s ease;
+  transition: border-color 0.3s var(--ease-out);
 }
 
-.user-profile-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 8px;
-  transition: background 0.2s;
-}
 
-.user-profile-header:hover {
-  background: var(--nav-hover);
-}
 
 .user-avatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--brand-gradient);
+  /* Flat brand green, not the three-stop green-gold gradient (no decorative gradients, 2026-11-16). The glyph is
+     the person's initials now, so 15px semibold, not a 20px emoji. */
+  background: var(--brand-main-green);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 15px;
+  font-weight: 600;
   /* *** IT INHERITED THE PAGE INK ONTO A GREEN DISC: #17301F on #15803d is
      2.83:1, and 1.99:1 at the dark end of the gradient. *** Most of the time
      the glyph is an EMOJI, which paints its own colours and ignores this — but
@@ -776,23 +791,8 @@ body {
   color: #ffffff;
 }
 
-.user-info {
-  flex: 1;
-}
 
-.user-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 2px;
-  transition: color 0.3s ease;
-}
 
-.user-email {
-  font-size: 12px;
-  color: var(--text-muted);
-  transition: color 0.3s ease;
-}
 
 .sidebar-nav {
   flex: 1;
@@ -855,7 +855,7 @@ body {
   margin-bottom: 2px;
   font-size: 14px;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
 }
 
 .nav-item:hover {
@@ -880,17 +880,11 @@ body {
   stroke-width: 2;
 }
 
-.nav-divider {
-  height: 1px;
-  background: var(--border-light);
-  margin: 12px 0;
-  transition: background-color 0.3s ease;
-}
 
 .sidebar-footer {
   padding: 16px;
   border-top: 1px solid var(--border-light);
-  transition: border-color 0.3s ease;
+  transition: border-color 0.3s var(--ease-out);
 }
 
 
@@ -904,13 +898,13 @@ body {
   padding: 12px;
   background: var(--nav-hover);
   border-radius: 8px;
-  transition: background 0.2s;
+  transition: background 0.2s var(--ease-out);
 }
 
 
 .logo-text {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   background: var(--brand-gradient);
   -webkit-background-clip: text;
   background-clip: text;
@@ -934,12 +928,14 @@ body {
   padding: 12px 24px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: opacity var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .btn-brand:hover {
   opacity: 0.9;
-  transform: translateY(-1px);
+}
+.btn-brand:active {
+  transform: scale(0.97);
 }
 
 /* Utility Classes */
@@ -958,7 +954,7 @@ body {
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 8px;
-  transition: color 0.3s ease;
+  transition: color 0.3s var(--ease-out);
 }
 
 /* ── the page head ─────────────────────────────────────────────────────────
@@ -1014,7 +1010,7 @@ body {
 .fp-page-head-sub {
   margin: 0 0 14px;
   color: var(--text-secondary);
-  font-size: 13.5px;
+  font-size: 14px;
   max-width: 600px;
 }
 /* The ridge. Decoration, `aria-hidden`, and `none` so it fills the box at every
@@ -1043,7 +1039,7 @@ body {
   border: 1px solid var(--border-light);
   border-radius: 12px;
   box-shadow: var(--card-shadow);
-  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: background-color 0.3s var(--ease-out), border-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
 }
 
 /* U-03 — RECONCILED AND NOW ACTUALLY USED (slice 3). This rule said
@@ -1083,95 +1079,31 @@ body {
 .fp-input {
   background: var(--input-bg);
   border: 1px solid var(--input-border);
-  border-radius: 8px;
+  border-radius: 12px;
+  min-height: 44px;
   padding: 12px 16px;
   color: var(--text-primary);
   font-size: 14px;
   width: 100%;
   outline: none;
-  transition: background-color 0.2s, border-color 0.2s;
+  transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
 }
 
+/* Form kit (2026-11-18): the focus ring every palStack form shares. */
 .fp-input:focus {
   background: var(--input-bg-focus);
   border-color: var(--brand-main-green);
+  box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.12);
 }
 
 .fp-input::placeholder {
   color: var(--text-muted);
 }
 
-/* The footer at the bottom of a page — "Part of <brand> ecosystem".
-   *** THIS CLASS USED TO DESCRIBE SOMETHING ELSE ENTIRELY. *** It was
-   `padding: 16px 24px; display:flex; justify-content:flex-end; gap:12px` — a
-   DIALOG footer with right-aligned buttons — and NOTHING referenced it, so
-   nothing kept it honest. The three real page footers are centred text. Same
-   name, different component; adopting the old one would have right-aligned and
-   un-spaced all three. Reconciled to what ships, which is #87's precedent. */
-.fp-page-footer {
-  text-align: center;
-  padding: 24px;
-  margin-top: 40px;
-  border-top: 1px solid var(--border-light);
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
 /* Select dropdown styling */
 .fp-input option {
   background: var(--bg-primary);
   color: var(--text-primary);
-}
-
-/* ── The dropdown chevron ──────────────────────────────────────────────────
- *
- * *** THE REPORTED FIX — "bump the arrow a few pixels" — DOES NOTHING, AND
- * THAT IS WHY THIS RULE EXISTS. *** (FINPAL-28.)
- *
- * A native `<select>` draws its arrow in a gutter the browser owns.
- * `padding-right` moves the TEXT and leaves the arrow where it was — rendered
- * side by side, `padding-right: 16px` and `padding-right: 40px` put it on the
- * same pixel. The only way to inset it is to suppress the native control and
- * draw our own.
- *
- * *** ON THE BARE ELEMENT, NOT ON `.fp-input`. *** 32 of the app's 48 selects
- * carry that class and 16 do not. Scoping this to the class would leave two
- * dropdown appearances in one app — D-106's shape, a helper adopted in most
- * places and bypassed in the rest.
- *
- * `:not([multiple]):not([size])` because a list box is not a dropdown: no
- * arrow to replace, and a chevron in its corner would be decoration
- * pretending to be a control.
- *
- * *** TWO DATA URIs, ONE PER THEME, BECAUSE A BACKGROUND IMAGE CANNOT READ
- * `currentColor`. *** `mask-image` with `background-color` WOULD follow the
- * token, but the mask applies to the whole background and would take the
- * select's own `--input-bg` with it. The strokes are `--kt-soft` in each
- * theme, spelled out because a URI cannot hold a variable — light #56685D,
- * dark #9CB3A3 — and `everySelectClearsItsChevron.test.ts` refuses any value
- * that is not the token.
- */
-select:not([multiple]):not([size]) {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2356685D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  /* The gutter the native arrow used to reserve. A select that sets its own
-     inline `padding` overrides this — which is why every such site lists
-     `paddingRight` explicitly, and why the guard checks. */
-  padding-right: 38px;
-}
-
-[data-theme='dark'] select:not([multiple]):not([size]) {
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239CB3A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
-}
-
-/* A compact select — a filter in a card header, a cell in a table — where a
-   38px gutter is most of the control. Same chevron, tighter. */
-select.fp-select-compact:not([multiple]):not([size]) {
-  background-position: right 8px center;
-  padding-right: 26px;
 }
 
 /* Scrollbar styling for dark/light */
@@ -1220,7 +1152,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
 
 /* Inline validation / failure text. Semantic red stays literal per the conventions. */
 .fp-error-text {
-  color: var(--accent-red);
+  color: var(--re-ink); /* text, not the fill token: #EF4444 is 3.8:1 on white */
   font-size: 14px;
   margin: 0;
 }
@@ -1228,7 +1160,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
 /* De-emphasised supporting detail — timestamps, counts, footnotes. */
 .fp-meta {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* The title of a row or card within a list. */
@@ -1247,166 +1179,9 @@ select.fp-select-compact:not([multiple]):not([size]) {
   margin-bottom: 16px;
 }
 
-/* ── The ledger: one surface, rows as hairlines inside it ────────────────────
-   THE MOVE THE "KITCHEN TABLE" DIRECTION RESTS ON: THE RADIUS BELONGS TO THE
-   CONTAINER, NOT THE ROW.
-
-   The live page gave EVERY row its own card — a 1px border, an 8px radius, a
-   `surface-hover` background, a `translateX(4px)` hover and a 44px coloured icon
-   tile. `PER_PAGE` is 50 (`Transactions.tsx`), so that was 50 nested cards and
-   100 colour events on one screen. Here there is ONE container and the rows are
-   hairlines in it. Measured on a realistic 50-row page over 12 date groups:
-   4404px -> 3875px, 12.0% shorter, 529px less scroll. QUOTE THE PAGE FIGURE, NOT
-   THE PITCH — the pitch alone (80.00 -> 67.11px, 16.1%) times 50 claims 645px and
-   is wrong by a fifth, because this design's date-group header is taller and
-   gives ~116px back across those 12 groups.
-
-   *** THIS BLOCK IS STRUCTURE, AND IT DELIBERATELY USES THE APP'S EXISTING
-   COLOUR TOKENS RATHER THAN THE `--kt-*` PALETTE. *** Two reasons, and the second
-   is the one that decides it:
-
-     1. slice 3 is defined as structure only — the colour semantics question (does
-        an ordinary expense stop being red?) is O1, it is the owner's, and it has
-        NOT been answered. Nothing here changes what a colour means.
-     2. the `--kt-*` dark palette is a SECOND PALETTE, not a token swap. Dark's
-        `--kt-card` is green-black `#16241A` while the app's dark `--bg-card` is
-        slate `#1e293b`. Adopting kt surfaces on this one card would have put a
-        green-black list on a slate page in dark mode — visibly broken, and only
-        in the theme nobody screenshots first.
-
-   `--kt-radius` IS used, because a radius is a number with no light/dark
-   asymmetry, so it carries none of that risk. The rest of the palette adoption
-   belongs to the slice that moves the whole page at once. */
-.fp-ledger {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--kt-radius);
-  box-shadow: var(--card-shadow);
-  /* The hairlines run edge to edge, so the rows cannot carry the container's
-     padding. `overflow: hidden` is what keeps the first and last row from
-     squaring off the corners they sit in. */
-  overflow: hidden;
-}
-
-/* The date label. It carries the hairline that CLOSES THE PREVIOUS GROUP —
-   without it a date floats between two days belonging to neither, which was
-   visible only in a screenshot; the CSS read perfectly. */
-.fp-ledger-group {
-  margin: 0;
-  padding: 22px 24px 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-.fp-ledger-rows + .fp-ledger-group {
-  border-top: 1px solid var(--border-light);
-  margin-top: 4px;
-}
-
-.fp-ledger-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fp-ledger-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 13px 24px;
-  border-top: 1px solid var(--border-light);
-  cursor: pointer;
-}
-/* The first row under a date label already has the label's own spacing above it;
-   a second line there would read as a doubled rule. */
-.fp-ledger-group + .fp-ledger-rows .fp-ledger-row:first-child {
-  border-top: 0;
-}
-
-/* THE HOVER CARRIES TWO CHANNELS ON PURPOSE, AND THAT WAS A JUDGEMENT CALL.
-   Removing the per-row border and the `translateX(4px)` left the background
-   shift as the only signal, and it measures 1.059:1 against the card in light
-   (1.097 in dark) — perceptible on a good monitor, easy to miss on a dim laptop.
-   The rows are CLICKABLE, so the affordance has to actually land. Hover is
-   exempt from WCAG, so this is taste rather than a failure, and the second
-   channel chosen is the cheapest one that survives the restructure: an inset
-   left edge in the brand green, drawn with box-shadow so it costs NO LAYOUT and
-   cannot reintroduce the horizontal shift the old translate caused. */
-.fp-ledger-row:hover {
-  background: var(--table-row-hover);
-  box-shadow: inset 3px 0 0 var(--brand-main-green);
-}
-
-/* The ledger column. 600 and tabular so the amounts line up down the page — the
-   figures are the reason anyone opens this screen. The COLOUR stays inline and
-   conditional, because it is the one thing this slice must not decide: what an
-   expense's colour means is O1 and it is the owner's. */
-.fp-ledger-amount {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* Row actions: revealed on hover, ALSO on :focus-within so a keyboard can reach
-   them, and ALWAYS VISIBLE where there is no hover at all. A hover-only control
-   does not exist on a tablet. `opacity` rather than `display:none` keeps the
-   buttons in the accessibility tree and their aria-labels reachable throughout.
-
-   *** ONE DEFINITION, TWO PAGES. *** The transactions ledger and the accounts
-   list want identical behaviour, and this project's named failure mode is two
-   copies of one thing drifting. The reveal is keyed to a generic `.fp-revealer`
-   ancestor rather than to a row class, so a third list can adopt it without
-   editing this rule — which is what would eventually produce the second copy. */
-.fp-row-acts {
-  display: flex;
-  gap: 6px;
-  flex: none;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.fp-revealer:hover .fp-row-acts,
-.fp-revealer:focus-within .fp-row-acts {
-  opacity: 1;
-}
-@media (hover: none) {
-  .fp-row-acts {
-    opacity: 1;
-  }
-}
-.fp-row-acts button:focus-visible {
-  outline: 2px solid var(--brand-main-green);
-  outline-offset: 1px;
-}
-
-/* A quiet action button. Destructive turns red ON HOVER, not at rest.
-   *** THIS IS O1 APPLIED CONSISTENTLY. *** Red now means "this is a problem",
-   and a delete button existing is not a problem — but the accounts list painted
-   one red on EVERY row, so twenty accounts put twenty alarm colours on screen
-   for nothing. The colour belongs on the moment of intent, not on the affordance. */
-.fp-row-acts button {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  background: transparent;
-  border: 1px solid var(--border-medium);
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.2s, border-color 0.2s;
-}
-.fp-row-acts button:hover {
-  color: var(--text-primary);
-  border-color: var(--text-secondary);
-}
-.fp-row-acts button[data-destructive]:hover,
-.fp-row-acts button[data-destructive]:focus-visible {
-  color: var(--accent-red);
-  border-color: var(--accent-red);
-}
+/* The transaction ledger (`.fp-ledger*`) and the hover-revealed row actions (`.fp-revealer`, `.fp-row-acts`) were
+   retired in Wave 1 (2026-11-20): Transactions and Accounts use the shared ListRow (`.fp-list-row*`, revamp.css),
+   whose actions sit in an always-present ⋯ (`RowMenu`). */
 
 /* ── The share bar — "what is this month made of?" ───────────────────────────
    The signature of the kitchen-table direction: one continuous bar, sliced.
@@ -1502,71 +1277,6 @@ select.fp-select-compact:not([multiple]):not([size]) {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── The "N more" disclosure (FINPAL-25) ───────────────────────────────────
- * That row was styled exactly like the four real ones, so it read as a
- * control and was not one — and nothing else in the app showed what it hid
- * (the card's "View all" goes to /transactions, not to a breakdown). It is a
- * real <button> now. The styling stays identical to a legend row on purpose:
- * it should read as the same kind of thing, just one you can open. */
-/* *** `.fp-sharebar-legend li` HAS TO BE IN THE SELECTOR. *** That rule is
-   (0,1,1) and a bare `.fp-sharebar-folded` is (0,1,0), so its
-   `align-items: center` won and centred the disclosure and its rows on the
-   cross axis — which, once this item became a COLUMN, means horizontally.
-   The chips looked right and the open panel sat in the middle of the card. */
-.fp-sharebar-legend li.fp-sharebar-folded {
-  /* The open list sits under the button, so this item stacks. */
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-}
-/* *** OPEN, IT TAKES THE WHOLE ROW. ***
-   The legend is `flex-wrap`, so an item that grows tall while the others stay
-   short sits BESIDE them — the open list rendered alongside "Transportation"
-   with the remaining chips shuffled around it. Claiming the full basis puts
-   the disclosure and its rows on their own line and leaves the four real
-   chips wrapping exactly as they did. Closed, it is a chip like any other. */
-.fp-sharebar-legend li.fp-sharebar-folded[data-open='true'] {
-  flex-basis: 100%;
-}
-.fp-sharebar-more {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  appearance: none;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.fp-sharebar-more:hover .fp-sharebar-label,
-.fp-sharebar-more:focus-visible .fp-sharebar-label {
-  color: var(--text-primary);
-}
-.fp-sharebar-more:focus-visible {
-  outline: 2px solid var(--brand-main-green);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-.fp-sharebar-sublegend {
-  list-style: none;
-  /* Indented to the width of a dot plus its gap, so the rows line up under
-     the LABEL of the row they belong to rather than under its dot. */
-  margin: 6px 0 0 16px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.fp-sharebar-sublegend li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-}
-
 /* Full-width error banner above a form or list. */
 .fp-error-banner {
   display: flex;
@@ -1622,12 +1332,6 @@ select.fp-select-compact:not([multiple]):not([size]) {
   grid-template-columns: 300px 1fr;
 }
 
-.fp-main-aside {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 24px;
-}
-
 /* Every variant listed explicitly rather than relying on source order: a modifier
    and the base have identical specificity, so which one wins would otherwise
    depend on which is written last — a rule that works until someone tidies the
@@ -1635,8 +1339,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
 @media (max-width: 1023px) {
   .fp-two-pane,
   .fp-two-pane--rail-narrow,
-  .fp-two-pane--rail-first,
-  .fp-main-aside {
+  .fp-two-pane--rail-first {
     grid-template-columns: 1fr;
   }
 }
@@ -1670,8 +1373,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
    pushes the layout wider than its container instead. That is the same fix, for
    the same reason, that `.main-content` above carries and explains; here it is
    what lets `.fp-table-scroll` actually engage rather than widening its column. */
-.fp-two-pane > *,
-.fp-main-aside > * {
+.fp-two-pane > * {
   min-width: 0;
 }
 
@@ -1724,9 +1426,9 @@ select.fp-select-compact:not([multiple]):not([size]) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.2s var(--ease-out);
 }
 
 .auth-entry-hero {
@@ -1805,7 +1507,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
   border: 1px solid var(--border-medium);
   box-shadow: var(--card-shadow);
   padding: 6px;
-  transition: gap 0.18s ease, padding 0.18s ease;
+  transition: gap 0.18s var(--ease-out), padding 0.18s var(--ease-out);
 }
 
 .fp-empty-range-bang {
@@ -1818,7 +1520,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
   border-radius: 50%;
   background: var(--g-wash);
   color: var(--g-ink);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 15px;
   line-height: 1;
 }
@@ -1834,7 +1536,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  transition: max-width 0.22s ease, opacity 0.18s ease, padding 0.18s ease;
+  transition: max-width 0.22s var(--ease-out), opacity 0.18s var(--ease-out), padding 0.18s var(--ease-out);
 }
 
 .fp-empty-range-cta:hover .fp-empty-range-hint,
@@ -1858,27 +1560,94 @@ select.fp-select-compact:not([multiple]):not([size]) {
   .fp-empty-range-cta,
   .fp-empty-range-hint { transition: none; }
 }
-
-/* The award queue's "Dismiss all" — offered only when more are waiting. */
-.award-dismiss-all {
-  padding: 4px 10px; border: 1px solid var(--border-light); border-radius: 999px;
-  background: var(--bg-card); color: var(--text-secondary); font: inherit; font-size: 12px;
-  cursor: pointer;
-}
-.award-dismiss-all:hover { color: var(--text-primary); }
-/* Visually hidden, still read: the award queue's one live region. */
+/* The ask box's input draws no outline of its own, so the box shows keyboard focus (WCAG 2.4.7). */
+/* The "/" shortcut means nothing without a keyboard. */
+/* The conversation fades out at its edges instead of being cut off above the box. */
+/* Visually hidden, still read: the one live region Nova speaks through. */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-
-/* Basecamp (was Profile): the shelf with Everest beside it. */
-.basecamp-row { display: flex; gap: 18px; align-items: flex-end; margin-bottom: 16px; }
-.basecamp-row__everest { flex: none; }
-.everest-peak { max-width: 100%; }
+/* Standing while she moves, sitting once she is here beside the bubble. */   /* settled beside the bubble */
+@keyframes nova-trot-in  { from { transform: translateX(110vw); } to { transform: translateX(0); } }
+@keyframes nova-trot-out { from { transform: translateX(0); } to { transform: translateX(110vw); } }
+@keyframes nova-hop      { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+@keyframes nova-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nova-fade-out { from { opacity: 1; } to { opacity: 0; } }
+/* Base camp (Profile): a dusk panorama on top (fixed dark in BOTH themes, like onboarding, and it carries
+   no text), then cards in the app's own theme. The panorama's aspect ratio is set inline to match its
+   viewBox, so Nova's percentages land exactly on the route. */
+.basecamp { display: block; }
+.basecamp__panorama { position: relative; width: 100%; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(180deg, #0b1f16 0%, #12382a 55%, #5b4d25 100%); border: 1px solid var(--border-light); }
+.basecamp__cards { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+/* <Nova> is a card already; this only places it in the grid. */
+.basecamp__facts { background: none; border: 0; padding: 0; }
+.basecamp__bubble { position: absolute; background: #fdf1de; color: #2a2410; border-radius: 12px; padding: 8px 12px;
+  font-size: 14px; font-weight: 500; line-height: 1.3; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.basecamp__pennants { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.basecamp__pennant { display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border: 1px solid var(--border-light); border-radius: 10px; font-size: 14px; font-weight: 600; }
+.basecamp__camp, .basecamp__rack { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.basecamp__camp:empty { display: none; }
+.basecamp__camp + .basecamp__rack { margin-top: 14px; padding-top: 12px; border-top: 3px solid var(--border-medium); }
+.basecamp__object { width: 74px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 12px; text-transform: capitalize; }
 @media (max-width: 767px) {
-  .basecamp-row { flex-direction: column; align-items: stretch; }
-  .basecamp-row__everest { display: flex; justify-content: center; }
+  .basecamp__cards { grid-template-columns: 1fr; }
+}
+
+/* ── User preferences (i18n/a11y phase 3) ───────────────────────────────────
+   PreferencesContext sets these on <html>: the effective value is the user's
+   saved override, else the device setting. data-motion="full" is an explicit
+   "Off" that beats the OS; the @media block covers the moment before JS runs. */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reduce transparency: no blur, and the translucent overlays become solid. */
+html[data-surface="solid"] * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-surface="solid"] .glass { background: var(--kt-card) !important; }
+html[data-surface="solid"] { --overlay-bg: rgba(0, 0, 0, 0.85); --chart-bg: var(--kt-card); }
+
+/* Increase contrast: the soft text step (meta, subtitles, control labels)
+   collapses toward the ink. Only the TEXT token moves: --kt-line is also a
+   button and chip FILL (via --border-light), so darkening it would put ink on a
+   mid-grey and lower contrast in the very mode meant to raise it. Brand and
+   category hues stay; they are identity. */
+html[data-contrast="high"] { --kt-soft: #24392B; }
+html[data-theme="dark"][data-contrast="high"] { --kt-soft: #DCE7DD; }
+/* Accent hues used as INK step darker in the light theme (all >= 4.5:1 on
+   white/wash). Darkening only helps where the same token is a fill behind
+   white text. The dark theme is deliberately not touched here: lightening a
+   fill that carries white text would lower contrast, so dark HC keeps to the
+   text token above. */
+html[data-contrast="high"]:not([data-theme="dark"]) {
+  --accent-red: #B91C1C;
+  --accent-green: #047857;
+  --accent-blue: #1D4ED8;
+  --accent-yellow: #92400E;
+  --status-warn: #6B5020;
+  --brand-main-green: #166534;
+  --kt-green: #166534;
 }
 
 /* ── Page guides ───────────────────────────────────────────────────────────────
@@ -1893,7 +1662,7 @@ select.fp-select-compact:not([multiple]):not([size]) {
   .fp-guide-card { flex-direction: column; gap: 12px; padding: 16px; }
 }
 .fp-guide-btn { display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; padding: 0; border-radius: 50%; cursor: pointer;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;  /* 44 px target (review of #168) */
   border: 2px solid var(--border-light); background: var(--bg-card); }
 .fp-guide-btn:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
 .fp-guide-target { outline: 3px solid var(--brand-main-green); outline-offset: 4px;
@@ -1922,74 +1691,681 @@ select.fp-select-compact:not([multiple]):not([size]) {
   .fp-settings-content { overflow-y: visible; padding: 20px 16px; }
 }
 
-/* Dashboard "This week" card: two columns, one under 640px. */
+/* Totals row cells (2026-11-16). Hairlines BETWEEN cells on a wide screen; on a phone the cells sit two by two with
+   a hairline above each row instead, because a right border on a wrapped cell floated at the screen edge. */
+.fp-totals__cell { padding: 18px 22px; min-width: 0; }
+.fp-totals__cell:not([data-last]) { border-right: 1px solid var(--border-light); }
+@media (max-width: 599px) {
+  .fp-totals { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fp-totals__cell { padding: 14px 16px; border-right: 0 !important; }
+  .fp-totals__cell:nth-child(n + 3) { border-top: 1px solid var(--border-light); }
+  .fp-totals__cell:nth-child(odd):not([data-last]) { border-right: 1px solid var(--border-light) !important; }
+}
+/* Under 480px two columns leave a figure about 110px, and a 26px "−$16,009.74" does not fit: the sign wrapped away
+   from its amount (UX audit 2026-11-20 P0-1). So each figure gets its own row, label (and note) left, figure right on
+   the 22px scale step. The figure itself is nowrap in TotalsRow. */
+@media (max-width: 479px) {
+  .fp-totals { grid-template-columns: minmax(0, 1fr) !important; }
+  .fp-totals__cell { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px;
+    align-items: center; padding: 12px 16px; }
+  .fp-totals__cell:nth-child(n + 2) { border-top: 1px solid var(--border-light); }
+  .fp-totals__cell:nth-child(odd):not([data-last]) { border-right: 0 !important; }
+  .fp-totals__label, .fp-totals__note { grid-column: 1; }
+  .fp-totals__value { font-size: 22px !important; margin-top: 0 !important; grid-column: 2; grid-row: 1 / span 2;
+    text-align: right; }
+}
+
+/* The Settings tab row scrolls sideways on a phone, with an edge fade so it reads as more (2026-11-16). */
+@media (max-width: 767px) {
+  .fp-settings-nav {
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+}
+
+/* `.fp-row-action` (FIN-W-14) is gone since Wave 2 (2026-11-20): Categories' edit and delete live in the row's ⋯. */
+
+/* Dialog close button: since 2026-11-18 the shared Modal uses .fk-panel-close (quiet, like the side panel). */
+
+/* A plain list row that answers the pointer without moving (FIN-W-15, 2026-11-17). */
+
+
+/* ============================================================
+   Form kit (2026-11-18): the add/edit pattern shared by every palStack app.
+   Essentials first as grouped rows, the rest behind "More options", one primary.
+   ============================================================ */
+.fk-form { display: flex; flex-direction: column; gap: 18px; }
+.fk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--border-light); }
+.fk-seg-btn { min-height: 36px; border: none; border-radius: 9px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out); }
+.fk-seg-btn.is-on { background: var(--bg-card); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.10), 0 0 0 1px rgba(16, 24, 40, 0.04); }
+.fk-amount { border: 1.5px solid var(--input-border); border-radius: 16px; padding: 12px 16px; background: var(--input-bg); transition: border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out); }
+.fk-amount:focus-within { border-color: var(--brand-main-green); box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.12); }
+.fk-amount-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.fk-amount-row { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+.fk-amount-cur { font-size: 22px; font-weight: 500; color: var(--text-muted); }
+.fk-amount-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 34px; font-weight: 600; letter-spacing: -0.8px; color: var(--text-primary); }
+.fk-amount-input:focus-visible { outline: none; }
+.fk-amount-input::-webkit-outer-spin-button, .fk-amount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.fk-amount-input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.fk-row-control::placeholder, .fk-amount-input::placeholder { font-weight: 400; color: var(--text-muted); }
+.fk-rows { border: 1px solid var(--border-light); border-radius: 16px; overflow: hidden; background: var(--bg-card); }
+.fk-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-top: 1px solid var(--border-light); }
+.fk-row:first-child { border-top: none; }
+.fk-row-icon { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--input-bg); color: var(--text-secondary); }
+.fk-row-icon.is-green { background: rgba(21, 128, 61, 0.10); color: var(--g-ink, #15803d); }
+.fk-row-label { flex-shrink: 0; min-width: 84px; font-size: 14px; color: var(--text-secondary); }
+.fk-row-control { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--text-primary); min-height: 48px; text-align: right; cursor: pointer; }
+.fk-row-control.is-text { text-align: left; cursor: text; }
+.fk-row-control:focus-visible { outline: 2px solid var(--brand-main-green); outline-offset: -2px; border-radius: 8px; }
+.fk-more { border: 1px solid var(--border-light); border-radius: 16px; overflow: hidden; }
+.fk-more-toggle { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: none; background: var(--input-bg); font: inherit; color: var(--text-primary); cursor: pointer; text-align: left; }
+.fk-more-title { font-size: 14px; font-weight: 600; flex-shrink: 0; }
+.fk-more-summary { flex: 1; min-width: 0; font-size: 13px; color: var(--text-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fk-more-chevron { flex-shrink: 0; color: var(--text-muted); transition: transform var(--dur-hover) var(--ease-out); }
+.fk-more-chevron.is-open { transform: rotate(180deg); }
+.fk-more-panel { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-top: 1px solid var(--border-light); }
+.fk-hint { font-size: 13px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.45; }
+.fk-actions { position: sticky; bottom: -24px; margin: 4px -24px -24px; padding: 16px 24px; display: flex; gap: 10px; justify-content: flex-end; background: var(--bg-secondary); border-top: 1px solid var(--border-light); }
+.fk-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out), opacity var(--dur-hover) var(--ease-out); }
+.fk-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.fk-btn-secondary { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-light); }
+.fk-btn-primary { background: #15803d; color: #ffffff; border: none; }
+.fk-btn-primary:hover:not(:disabled) { background: #166534; }
+.fk-icon-btn { width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer; }
+.fk-icon-btn:hover { color: var(--text-primary); }
+.fk-actions.is-inline { position: static; margin: 4px 0 0; padding: 16px 0 0; background: none; }
+.fk-tiles-fs { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fk-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.fk-tile { position: relative; display: flex; align-items: center; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-light); background: var(--bg-card); font-size: 14px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out); }
+.fk-tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.fk-tile.is-on { border-color: #15803d; background: rgba(21, 128, 61, 0.08); color: var(--text-primary); font-weight: 600; }
+.fk-tile:has(input:focus-visible) { outline: 2px solid var(--brand-main-green); outline-offset: 2px; }
+.fk-check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-top: 1px solid var(--border-light); font-size: 15px; color: var(--text-primary); cursor: pointer; }
+.fk-check-row:first-child { border-top: none; }
+.fk-check-row input { width: 18px; height: 18px; accent-color: #15803d; flex-shrink: 0; }
+.fk-danger-zone { padding-top: 16px; border-top: 1px solid var(--border-light); }
+@media (max-width: 420px) { .fk-tiles { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .fk-seg-btn, .fk-amount, .fk-more-chevron, .fk-btn, .fk-tile { transition: none; } }
+
+/* The side panel floats over the page (form kit, 2026-11-18); full screen on a phone. */
+.fk-panel { border-radius: 20px; border: 1px solid var(--border-light); box-shadow: 0 24px 60px rgba(17, 24, 39, 0.25); overflow: hidden; }
+@media (max-width: 560px) { .fk-panel { top: 0 !important; right: 0 !important; bottom: 0 !important; max-width: 100vw !important; width: 100vw !important; border-radius: 0; border: none; } }
+/* 2026-11-18 (polish audit F-06): on a phone the panel is the whole screen, so its actions sit at the bottom of the
+   screen even under a short form (they floated mid-screen), and the form keeps room so they never cover a field. */
+@media (max-width: 560px) {
+  .fk-panel .fk-actions:not(.is-inline) { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 2; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .fk-panel .fk-form { padding-bottom: 88px; }
+}
+.fk-panel-close { width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px; border: none; background: var(--input-bg); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out); }
+.fk-panel-close:hover { color: var(--text-primary); }
+
+/* Dashboard "This week" card (learn as you use it): two columns, one under 640px. */
 .fp-this-week {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  /* The lesson takes the width; "Do this" sits at the right edge (Harun 2026-11-21: it floated mid-card). */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 32px;
 }
+.fp-this-week > :last-child { justify-self: end; }
 @media (max-width: 639px) {
   .fp-this-week {
     grid-template-columns: 1fr;
   }
+  .fp-this-week > :last-child { justify-self: start; }
 }
 
-/* The Learn as you go switch thumb: slides with transform, and not at all under reduced motion. */
-.fp-switch-thumb { transition: transform 0.2s ease; }
-@media (prefers-reduced-motion: reduce) {
-  .fp-switch-thumb { transition: none; }
+/* "Your skills" as a trail (design move 2A, 2026-11-20; SkillsCard.tsx). Narrow first: the waypoints run down the left
+   edge with each card beside them. From a 768px-wide CONTAINER (not viewport: on the Dashboard the rail takes part of
+   the width) the six waypoints sit on a gentle path across the top, each above its own card, on one 6-column grid so
+   they line up at every width. Waypoint dots are decorative; every state is said in words on the card. */
+.fp-skills-trail { container-type: inline-size; position: relative; }
+.fp-skills-trail__path { display: none; }
+.fp-skills-trail__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.fp-skills-trail__stop { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; }
+.fp-skills-trail__stop:not(:last-child)::before {
+  content: ''; position: absolute; left: 11px; top: 28px; bottom: -12px; border-left: 2px dashed var(--text-secondary);
 }
-
-/* An in-text link in the theme's ink (the short lesson's "Read more"): underline on hover and focus only. */
-.fp-ink-link:hover,
-.fp-ink-link:focus-visible { text-decoration: underline !important; }
-
-/* Headline figure rows (TotalsRow): one column at phone width, so a 26px figure never wraps or collides
-   (UX audit 2026-11-20 P0-1: the minus sign sat on its own line at 390px). */
-.fp-totals-row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-@media (max-width: 480px) {
-  .fp-totals-row { grid-template-columns: 1fr; }
-  .fp-totals-row > div { border-right: none !important; }
-  .fp-totals-row > div + div { border-top: 1px solid var(--border-light); }
+.fp-skills-trail__dot {
+  flex: none; width: 24px; height: 24px; margin-top: 10px; border-radius: 50%; box-sizing: border-box;
+  background: var(--bg-card); border: 3px solid var(--text-secondary);
 }
-
-/* ── learnPal skills trail (design move 2, mockup 2A, 2026-11-20) ────────────
-   A CONTAINER query, not a viewport one: the Dashboard puts the card in its
-   one-third aside, where six columns never fit, while the Learn page gives it
-   the full width. Under 768px of card the waypoints run down the left edge with
-   the cards beside them; from 768px they sit on a path above six columns. */
-.lp-trail { container-type: inline-size; }
-.lp-trail__path { display: none; }
-.lp-trail__cards {
-  list-style: none; margin: 0; padding: 0;
-  display: flex; flex-direction: column; gap: 12px;
+.fp-skills-trail__dot.is-on { background: var(--kt-seg-1); border-color: var(--bg-card); box-shadow: 0 0 0 2px var(--kt-seg-1); }
+.fp-skill-card {
+  border: 1px solid var(--border-light); border-radius: 12px; padding: 14px;
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; height: 100%; box-sizing: border-box;
 }
-.lp-trail__card {
-  position: relative; min-width: 0;
-  display: flex; flex-direction: column; gap: 10px;
-  background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 14px;
-  padding: 16px; margin-left: 40px;
+.fp-skill-card.is-this-week { border: 2px solid var(--g-ink); padding: 13px; }
+.fp-skill-card__week { font-size: 13px; font-weight: 600; color: var(--g-ink); }
+.fp-skill-card__title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--text-primary); text-wrap: balance; }
+.fp-skill-marks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.fp-skill-marks li { display: flex; gap: 8px; align-items: center; }
+.fp-skill-marks li.is-on { color: var(--text-primary); font-weight: 600; }
+.fp-skill-mark { flex: none; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--text-secondary); }
+.fp-skill-marks li.is-on .fp-skill-mark { background: var(--kt-seg-1); border-color: var(--kt-seg-1); }
+.fp-skill-card__open {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--g-ink); background: none; border: 0; padding: 0;
+  margin-top: auto; min-height: 44px; text-align: left; cursor: pointer; align-self: flex-start;
 }
-.lp-trail__card--this-week { border: 2px solid var(--g-ink); padding: 15px; }
-.lp-trail__dot {
-  position: absolute; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
-  background: var(--bg-card); border: 3px solid var(--border-light);
-}
-.lp-trail__dot--on { background: var(--g-ink); border-color: var(--bg-card); box-shadow: 0 0 0 2px var(--g-ink); }
-/* Vertical: each card's own waypoint sits in the gutter, joined by a dashed line. */
-.lp-trail__dot--side { left: -41px; top: 16px; }
-.lp-trail__card:not(:last-child)::before {
-  content: ''; position: absolute; left: -30px; top: 40px; bottom: -28px;
-  border-left: 2px dashed var(--border-light);
+/* Mid widths (a laptop Dashboard's container is ~690px at 1024): still the vertical trail, but each card is one band,
+   marks in a row and the link at the right, so six cards are not a 1,300px column. */
+@container (min-width: 520px) and (max-width: 767px) {
+  .fp-skill-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 8px; align-items: center; }
+  .fp-skill-card > :not(.fp-skill-card__open) { grid-column: 1; }
+  .fp-skill-card__open { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; align-self: center; }
+  .fp-skill-marks { flex-direction: row; flex-wrap: wrap; column-gap: 16px; row-gap: 6px; }
+  .fp-skills-trail__dot { margin-top: 14px; }
 }
 @container (min-width: 768px) {
-  .lp-trail__path { display: block; position: relative; height: 70px; margin-bottom: 14px; }
-  .lp-trail__cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
-  .lp-trail__card { margin-left: 0; }
-  /* Two-line titles keep every card's marks on one row. */
-  .lp-trail__title { min-height: 2.6em; }
-  .lp-trail__dot--side, .lp-trail__card:not(:last-child)::before { display: none; }
+  .fp-skills-trail__path { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 70px; }
+  .fp-skills-trail__list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .fp-skills-trail__stop { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .fp-skills-trail__stop:not(:last-child)::before { content: none; }
+  /* The dot's centre sits on the path: --wave is the path's height at this column (SkillsCard.tsx WAVE). */
+  .fp-skills-trail__dot { position: relative; align-self: center; margin: calc(var(--wave, 35px) - 12px) 0 calc(82px - var(--wave, 35px)); }
+  .fp-skill-card__title { min-height: 42px; }
 }
-/* The highlighted card's border is 1px wider; keep its waypoint on the line. */
-.lp-trail__card--this-week .lp-trail__dot--side { left: -42px; top: 15px; }
-.lp-trail__card--this-week:not(:last-child)::before { left: -31px; }
+
+/* A text link in the theme's ink (both themes clear 4.5:1 on cards and panels): no underline at rest, one on hover and
+   keyboard focus. First used by the short-lesson panel's "Read more" (UX audit 2026-11-20 P0-2). */
+.fp-text-link { text-decoration: none; }
+.fp-text-link:hover, .fp-text-link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.fp-text-link:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; border-radius: 4px; }
+
+/* ── The page hero (PageHero.tsx; Harun 2026-11-20, design brief "The page hero") ───────────────────────────────────
+   One hero on every page: full content width, exactly 260 px tall, 24 px radius, 28 x 32 px padding, the deep-green
+   evening sky in both themes. Left: title, context pill, the page's one answer. Right: one action, or art anchored
+   bottom-right (about 560 px). `background-color` sits under the gradient so the contrast walk (it takes a gradient's
+   first stop) measures white text on dark green. The text tokens are redefined inside it; the range drawing's colours
+   are tokens here too, so GoalRange names no hex. Under 900 px it stacks and grows to fit. */
+.fp-page-hero {
+  --hero-sky-1: #0b2a1b;
+  --hero-sky-2: #11402a;
+  --hero-sky-3: #1c5a3a;
+  --hero-art-w: min(560px, 50%);
+  --text-primary: #ffffff;
+  --text-secondary: #b9d6c4;
+  --text-muted: #9cc0aa;
+  --border-light: rgba(255, 255, 255, 0.14);
+  /* Any art in the hero reads the sky's own ridge colour (the empty range, a page's decorative ridge). */
+  --head-ridge: #2f6b4a;
+  /* The quiet fill (a scope pill's background) is a white wash on the sky: the page's hover colour is near-white in
+     light mode, which put the pale hero text on white (demo walk 2026-11-26, "YOURS" on taxPal). */
+  --surface-hover: rgba(255, 255, 255, 0.12);
+  --border-medium: rgba(255, 255, 255, 0.22);
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  /* 260 px, and taller only when the answer would otherwise be clipped (a long language, a no-income note): the
+     review of #168 found Spanish overflowing a fixed 260 at 1280 px. */
+  min-height: 260px;
+  border-radius: 24px;
+  padding: 28px 32px;
+  margin-bottom: 16px;
+  color: #ffffff;
+  background-color: #0f3523;
+  background-image: linear-gradient(180deg, var(--hero-sky-1) 0%, var(--hero-sky-2) 55%, var(--hero-sky-3) 100%);
+}
+[data-theme="dark"] .fp-page-hero {
+  --hero-sky-1: #06170e;
+  --hero-sky-2: #0b2a1b;
+  --hero-sky-3: #134029;
+  background-color: #0a2316;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.fp-page-hero__body { position: relative; z-index: 1; min-width: 0; }
+.fp-page-hero--art .fp-page-hero__body { max-width: calc(100% - var(--hero-art-w) + 24px); }
+.fp-page-hero__head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.fp-page-hero__title.page-title { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2; color: #ffffff;
+  letter-spacing: -0.01em; text-wrap: balance; }
+.fp-page-hero__pill { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 12px; border-radius: 999px;
+  font-size: 13px; color: var(--text-secondary); background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14); max-width: 100%; }  /* wraps rather than clips (review of #168) */
+.fp-page-hero__answer { margin-top: 16px; }
+.fp-page-hero__action { position: absolute; top: 28px; right: 32px; z-index: 1; }
+.fp-page-hero__art { position: absolute; right: 0; bottom: 0; width: var(--hero-art-w); height: 100%; }
+.fp-totals--hero {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.fp-totals--hero .fp-totals__cell { padding: 12px 16px; }
+.fp-totals--hero .fp-totals__cell:not([data-last]) { border-right: 1px solid rgba(255, 255, 255, 0.14); }
+.fp-totals--hero .fp-totals__label { font-size: 12px !important; }
+.fp-totals--hero .fp-totals__value { font-size: 22px !important; font-weight: 600 !important; margin-top: 2px !important; }
+.fp-totals--hero .fp-totals__note { font-size: 12px !important; }
+.fp-hero-range {
+  /* The range drawing's own tokens (moved out of the generic hero CSS, review of #168): peak colours on the sky,
+     the haze, the ground, the labels and the detail panel. */
+  --peak-build: #22a355;
+  --peak-cost: #c76a2e;
+  --peak-unmeasured: #7d9086;
+  --peak-snow: #f7faf8;
+  --hero-shadow: rgba(0, 0, 0, 0.24);
+  --hero-haze: #2f6b4a;
+  --hero-ground: #0a2617;
+  --hero-gold: #fde68a;
+  --hero-label: #e7f4eb;
+  --hero-halo: rgba(8, 32, 19, 0.82);
+  --hero-sub: #a9cbb6;
+  --hero-panel: #ffffff;
+  --hero-panel-ink: #26382d;
+  --hero-panel-line: #dce3d7;
+  position: relative; width: 100%; height: 100%; color: var(--hero-label);
+}
+[data-theme="dark"] .fp-hero-range {
+  --hero-ground: #061a0f;
+  --hero-panel: #16241b;
+  --hero-panel-ink: #e6efe8;
+  --hero-panel-line: #2c4334;
+}
+.fp-hero-range svg { position: absolute; left: 0; bottom: 0; }
+/* A dark halo under every label (painted first), so a caption that lands on snow or a lit face still reads. */
+.fp-hero-range__label, .fp-hero-range__sub { paint-order: stroke; stroke: var(--hero-halo); stroke-width: 3.5px;
+  stroke-linejoin: round; }
+.fp-hero-range__label { font-size: 13px; font-weight: 600; fill: var(--hero-label); color: var(--hero-label); }
+.fp-hero-range__label--gold { fill: var(--hero-gold); color: var(--hero-gold); }
+.fp-hero-range__sub { font-size: 12px; fill: var(--hero-sub); color: var(--hero-sub); }
+.fp-hero-range g[role='button']:focus-visible { outline: 2px solid var(--hero-gold); outline-offset: 2px; }
+.fp-hero-range__invite {
+  position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 1;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;  /* 44 px target */
+  font-size: 13px; font-weight: 600; color: var(--hero-label); text-decoration: underline; text-underline-offset: 3px;
+}
+.fp-page-hero .fp-empty-range-cta { color: #e7f4eb; }
+
+/* Under the hero: whose figures these are (the scope line, the "?" and the member filter), then the lesson. */
+.fp-dash-lesson:empty { display: none; }
+.fp-dash-lesson { margin-bottom: 20px; }
+.fp-dash-lesson > * { margin: 0 !important; }
+.fp-dash-lesson .fp-this-week { background: var(--bg-card) !important; border-radius: 18px !important;
+  padding: 16px 22px !important; box-shadow: var(--card-shadow); }
+
+/* The cards under the hero: the month and the skills (2 : 1), then three across. */
+.fp-dash-row { display: grid; gap: 20px; margin-bottom: 20px; align-items: stretch; }
+.fp-dash-row > * { min-width: 0; }
+.fp-dash-row > * > div, .fp-dash-row > * > div > div { height: 100%; box-sizing: border-box; }
+.fp-dash-row--main { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.fp-dash-row--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fp-month-card__figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: -6px 0 14px; }
+.fp-month-card__total { font-size: 28px; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
+.fp-month-card .fp-sharebar { margin-bottom: 0; }
+.fp-month-card .fp-sharebar-track { gap: 2px; background: transparent; height: 16px; border-radius: 8px; }
+.fp-month-card .fp-sharebar-segment + .fp-sharebar-segment { box-shadow: none; }
+.fp-month-card .fp-sharebar-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; }
+.fp-month-card .fp-sharebar-legend li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; row-gap: 2px; }
+.fp-month-card .fp-sharebar-value { grid-column: 2; }
+.fp-skills-compact, .fp-month-card { min-width: 0; }
+.fp-skills-compact__list { list-style: none; margin: -6px 0 0; padding: 0; }
+.fp-skills-compact__list li { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 8px 0; border-bottom: 1px solid var(--kt-line); font-size: 14px; color: var(--text-primary); }
+.fp-skills-compact__list li.fp-skills-compact__more { padding-top: 10px; }
+.fp-skills-compact__list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.fp-skills-compact__name.is-held { font-weight: 600; }
+.fp-skills-compact__chips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+/* Learn switched off: no skills card, so Where the month went takes the whole row (no empty column). */
+.fp-dash-row--main.is-single { grid-template-columns: minmax(0, 1fr); }
+.fp-chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--surface-hover);
+  color: var(--text-primary); white-space: nowrap; }
+.fp-chip--strong { background: var(--brand-main-green); color: #ffffff; font-weight: 600; }
+.fp-dash-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.fp-dash-bars__head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-primary);
+  margin-bottom: 8px; }
+.fp-dash-bars__head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-dash-bars__head > span:last-child { white-space: nowrap; font-size: 13px; }
+.fp-dash-bars__track { position: relative; height: 8px; border-radius: 4px; background: var(--progress-track); }
+.fp-dash-bars__track.is-debt { background: color-mix(in srgb, var(--peak-cost) 18%, var(--progress-track)); }
+.fp-dash-bars__fill { height: 8px; border-radius: 4px; overflow: hidden; }
+.fp-dash-bars__fill > div { border-radius: 4px; }
+.fp-dash-bars__pace { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px;
+  background: var(--text-primary); }
+.fp-dash-accounts { list-style: none; margin: -6px 0 0; padding: 0; }
+.fp-dash-accounts li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--kt-line); }
+.fp-dash-accounts li:last-child { border-bottom: 0; padding-bottom: 0; }
+.fp-dash-accounts__icon { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: inline-flex;
+  align-items: center; justify-content: center; background: var(--surface-hover); color: var(--g-ink); }
+.fp-dash-accounts__name { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 14px; color: var(--text-primary); }
+.fp-dash-accounts__name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-dash-accounts__balance { font-size: 15px; font-weight: 600; white-space: nowrap; }
+
+/* The four figures stay in one row and step down the type scale as the answer's own width shrinks (a five-digit
+   "−$16,009.74" must fit its cell), so the hero keeps its 260 px beside the art. */
+.fp-page-hero__answer { container-type: inline-size; }
+@container (max-width: 660px) {
+  .fp-totals--hero .fp-totals__cell { padding: 10px 12px; }
+  .fp-totals--hero .fp-totals__value { font-size: 18px !important; }
+}
+@container (max-width: 540px) {
+  .fp-totals--hero .fp-totals__value { font-size: 16px !important; }
+}
+@media (max-width: 1199px) {
+  .fp-dash-row--main { grid-template-columns: minmax(0, 1fr); }
+}
+/* Below 1280 px there is no room beside the art: the hero stacks (title, pill, figures, then the range full width)
+   and grows to fit. */
+@media (max-width: 1279px) {
+  .fp-page-hero { min-height: 0; padding: 24px 24px 0; }
+  .fp-page-hero--art .fp-page-hero__body { max-width: none; }
+  .fp-page-hero__action { position: static; margin: 16px 0 22px; }
+  .fp-page-hero__art { position: relative; width: auto; height: 240px; margin: 12px -24px 0; }
+}
+@media (max-width: 639px) {
+  .fp-totals--hero { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fp-totals--hero .fp-totals__cell:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.14); }
+  .fp-totals--hero .fp-totals__cell:nth-child(2n) { border-right: 0 !important; }
+}
+@media (max-width: 639px) {
+  .fp-page-hero { border-radius: 20px; }
+  .fp-page-hero__title.page-title { font-size: 28px; }
+  .fp-dash-row--two { grid-template-columns: minmax(0, 1fr); }
+}
+/* The hero keeps two figures across on a phone (the generic strip goes one per row under 480px). */
+@media (max-width: 479px) {
+  .fp-totals--hero { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fp-totals--hero .fp-totals__cell { display: block; padding: 10px 14px; }
+  .fp-totals--hero .fp-totals__value { font-size: 18px !important; text-align: left; }
+  .fp-totals--hero .fp-totals__cell:nth-child(odd):not([data-last]) { border-right: 1px solid rgba(255, 255, 255, 0.14) !important; }
+  .fp-totals--hero .fp-totals__cell:nth-child(2) { border-top: 0; }
+}
+/* Press (design brief, Motion): the Dashboard's buttons and links sink to 0.97 while pressed. No transition, so
+   nothing moves under reduced motion beyond the instant press state. */
+.fp-dash-lesson button:active, .fp-dash-row a:active { transform: scale(0.97); }
+html[data-motion="reduced"] .fp-dash-lesson button:active, html[data-motion="reduced"] .fp-dash-row a:active { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .fp-dash-lesson button:active, html:not([data-motion="full"]) .fp-dash-row a:active { transform: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Budgets C (Harun's pick, 2026-11-20; mockup Budgets-C). Page-scoped: every rule hangs off `.fp-bc`, the Budgets
+   page's container, so the Dashboard and the shared layout are untouched. The hero is the one deep-green surface
+   (an approved exception to "no decorative gradients": the same deep-green hero as the Dashboard C direction); text
+   on it is white or light green, each over 4.5:1 against the lightest stop (#17503a). Over the plan is rust in words,
+   never the red token. Hover and focus use the app's `--t-ui` transition; bars move only through the motion kit.
+   --------------------------------------------------------------------------------------------------------------- */
+.fp-bc {
+  --fp-bc-fill: var(--kt-seg-1);
+  --fp-bc-rust: var(--kt-seg-3);
+  --fp-bc-rust-ink: #8A4A1C;
+  --fp-bc-rust-wash: #F6E8E0;
+  --fp-bc-chip: #E6F2EA;
+  --fp-bc-ahead: #F3ECDF;
+  --fp-bc-ahead-ink: #6B5020;
+  --fp-bc-hero-fill: #86EFAC;
+  --fp-bc-shadow: 0 8px 24px -12px rgba(12, 46, 28, 0.10);
+  display: flex; flex-direction: column; gap: 20px;
+}
+/* A card that has nothing to say this visit renders an empty element; it must not add a second gap. */
+.fp-bc > :empty { display: none; }
+[data-theme="dark"] .fp-bc {
+  --fp-bc-rust-ink: var(--kt-clay);
+  --fp-bc-rust-wash: rgba(227, 144, 104, 0.16);
+  --fp-bc-chip: rgba(95, 206, 139, 0.14);
+  --fp-bc-ahead: rgba(232, 184, 114, 0.16);
+  --fp-bc-ahead-ink: #E8B872;
+  --fp-bc-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
+
+/* The hero is the shared PageHero (`components/PageHero.tsx`, `.fp-page-hero*` above): these rules only place the
+   Budgets content in its slots. The action slot holds the frosted figures and New budget (360px), so the answer keeps
+   clear of it while the hero sits side by side; under 1280px PageHero stacks and the action flows under the answer. */
+.fp-bc .fp-page-hero { margin-bottom: 0; }
+.fp-bc .fp-page-hero__answer { margin-top: 12px; }
+.fp-bc .fp-page-hero__pill { padding: 4px; gap: 4px; }
+@media (min-width: 1280px) {
+  .fp-bc .fp-page-hero__body { max-width: calc(100% - 392px); }
+  .fp-bc-hero-side { width: 360px; }
+}
+.fp-bc .fp-page-hero :focus-visible { outline: 2px solid #FDE68A; outline-offset: 2px; }
+.fp-bc-hero-sub { margin: 0; font-size: 14px; color: #CFE3D6; }
+.fp-bc-pill { display: inline-flex; align-items: center; gap: 8px; }
+.fp-bc-month { display: inline-flex; align-items: center; gap: 4px; }
+.fp-bc-month-label { padding: 0 8px; font-size: 14px; font-weight: 500; color: #FFFFFF; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-bc-round { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+.fp-bc-round:hover { background: rgba(255, 255, 255, 0.22); }
+.fp-bc-today { min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 600;
+  background: transparent; color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.4); }
+.fp-bc-today:hover { background: rgba(255, 255, 255, 0.12); }
+.fp-bc-hero-figures { display: flex; flex-direction: column; gap: 10px; }
+.fp-bc-answer { display: flex; flex-direction: column; gap: 4px; }
+.fp-bc-big { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
+.fp-bc-big-number { font-size: 36px; font-weight: 700; line-height: 1.1; color: #A7F3C4; font-variant-numeric: tabular-nums; }
+.fp-bc-big-suffix { font-size: 16px; color: #CFE3D6; }
+.fp-bc-hero-line { margin: 0; font-size: 16px; color: #CFE3D6; text-wrap: pretty; }
+.fp-bc-plan { display: flex; flex-direction: column; gap: 6px; max-width: 620px; }
+.fp-bc-plan-row { display: flex; align-items: center; gap: 12px; }
+.fp-bc-plan-track { position: relative; flex: 1; min-width: 0; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); }
+.fp-bc-plan-mark { position: absolute; top: -5px; width: 2px; height: 24px; border-radius: 1px; background: #FDE68A; }
+.fp-bc-plan-caption { margin: 0; font-size: 13px; color: #CFE3D6; font-variant-numeric: tabular-nums; text-wrap: pretty; }
+.fp-bc-plan-day { font-size: 13px; color: #FDE68A; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-bc-plan-more { color: #CFE3D6; }
+.fp-bc-hero-side { display: flex; flex-direction: column; gap: 10px; }
+.fp-bc-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 16px;
+  border-radius: 14px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.fp-bc-panel-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fp-bc-panel-label { font-size: 13px; color: #CFE3D6; }
+.fp-bc-panel-figure { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fp-bc-panel-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #CFE3D6; }
+.fp-bc-hero-actions { display: flex; gap: 10px; align-items: center; }
+.fp-bc-primary { flex: 1; min-height: 44px; border: none; border-radius: 12px; cursor: pointer; font-size: 16px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: #FFFFFF; color: #0C2E1C; }
+.fp-bc-primary:hover { background: #E6F2EA; }
+
+/* Cards and the body grid. Flexible comes first in the reading order and sits in the wide right column from 1024px. */
+.fp-bc-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 18px; padding: 18px 20px;
+  box-shadow: var(--fp-bc-shadow); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fp-bc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.fp-bc-h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text-primary); }
+.fp-bc-card-sub { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.fp-bc-body-wrap { container-type: inline-size; container-name: fp-bc-body; }
+.fp-bc-body { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "wide" "narrow"; }
+.fp-bc-area-wide { grid-area: wide; }
+.fp-bc-area-narrow { grid-area: narrow; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+/* Two columns once the page itself is wide enough (a 1440 laptop: ~1130px of content). Measured on the content, not
+   the window: at a 1024 window the sidebar leaves ~740px, where a third of it (~240px) wrapped "Housing" a letter a
+   line, so the columns stack there. The container is the body's own wrapper, never the whole page: text inside a
+   size container gets its first style in a second pass, and a colour transition (`.page-title`, every button) then
+   starts from black, which the contrast walk measured on the hero title and the guide card. */
+@container fp-bc-body (min-width: 900px) {
+  .fp-bc-body { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-areas: "narrow wide"; align-items: start; }
+}
+.fp-bc-empty { padding: 40px; text-align: center; color: var(--text-secondary); }
+.fp-bc-note { margin: 0; font-size: 13px; color: var(--text-secondary); text-wrap: pretty; }
+.fp-bc-foot { padding-top: 6px; }
+.fp-bc-body-text { margin: 0; font-size: 14px; color: var(--text-primary); text-wrap: pretty; }
+.fp-bc-muted { color: var(--text-secondary); font-weight: 400; }
+.fp-bc-figure { font-size: 14px; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-bc-link { min-height: 44px; padding: 0 4px; background: none; border: none; cursor: pointer; white-space: nowrap;
+  font-size: 14px; font-weight: 600; color: var(--g-ink); text-decoration: underline; text-underline-offset: 3px; }
+.fp-bc-secondary { align-self: flex-start; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; cursor: pointer;
+  font-size: 14px; font-weight: 600; background: var(--fp-bc-chip); color: var(--text-primary); }
+.fp-bc-plain-row { display: flex; align-items: center; gap: 12px; padding: 0; border-top: 1px solid var(--border-light); }
+.fp-bc-plain-name { flex: 1; min-width: 0; font-size: 14px; color: var(--text-primary); overflow-wrap: anywhere; }
+.fp-bc-fold { display: flex; align-items: center; gap: 6px; min-height: 44px; width: 100%; background: none; border: 0;
+  border-top: 1px solid var(--border-light); cursor: pointer; color: var(--text-secondary); font-size: 13px; text-align: left; }
+.fp-bc-income-figures { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
+.fp-bc-income-figures > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* The lesson line. */
+.fp-why-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 20px;
+  background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 18px;
+  box-shadow: 0 8px 24px -12px rgba(12, 46, 28, 0.10); }
+[data-theme="dark"] .fp-why-line { box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5); }
+.fp-why-line__label { font-size: 13px; font-weight: 600; color: var(--g-ink); white-space: nowrap; }
+.fp-why-line__text { flex: 1 1 280px; margin: 0; font-size: 16px; color: var(--text-primary); text-wrap: pretty; }
+.fp-why-line__chart { display: inline-flex; align-items: center; gap: 10px; }
+.fp-why-line__bar { display: block; width: 160px; height: 10px; border-radius: 5px; overflow: hidden; background: #CFE3D6; }
+[data-theme="dark"] .fp-why-line__bar { background: rgba(255, 255, 255, 0.12); }
+.fp-why-line__figure { font-size: 14px; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fp-why-line__open { min-height: 44px; padding: 0 4px; background: none; border: none; cursor: pointer; white-space: nowrap;
+  font-size: 14px; font-weight: 600; color: var(--g-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Rows. */
+.fp-bc-rows { display: flex; flex-direction: column; container-type: inline-size; }
+.fp-bc-row { border-top: 1px solid var(--border-light); padding: 12px 0; }
+.fp-bc-row:first-child { border-top: none; padding-top: 4px; }
+.fp-bc-name { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-primary); min-width: 0; overflow-wrap: anywhere; }
+.fp-bc-name-btn { min-height: 44px; display: inline-flex; align-items: center;
+  padding: 0; margin: 0; background: none; border: none; cursor: pointer; font: inherit; color: inherit;
+  text-align: left; text-decoration: none; }
+.fp-bc-name-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Every budget and category row opens; the arrow turns when it is open (2026-11-21). */
+.fp-bc-name-btn { gap: 6px; }
+.fp-bc-chev { flex: 0 0 auto; color: var(--text-muted); transition: transform var(--mk-fast) var(--mk-ease); }
+.fp-bc-name-btn[aria-expanded="true"] .fp-bc-chev { transform: rotate(180deg); color: var(--text-primary); }
+.fp-bc-plain-item { border-top: 1px solid var(--border-light); }
+.fp-bc-plain-item > .fp-bc-plain-row { border-top: none; }
+.fp-bc-plain-row > .fp-bc-name-btn { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .fp-bc-chev { transition: none; } }
+.fp-bc-track { position: relative; height: 8px; border-radius: 4px; background: var(--progress-track); }
+.fp-bc-track.is-over { background: var(--fp-bc-rust-wash); }
+.fp-bc-mark { position: absolute; top: -3px; width: 2px; height: 14px; border-radius: 1px; background: var(--text-primary); }
+.fp-bc-over { margin: 0; font-size: 13px; font-weight: 600; color: var(--fp-bc-rust-ink); }
+.fp-bc-flex { display: grid; align-items: center; column-gap: 14px; row-gap: 6px;
+  grid-template-columns: 40px minmax(0, 1fr) auto 128px 44px;
+  grid-template-areas: "icon main figure chip menu" ". notes notes notes notes"; }
+.fp-bc-icon { grid-area: icon; width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--fp-bc-chip); color: var(--g-ink); }
+.fp-bc-flex-main { grid-area: main; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fp-bc-flex-meta { display: contents; }
+.fp-bc-flex-figure { grid-area: figure; text-align: right; }
+.fp-bc-flex-menu { grid-area: menu; }
+.fp-bc-flex-notes { grid-area: notes; display: flex; flex-direction: column; gap: 4px; }
+.fp-bc-flex-notes:empty { display: none; }
+.fp-bc-chip { grid-area: chip; justify-self: stretch; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.3;
+  padding: 5px 10px; border-radius: 999px; background: var(--fp-bc-chip); color: var(--text-primary); }
+.fp-bc-chip--over { background: var(--fp-bc-rust-wash); color: var(--fp-bc-rust-ink); }
+.fp-bc-chip--ahead { background: var(--fp-bc-ahead); color: var(--fp-bc-ahead-ink); }
+@container (max-width: 560px) {
+  .fp-bc-flex { column-gap: 12px; grid-template-columns: 40px minmax(0, 1fr) 44px;
+    grid-template-areas: "icon main menu" ". meta ." ". notes notes"; }
+  .fp-bc-flex-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px 10px; min-width: 0; }
+  .fp-bc-flex-figure { text-align: left; }
+}
+.fp-bc-compact { display: flex; flex-direction: column; gap: 8px; }
+.fp-bc-compact-top { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; grid-template-areas: "name figure menu";
+  align-items: center; gap: 8px; }
+.fp-bc-compact-top > .fp-bc-name { grid-area: name; }
+.fp-bc-compact-top > .fp-bc-figure { grid-area: figure; }
+.fp-bc-compact-top > .fp-bc-menu-wrap { grid-area: menu; }
+/* A narrow card puts the figure under the name rather than squeezing the name to a letter a line. */
+@container (max-width: 340px) {
+  .fp-bc-compact-top { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "name menu" "figure menu"; row-gap: 2px; }
+}
+
+/* The ⋯ and what it holds. Rows and cards rise in (a transform), so each is its own stacking context: the one holding
+   an open ⋯ is lifted above its neighbours, or the next row would paint over the popover. */
+.fp-bc-menu-wrap { position: relative; }
+.fp-bc-row:has(.fp-bc-menu), .fp-bc-card:has(.fp-bc-menu) { position: relative; z-index: 5; }
+/* The same lift for every list and card that holds an open ⋯ (Harun 2026-11-21: Recurring's menu showed the next rows
+   through it). The shared ListRow sits in an animated li, and a card's menu can run past its card into the next one. */
+li:has(.fp-bc-menu), .fp-list-row:has(.fp-bc-menu), .fp-day:has(.fp-bc-menu), .fp-surface:has(.fp-bc-menu),
+.fp-report-card:has(.fp-bc-menu), .fp-goal-row:has(.fp-bc-menu), .fp-goal-card:has(.fp-bc-menu) { position: relative; z-index: 30; }
+.fp-bc-more { width: 44px; height: 44px; border: none; border-radius: 12px; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.fp-bc-more:hover, .fp-bc-more[aria-expanded="true"] { background: var(--surface-hover); color: var(--text-primary); }
+.fp-bc-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 260px;
+  max-width: min(320px, calc(100vw - 32px)); padding: 8px; border-radius: 14px; background: var(--bg-card);
+  border: 1px solid var(--border-light); box-shadow: 0 12px 32px -12px rgba(12, 46, 28, 0.28);
+  display: flex; flex-direction: column; gap: 2px; }
+.fp-bc-menu.is-up { top: auto; bottom: calc(100% + 4px); }
+.fp-bc-menu-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 6px 8px 10px;
+  border-bottom: 1px solid var(--border-light); margin-bottom: 4px; }
+.fp-bc-menu-controls:empty { display: none; }
+.fp-bc-menu-controls select { min-height: 44px; }
+/* Each control is a caption over its select inside the ⋯ (the card plan's own label is inline in a row elsewhere). */
+.fp-bc-menu-field, .fp-bc-menu-controls label { display: flex; flex-direction: column; align-items: flex-start !important;
+  gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.fp-bc-menu-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: none;
+  border-radius: 10px; background: none; cursor: pointer; font-size: 14px; color: var(--text-primary); text-align: left; }
+.fp-bc-menu-item:hover { background: var(--surface-hover); }
+.fp-bc-menu-danger { color: var(--danger-text); }
+
+/* A budget's transactions, under its row. */
+.fp-bc-tx { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
+.fp-bc-tx-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; width: 100%;
+  padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--surface-hover);
+  color: var(--text-primary); cursor: pointer; text-align: left; }
+.fp-bc-tx-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fp-bc-tx-name { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .fp-why-line__chart { flex: 1 1 100%; }
+}
+
+/* Redesign A1 (2026-11-26): a link nobody styled takes the page's ink (Harun's screenshot: holding names in browser blue
+   on dark green). A link that is a row's title reads as text and underlines on hover or focus. */
+a:not([class]) { color: var(--link-ink); }
+
+/* ===== Redesign W1 (Harun 2026-11-26: "add a tad more colour, it's just green and gloomy"; approved on the canvas).
+   One colour per area on the charcoal ground: the hero's sky and mountains, and below the hero the labels and links
+   (--area-ink, through body[data-area], which PageHero sets while mounted). The main button stays finPal green and
+   money colours keep their meaning. Light mode keeps today's pages and darkens each ink to pass 4.5:1 on the card.
+   `html` in front of each selector: revamp.css loads after this file and its `[data-theme] .fp-page-hero` rules would win. */
+html .fp-page-hero[data-area="learn"], html[data-theme="dark"] .fp-page-hero[data-area="learn"] {
+  --hero-sky-1: #123536; --hero-sky-2: #123536; --hero-sky-3: #123536;
+  background-color: #123536; background-image: none;
+  --hero-ridge-back: #17474a; --hero-ridge-front: #1d5a5c; --head-ridge: #1d5a5c;
+  --text-secondary: #bdeee9; --text-muted: #bdeee9;
+}
+body[data-area="learn"] { --area-ink: #0f6b66; --link-ink: #0f6b66; }
+[data-theme="dark"] body[data-area="learn"] { --area-ink: #7fd6d0; --link-ink: #7fd6d0; }
+html .fp-page-hero[data-area="retirement"], html[data-theme="dark"] .fp-page-hero[data-area="retirement"] {
+  --hero-sky-1: #2d2147; --hero-sky-2: #2d2147; --hero-sky-3: #2d2147;
+  background-color: #2d2147; background-image: none;
+  --hero-ridge-back: #3a2b5c; --hero-ridge-front: #47366f; --head-ridge: #47366f;
+  --text-secondary: #e4dcff; --text-muted: #e4dcff;
+}
+body[data-area="retirement"] { --area-ink: #5b3fa3; --link-ink: #5b3fa3; }
+[data-theme="dark"] body[data-area="retirement"] { --area-ink: #c4b0ff; --link-ink: #c4b0ff; }
+html .fp-page-hero[data-area="invest"], html[data-theme="dark"] .fp-page-hero[data-area="invest"] {
+  --hero-sky-1: #13304a; --hero-sky-2: #13304a; --hero-sky-3: #13304a;
+  background-color: #13304a; background-image: none;
+  --hero-ridge-back: #1b3f60; --hero-ridge-front: #234d73; --head-ridge: #234d73;
+  --text-secondary: #cfe6ff; --text-muted: #cfe6ff;
+}
+body[data-area="invest"] { --area-ink: #1d5f99; --link-ink: #1d5f99; }
+[data-theme="dark"] body[data-area="invest"] { --area-ink: #8cc8ff; --link-ink: #8cc8ff; }
+html .fp-page-hero[data-area="tax"], html[data-theme="dark"] .fp-page-hero[data-area="tax"] {
+  --hero-sky-1: #3a2a12; --hero-sky-2: #3a2a12; --hero-sky-3: #3a2a12;
+  background-color: #3a2a12; background-image: none;
+  --hero-ridge-back: #4a3618; --hero-ridge-front: #5a431f; --head-ridge: #5a431f;
+  --text-secondary: #fbe3b4; --text-muted: #fbe3b4;
+}
+body[data-area="tax"] { --area-ink: #8a5a00; --link-ink: #8a5a00; }
+[data-theme="dark"] body[data-area="tax"] { --area-ink: #f5c46b; --link-ink: #f5c46b; }
+html .fp-page-hero[data-area="ask"], html[data-theme="dark"] .fp-page-hero[data-area="ask"] {
+  --hero-sky-1: #3d1f1c; --hero-sky-2: #3d1f1c; --hero-sky-3: #3d1f1c;
+  background-color: #3d1f1c; background-image: none;
+  --hero-ridge-back: #4f2925; --hero-ridge-front: #62332d; --head-ridge: #62332d;
+  --text-secondary: #ffd6cc; --text-muted: #ffd6cc;
+}
+body[data-area="ask"] { --area-ink: #a83a24; --link-ink: #a83a24; }
+[data-theme="dark"] body[data-area="ask"] { --area-ink: #ff9f8a; --link-ink: #ff9f8a; }
+html .fp-page-hero[data-area="points"], html[data-theme="dark"] .fp-page-hero[data-area="points"] {
+  --hero-sky-1: #3a1a2c; --hero-sky-2: #3a1a2c; --hero-sky-3: #3a1a2c;
+  background-color: #3a1a2c; background-image: none;
+  --hero-ridge-back: #4c2239; --hero-ridge-front: #5e2b47; --head-ridge: #5e2b47;
+  --text-secondary: #fbd3e6; --text-muted: #fbd3e6;
+}
+body[data-area="points"] { --area-ink: #9c2a63; --link-ink: #9c2a63; }
+[data-theme="dark"] body[data-area="points"] { --area-ink: #f59ac4; --link-ink: #f59ac4; }
+html .fp-page-hero[data-area="learn"] .fp-hero-ridge__back { fill: #17474a; opacity: 1; }
+html .fp-page-hero[data-area="learn"] .fp-hero-ridge__front, html .fp-page-hero[data-area="learn"] .fp-hero-ridge__base { fill: #1d5a5c; opacity: 1; }
+html .fp-page-hero[data-area="retirement"] .fp-hero-ridge__back { fill: #3a2b5c; opacity: 1; }
+html .fp-page-hero[data-area="retirement"] .fp-hero-ridge__front, html .fp-page-hero[data-area="retirement"] .fp-hero-ridge__base { fill: #47366f; opacity: 1; }
+html .fp-page-hero[data-area="invest"] .fp-hero-ridge__back { fill: #1b3f60; opacity: 1; }
+html .fp-page-hero[data-area="invest"] .fp-hero-ridge__front, html .fp-page-hero[data-area="invest"] .fp-hero-ridge__base { fill: #234d73; opacity: 1; }
+html .fp-page-hero[data-area="tax"] .fp-hero-ridge__back { fill: #4a3618; opacity: 1; }
+html .fp-page-hero[data-area="tax"] .fp-hero-ridge__front, html .fp-page-hero[data-area="tax"] .fp-hero-ridge__base { fill: #5a431f; opacity: 1; }
+html .fp-page-hero[data-area="ask"] .fp-hero-ridge__back { fill: #4f2925; opacity: 1; }
+html .fp-page-hero[data-area="ask"] .fp-hero-ridge__front, html .fp-page-hero[data-area="ask"] .fp-hero-ridge__base { fill: #62332d; opacity: 1; }
+html .fp-page-hero[data-area="points"] .fp-hero-ridge__back { fill: #4c2239; opacity: 1; }
+html .fp-page-hero[data-area="points"] .fp-hero-ridge__front, html .fp-page-hero[data-area="points"] .fp-hero-ridge__base { fill: #5e2b47; opacity: 1; }

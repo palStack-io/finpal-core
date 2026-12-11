@@ -246,9 +246,9 @@ describe('the extracted typography roles carry their inline values', () => {
     ['.fp-hint', [['color', 'var(--text-secondary)'], ['font-size', '14px']]],
     ['.fp-hint-block', [['color', 'var(--text-secondary)'], ['font-size', '14px'],
                         ['margin-bottom', '16px']]],
-    ['.fp-error-text', [['color', 'var(--accent-red)'], ['font-size', '14px'],
+    ['.fp-error-text', [['color', 'var(--re-ink)'], ['font-size', '14px'],
                         ['margin', '0']]],
-    ['.fp-meta', [['color', 'var(--text-muted)'], ['font-size', '13px']]],
+    ['.fp-meta', [['color', 'var(--text-muted)'], ['font-size', '14px']]],  // 13 -> 14, Harun 2026-11-21 (text read small)
     ['.fp-item-title', [['color', 'var(--text-primary)'], ['font-size', '16px'],
                         ['font-weight', '600'], ['margin-bottom', '4px']]],
     ['.fp-section-title', [['font-size', '18px'], ['font-weight', '600'],
@@ -285,7 +285,8 @@ describe('the extracted typography roles carry their inline values', () => {
     // test and only this textual pin can see it.
     declares('.fp-input', 'background', 'var(--input-bg)');
     declares('.fp-input', 'border', '1px solid var(--input-border)');
-    declares('.fp-input', 'border-radius', '8px');
+    // 2026-11-18: 12px, the form kit's radius (Harun approved the add/edit form revamp across the pals).
+    declares('.fp-input', 'border-radius', '12px');
     declares('.fp-input', 'color', 'var(--text-primary)');
     declares('.fp-input', 'font-size', '14px');
     declares('.fp-input', 'width', '100%');

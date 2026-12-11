@@ -110,7 +110,7 @@ export const Landing = () => {
       }}>
         <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
-            <img src="/finPal.png" alt="finPal" style={{ height: '40px', width: 'auto' }} />
+            <img src="/finPal.png?v=2611" alt="finPal" style={{ height: '40px', width: 'auto' }} />
           </div>
 
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -457,7 +457,7 @@ export const Landing = () => {
       <footer style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', padding: '48px 24px', background: 'rgba(17, 24, 39, 0.8)' }}>
         <div style={{ maxWidth: '1280px', margin: '0 auto', textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '24px' }}>
-            <img src="/finPal.png" alt="finPal" style={{ height: '48px', width: 'auto' }} />
+            <img src="/finPal.png?v=2611" alt="finPal" style={{ height: '48px', width: 'auto' }} />
           </div>
           <p style={{ color: '#64748b', marginBottom: '24px', margin: '0 0 24px 0' }}>
             Open source • Self-hosted • Part of the palStack ecosystem

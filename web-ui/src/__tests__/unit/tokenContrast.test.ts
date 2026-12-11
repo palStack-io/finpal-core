@@ -123,6 +123,15 @@ const PAINT: Record<string, Record<Surface, Verdict>> = {
     '--kt-card': 'text', '--kt-hover': 'text',
     '--kt-wash': 'object', '--kt-line-track': 'object', '--kt-axis-track': 'object',
   },
+  '--kt-on-green': {
+    // The ask box (2026-11-06): text on a --kt-green FILL only (sent bubbles, the Ask and move buttons). White in
+    // the light theme, the wash in the dark one, because white on the dark theme's light green is unreadable.
+    '--kt-wash': 'absent: it only ever paints on a --kt-green fill',
+    '--kt-card': 'absent: it only ever paints on a --kt-green fill',
+    '--kt-hover': 'absent: it only ever paints on a --kt-green fill',
+    '--kt-line-track': 'absent: it only ever paints on a --kt-green fill',
+    '--kt-axis-track': 'absent: it only ever paints on a --kt-green fill',
+  },
   '--kt-clay': {
     '--kt-wash': 'text', '--kt-card': 'text', '--kt-hover': 'text',
     '--kt-line-track': 'absent: clay marks an amount or a member, never a control label',
@@ -149,7 +158,7 @@ const PAINT: Record<string, Record<Surface, Verdict>> = {
 };
 
 /** Pinned so that silencing a pair is a visible diff, never a quiet one. */
-const PINNED_ABSENT = 24;
+const PINNED_ABSENT = 29; // +5 on 2026-11-06: --kt-on-green paints only on a --kt-green fill, never on a surface
 const PINNED_DECORATIVE = 3;
 
 // ─── WCAG 2.1 relative luminance and contrast ratio ─────────────────────────

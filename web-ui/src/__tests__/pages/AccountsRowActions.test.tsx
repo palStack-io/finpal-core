@@ -30,7 +30,9 @@ import { ToastProvider } from '../../contexts/ToastContext';
 
 const BASE = '*';
 const THEME = readFileSync(
-  join(__dirname, '..', '..', 'styles', 'finpal-theme.css'), 'utf8');
+  join(__dirname, '..', '..', 'styles', 'finpal-theme.css'), 'utf8')
+  // The ledger and row-action rules moved to core-legacy.css until this page is ported (2026-12 catch-up).
+  + readFileSync(join(__dirname, '..', '..', 'styles', 'core-legacy.css'), 'utf8');
 
 beforeAll(() => { api.defaults.adapter = 'http'; });
 

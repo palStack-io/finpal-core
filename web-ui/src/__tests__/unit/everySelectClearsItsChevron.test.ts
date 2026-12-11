@@ -188,51 +188,29 @@ describe('the dropdown chevron has room on every select', () => {
     expect(offenders).toEqual([]);
   });
 
+  // 2026-12 catch-up: the chevron moved to index.css with hosted finPal's one dropdown look (Harun 2026-11-21): ONE
+  // rule on the element, drawn with linear gradients in var(--text-secondary), so each theme paints it in its own
+  // secondary text colour and no hand-picked grey or per-theme SVG can drift.
+  const INDEX = readFileSync(join(SRC, 'index.css'), 'utf8');
+  const chevron = INDEX.match(/^select:not\(\[multiple\]\):not\(\[size\]\) \{[\s\S]*?\n\}/m)?.[0] ?? '';
+
   it('the chevron rule is on the ELEMENT, not on a class', () => {
-    // 32 of the app's selects carry `.fp-input` and 16 do not. Scoping the
-    // rule to the class would leave two dropdown appearances in one app —
-    // D-106's shape, a helper adopted in most places and bypassed in the
-    // rest. Keying on the element means a select written tomorrow gets it.
-    const css = readFileSync(join(SRC, 'styles', 'finpal-theme.css'), 'utf8');
-    expect(css).toMatch(/^select:not\(\[multiple\]\):not\(\[size\]\) \{/m);
-    expect(css).not.toMatch(/^\.fp-input:not\(\[multiple\]\)/m);
+    expect(chevron).not.toBe('');
+    expect(INDEX).not.toMatch(/^\.fp-input:not\(\[multiple\]\)/m);
   });
 
   it('exempts list boxes, which have no arrow to replace', () => {
-    const css = readFileSync(join(SRC, 'styles', 'finpal-theme.css'), 'utf8');
-    const rule = css.slice(css.indexOf('select:not([multiple])'));
-    expect(rule.slice(0, 60)).toContain(':not([size])');
+    expect(chevron.startsWith('select:not([multiple]):not([size])')).toBe(true);
   });
 
-  it('ships a chevron for both themes', () => {
-    // A background image cannot read `currentColor`, so the stroke is spelled
-    // out per theme. One without the other is a near-black chevron on a
-    // near-black field — D-262's exact shape, one control over.
-    const css = readFileSync(join(SRC, 'styles', 'finpal-theme.css'), 'utf8');
-    const light = css.match(/^select:not\(\[multiple\]\):not\(\[size\]\) \{[\s\S]*?\n\}/m)?.[0] ?? '';
-    const dark = css.match(/^\[data-theme='dark'\] select:not\(\[multiple\]\)[\s\S]*?\n\}/m)?.[0] ?? '';
-    expect(light).toContain('background-image');
-    expect(dark).toContain('background-image');
-    // and they must not be the same colour, or the dark rule is decoration
-    const stroke = (s: string) => s.match(/stroke='(%23[0-9A-Fa-f]{6})'/)?.[1];
-    expect(stroke(light)).toBeTruthy();
-    expect(stroke(dark)).toBeTruthy();
-    expect(stroke(light)).not.toBe(stroke(dark));
+  it('draws the chevron and leaves room for it', () => {
+    expect(chevron).toContain('background-image');
+    expect(chevron).toMatch(/appearance:\s*none/);
+    expect(chevron).toMatch(/padding-right:\s*\d+px/);
   });
 
-  it('draws the chevron in the theme\'s own --kt-soft, not a hand-picked grey', () => {
-    // The standing rule is measure a colour, never match one. These two hexes
-    // are `--kt-soft` in each theme and this is what keeps them that way —
-    // a data URI cannot hold a CSS variable, so the copy needs a guard.
-    const css = readFileSync(join(SRC, 'styles', 'finpal-theme.css'), 'utf8');
-    const ktSoft = [...css.matchAll(/--kt-soft:\s*(#[0-9A-Fa-f]{6})/g)].map((m) =>
-      m[1].toLowerCase(),
-    );
-    expect(ktSoft.length).toBe(2);
-    const strokes = [...css.matchAll(/stroke='%23([0-9A-Fa-f]{6})'/g)].map((m) =>
-      ('#' + m[1]).toLowerCase(),
-    );
-    expect(strokes.length).toBeGreaterThanOrEqual(2);
-    for (const s of strokes) expect(ktSoft).toContain(s);
+  it("draws the chevron in the theme's own text colour, so both themes follow without a second rule", () => {
+    expect(chevron).toContain('var(--text-secondary)');
+    expect(chevron).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
   });
 });
