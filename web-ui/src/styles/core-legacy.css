@@ -230,20 +230,6 @@ select.fp-select-compact:not([multiple]):not([size]) {
 
 .award-dismiss-all:hover { color: var(--text-primary); }
 
-.basecamp-row { display: flex; gap: 18px; align-items: flex-end; margin-bottom: 16px; }
-
-.basecamp-row__everest { flex: none; }
-
-.everest-peak { max-width: 100%; }
-
-@media (max-width: 767px) {
-  .basecamp-row { flex-direction: column; align-items: stretch; }
-}
-
-@media (max-width: 767px) {
-  .basecamp-row__everest { display: flex; justify-content: center; }
-}
-
 .fp-switch-thumb { transition: transform 0.2s ease; }
 
 @media (prefers-reduced-motion: reduce) {
