@@ -24,20 +24,17 @@ vi.mock('../../services/api', () => ({
 }));
 
 // Stub all lazy module pages so they render immediately
-vi.mock('../../modules/pointspal/pages/Overview', () => ({
-  default: () => <div data-testid="pointspal-overview">pointsPal Overview</div>,
+vi.mock('../../modules/pointspal/pages/Home', () => ({
+  default: () => <div data-testid="pointspal-home">pointsPal</div>,
 }));
-vi.mock('../../modules/pointspal/pages/CapTracker', () => ({
-  default: () => <div>Cap Tracker</div>,
+vi.mock('../../modules/pointspal/pages/AllCards', () => ({
+  default: () => <div>All cards</div>,
 }));
-vi.mock('../../modules/pointspal/pages/BestCard', () => ({
-  default: () => <div>Best Card</div>,
+vi.mock('../../modules/pointspal/pages/CardPage', () => ({
+  default: () => <div>Card page</div>,
 }));
-vi.mock('../../modules/pointspal/pages/MyCards', () => ({
-  default: () => <div>My Cards</div>,
-}));
-vi.mock('../../modules/pointspal/pages/Redeem', () => ({
-  default: () => <div>Redeem</div>,
+vi.mock('../../modules/pointspal/pages/ToHome', () => ({
+  default: () => <div>To home</div>,
 }));
 
 // Stub auth-guarded pages

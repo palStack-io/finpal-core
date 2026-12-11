@@ -23,6 +23,7 @@ import './styles/finpal-theme.css';
 import './styles/revamp.css';
 import './styles/revamp-w34.css';
 import './styles/core-legacy.css';
+import './styles/pointspal.css';
 
 // Auth Pages
 import { Landing } from './pages/Landing';

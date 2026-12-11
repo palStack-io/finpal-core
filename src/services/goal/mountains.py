@@ -131,18 +131,9 @@ def mountain_for_goal(goal):
     return None if size is None else mountain_for('build', size)
 
 
-# Monthly equivalents for `RecurringExpense.frequency`, whose comment documents
-# exactly four values: 'daily', 'weekly', 'monthly', 'yearly'.
-#
-# *** 52/12 AND 365/12, NOT 4 AND 30. *** "Four weeks" is a month only eight
-# times a year; a weekly £60 is £260 a month, not £240, and the ground is a
-# figure the user will check against their own bank.
-_MONTHLY_FACTOR = {
-    'daily': Decimal('365') / Decimal('12'),
-    'weekly': Decimal('52') / Decimal('12'),
-    'monthly': Decimal('1'),
-    'yearly': Decimal('1') / Decimal('12'),
-}
+# Monthly equivalents for `RecurringExpense.frequency`: the ONE table, shared with the Recurring page
+# (`src/services/recurring/frequency.py`). 52/12 and 365/12, not 4 and 30; all six API frequencies convert.
+from src.services.recurring.frequency import MONTHLY_FACTOR as _MONTHLY_FACTOR  # noqa: E402
 
 
 def ground_for(user_id):

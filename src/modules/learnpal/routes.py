@@ -350,6 +350,7 @@ class LearnSkillsProgress(Resource):
 
         Each skill also names its short lesson (`short`) when that lesson applies to this person's numbers
         right now (GET short/<id> would answer 200), else None: the skills trail links only to a lesson that opens.
+        `lessons` lists the skill's long-lesson slugs, so Learn's Money basics can group its longer reads by skill.
         """
         user_id = get_jwt_identity()
         skills = _marks.skills_progress(user_id)
@@ -357,6 +358,7 @@ class LearnSkillsProgress(Resource):
         by_skill = {short['skill']: sid for sid, short in SHORT_LESSONS.items() if sid in relevant}
         for row in skills:
             row['short'] = by_skill.get(row['id'])
+            row['lessons'] = list(skill_by_id(row['id'])['lessons'])
         return {'enabled': _marks.learning_on(_user(user_id)), 'skills': skills}, 200
 
 

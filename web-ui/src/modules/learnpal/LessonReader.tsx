@@ -98,6 +98,8 @@ export function useLessonReader(): LessonReaderApi {
       <SlidePanel
         isOpen={detail !== null}
         onClose={() => setDetail(null)}
+        placement="center"
+        width="680px"
         title={detail?.title ?? 'Lesson'}
       >
         {/* `LessonBody` builds React elements and never produces HTML, so there

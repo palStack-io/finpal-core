@@ -545,3 +545,35 @@ class SpendingSummary(Resource):
 
         result['success'] = True
         return result, 200
+
+
+@ns.route('/overview')
+class Overview(Resource):
+    @ns.doc('get_analytics_overview', security='Bearer',
+            params={**MEMBER_PARAM, 'window': "'30d' (default), '3m' or 'year', counted back from the person's today"})
+    # Accepts a read token as well as a session, like /spending-summary: `_member_scope` narrows a token to its owner.
+    @api_auth_required(scope=SCOPE_READ)
+    def get(self):
+        """The Analytics page for one named window: came in, went out, kept, where it went, in and out per bucket.
+
+        Every figure the page draws, from one place (src/services/analytics/overview.py), so the browser adds nothing up.
+        Ported from finpal-premium f42f57a (revamp Wave 2, 2026-11-20).
+        """
+        from src.extensions import db
+        from src.models.user import User
+        from src.services.analytics.overview import WINDOWS, overview
+        from src.services.onboarding.hard_month import local_today
+
+        current_user_id = get_jwt_identity()
+        scope_ids, refusal = _member_scope()
+        if refusal:
+            return refusal
+        key = request.args.get('window', '30d')
+        if key not in WINDOWS:
+            return {'success': False, 'error': "window must be '30d', '3m' or 'year'"}, 400
+        try:
+            today = local_today(db.session.get(User, current_user_id))
+            return {'success': True, **overview(current_user_id, key, today, scope_ids)}, 200
+        except Exception:
+            logger.exception('Failed to build the analytics overview')
+            return {'success': False, 'error': GENERIC_ERROR}, 500

@@ -5,6 +5,8 @@ export interface Category {
   id: number;
   name: string;
   icon: string;
+  /** The line icon's key (premium #169, 2026-11-20); null for a person's own emoji; absent from an older server. */
+  icon_key?: string | null;
   color: string;
   parent_id?: number;
   is_system: boolean;
@@ -23,7 +25,26 @@ export interface CategoriesResponse {
   categories: Category[];
 }
 
+export type SpendingKind = 'fixed' | 'flexible' | 'non_monthly';
+
+/** `GET /categories/summary` (revamp Wave 2): the person's month so far, per category and per kind. */
+export interface CategorySummary {
+  window: { key: 'month'; start: string; end: string };
+  currency: string;
+  /** What came in this month (the one "came in"); null when nothing was recorded, never 0. */
+  came_in: number | null;
+  groups: Record<SpendingKind, { amount: number; share_of_income: number | null; share_of_spending: number | null }>;
+  not_sorted: { amount: number; count: number };
+  categories: Array<{ id: number; amount: number; kind: SpendingKind | null; inherited: boolean }>;
+}
+
 export const categoriesApi = {
+  /** This month so far, per category and kind, with each kind's share (revamp Wave 2). */
+  summary: async (): Promise<CategorySummary> => {
+    const response = await api.get<CategorySummary & { success: boolean }>('/api/v1/categories/summary');
+    return response.data;
+  },
+
   // Get all categories
   getAll: async (): Promise<CategoriesResponse> => {
     const response = await api.get<CategoriesResponse>('/api/v1/categories');

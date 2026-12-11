@@ -102,7 +102,9 @@ describe('D-307: editing an account through the page keeps its note', () => {
     }));
     await renderAccounts();
 
-    fireEvent.click(screen.getAllByLabelText('Edit account')[0]);
+    // Wave 1 (2026-11-20): edit lives in the row's ⋯.
+    fireEvent.click(screen.getAllByRole('button', { name: /^Options for / })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit account' }));
     const box = await screen.findByDisplayValue(ACCOUNT_NOTE);
     expect(box.tagName).toBe('TEXTAREA');
 

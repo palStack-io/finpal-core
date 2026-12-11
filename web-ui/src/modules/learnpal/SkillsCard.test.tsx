@@ -8,7 +8,7 @@ import { server } from '../../__tests__/mocks/server';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { SkillsCard, useSkillsProgress } from './SkillsCard';
-import type { SkillProgress } from '../../types/learnpal';
+import { SHORT_FOR_SKILL } from './shortForSkill';
 
 beforeAll(() => { api.defaults.adapter = 'http'; });
 beforeEach(() => {
@@ -17,115 +17,138 @@ beforeEach(() => {
   });
 });
 
-const SKILLS: SkillProgress[] = [
-  { id: 'read-your-month', title: 'Read your month', short: null,
-    marks: { understood: false, used: false, remembered: false } },
-  { id: 'fixed-costs', title: 'Know your fixed costs', short: 'fixed-share',
-    marks: { understood: true, used: false, remembered: false } },
-  { id: 'non-monthly', title: 'Plan for non-monthly costs', short: 'non-monthly',
-    marks: { understood: false, used: false, remembered: false } },
-  // Marks are independent: used without understood, remembered without used.
-  { id: 'buffer', title: 'Build a buffer', short: null, marks: { understood: false, used: true, remembered: false } },
-  { id: 'interest', title: 'Understand interest', short: 'interest',
-    marks: { understood: false, used: false, remembered: true } },
-  { id: 'pay-down', title: 'Pay down debt', short: 'debt-order',
-    marks: { understood: true, used: true, remembered: true } },
+// demo1's marks on 2026-11-20: independent (buffer and interest are used but not yet understood).
+const off = { understood: false, used: false, remembered: false };
+const skills = [
+  { id: 'read-your-month', title: 'Read your month', marks: off },
+  { id: 'fixed-costs', title: 'Know your fixed costs', marks: { ...off, understood: true } },
+  { id: 'non-monthly', title: 'Plan for non-monthly costs', marks: off },
+  { id: 'buffer', title: 'Build a buffer', marks: { ...off, used: true } },
+  { id: 'interest', title: 'Understand interest', marks: { ...off, used: true, remembered: true } },
+  { id: 'pay-down', title: 'Pay down debt', marks: off },
 ];
 
-const Host: React.FC = () => {
+const Host: React.FC<{ week?: string | null }> = ({ week = null }) => {
   const { skills: s, loading } = useSkillsProgress();
   return (
     <MemoryRouter>
-      <div data-testid="host" data-loading={String(loading)}>{s && <SkillsCard skills={s} />}</div>
+      <div data-testid="host" data-loading={String(loading)}>{s && <SkillsCard skills={s} thisWeekSkill={week} learnLink />}</div>
     </MemoryRouter>
   );
 };
-const serve = (body: unknown, status = 200, week: unknown = { enabled: true, lesson: null }) =>
-  server.use(
-    http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json(body as never, { status })),
-    http.get('*/api/v1/learnpal/this-week', () => HttpResponse.json(week as never)),
-  );
-const card = (title: string) =>
-  within(screen.getByRole('list', { name: 'Six skills' })).getByText(title).closest('li') as HTMLElement;
+const serve = (body: unknown, status = 200) =>
+  server.use(http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json(body as never, { status })));
+const stop = (id: string) => screen.getAllByTestId('skill-waypoint').find((li) => li.getAttribute('data-skill') === id)!;
+const marks = (id: string) => Object.fromEntries(
+  [...stop(id).querySelectorAll('[data-mark]')].map((m) => [m.getAttribute('data-mark'), m.getAttribute('data-filled') === 'true']),
+);
 
 describe('SkillsCard: the skills trail', () => {
-  it('shows six waypoints and one card per skill, each naming all three marks in words', async () => {
-    serve({ enabled: true, skills: SKILLS });
+  it('draws six waypoints, one card per skill, in the server order under "Your skills"', async () => {
+    serve({ enabled: true, skills });
     render(<Host />);
     expect(await screen.findByText('Your skills')).toBeInTheDocument();
-    const list = screen.getByRole('list', { name: 'Six skills' });
-    const cards = within(list).getAllByTestId('skill-card');
-    expect(cards).toHaveLength(6);
-    expect(screen.getAllByTestId('skill-waypoint')).toHaveLength(6);
-    for (const c of cards) {
-      const words = within(c).getAllByTestId('skill-mark').map((m) => m.getAttribute('data-mark'));
-      expect(words).toEqual(['Understood', 'Used on your money', 'Still remembered']);
+    const stops = screen.getAllByTestId('skill-waypoint');
+    expect(stops.map((s) => s.getAttribute('data-skill'))).toEqual(skills.map((s) => s.id));
+    expect(within(stops[0]).getByRole('heading', { name: 'Read your month' })).toBeInTheDocument();
+  });
+
+  it('every card lists the three marks as words, filled or outline from skills-progress, each on its own', async () => {
+    serve({ enabled: true, skills });
+    render(<Host />);
+    await screen.findByText('Your skills');
+    for (const s of skills) {
+      expect(within(stop(s.id)).getByText('Understood', { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
+      expect(within(stop(s.id)).getByText('Used on your money', { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
+      expect(within(stop(s.id)).getByText('Still remembered', { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
+      expect(marks(s.id)).toEqual(s.marks);
     }
+    // Independent: used and remembered without understood.
+    expect(marks('interest')).toEqual({ understood: false, used: true, remembered: true });
   });
 
-  it('fills each mark on its own, and says so in words, not by fill alone', async () => {
-    serve({ enabled: true, skills: SKILLS });
+  it('says each mark\'s state to a screen reader ("Not yet understood")', async () => {
+    serve({ enabled: true, skills });
     render(<Host />);
     await screen.findByText('Your skills');
-    const state = (title: string) => within(card(title)).getAllByTestId('skill-mark')
-      .map((m) => m.getAttribute('data-on'));
-    expect(state('Build a buffer')).toEqual(['false', 'true', 'false']);
-    expect(state('Understand interest')).toEqual(['false', 'false', 'true']);
-    expect(state('Pay down debt')).toEqual(['true', 'true', 'true']);
-    const used = within(card('Build a buffer')).getAllByTestId('skill-mark')[1];
-    expect(used).toHaveTextContent('Used on your money, yes');
-    expect(within(card('Build a buffer')).getAllByTestId('skill-mark')[0]).toHaveTextContent('Understood, not yet');
+    const buffer = stop('buffer');
+    expect(within(buffer).getByText('Not yet understood')).toHaveClass('sr-only');
+    expect(within(buffer).getByText('Used on your money', { selector: '.sr-only' })).toBeInTheDocument();
+    expect(within(buffer).getByText('Not yet remembered')).toHaveClass('sr-only');
   });
 
-  it('links each skill to its short lesson only when one applies: Start before understood, Read why after', async () => {
-    serve({ enabled: true, skills: SKILLS });
+  it('a waypoint is filled once its skill has any mark', async () => {
+    serve({ enabled: true, skills });
     render(<Host />);
     await screen.findByText('Your skills');
-    expect(within(card('Read your month')).queryByRole('button')).toBeNull();
-    expect(within(card('Build a buffer')).queryByRole('button')).toBeNull();
-    expect(within(card('Plan for non-monthly costs')).getByRole('button', { name: 'Start, 1 min: Plan for non-monthly costs' }))
-      .toBeInTheDocument();
-    expect(within(card('Know your fixed costs')).getByRole('button', { name: 'Read why, 1 min: Know your fixed costs' }))
-      .toBeInTheDocument();
-    // Remembered but not understood is still "Start": the link follows the understood mark only.
-    expect(within(card('Understand interest')).getByRole('button', { name: /^Start, 1 min/ })).toBeInTheDocument();
+    const on = (id: string) => stop(id).querySelector('.fp-skills-trail__dot')!.getAttribute('data-on');
+    expect(on('read-your-month')).toBe('false');
+    expect(on('fixed-costs')).toBe('true');
+    expect(on('buffer')).toBe('true');
   });
 
-  it('highlights the skill held in This week', async () => {
-    serve({ enabled: true, skills: SKILLS }, 200, {
-      enabled: true, week: { start: '2026-11-16', end: '2026-11-22' },
-      lesson: { id: 'non-monthly', skill: 'non-monthly', card: 'x', action: { label: 'Plan it', href: '/budgets' } },
-    });
-    render(<Host />);
+  it('highlights the skill held in This week, and only that one', async () => {
+    serve({ enabled: true, skills });
+    render(<Host week="fixed-costs" />);
     await screen.findByText('Your skills');
-    await waitFor(() => expect(card('Plan for non-monthly costs')).toHaveAttribute('data-this-week', 'true'));
-    expect(within(card('Plan for non-monthly costs')).getByText('This week')).toBeInTheDocument();
-    expect(screen.getAllByText('This week')).toHaveLength(1);
-    expect(card('Read your month')).toHaveAttribute('data-this-week', 'false');
+    expect(screen.getAllByTestId('skill-this-week')).toHaveLength(1);
+    expect(stop('fixed-costs')).toHaveAttribute('data-this-week', 'true');
+    expect(within(stop('fixed-costs')).getByText('This week')).toBeInTheDocument();
+    expect(stop('buffer')).not.toHaveAttribute('data-this-week');
   });
 
-  it('opens the short lesson in place and fills the mark it earns', async () => {
-    serve({ enabled: true, skills: SKILLS });
-    server.use(
-      http.get('*/api/v1/learnpal/short/:id', ({ params }) => HttpResponse.json({
-        id: params.id, skill: 'non-monthly', skill_title: 'Plan for non-monthly costs', long_lesson: null,
-        number: '$132.00 a year for Car tax is $11.00 a month.', explain: ['a', 'b'],
-        try: { kind: 'sinking', item: 'Car tax', yearly: '132.00', monthly: '11.00' },
-        action: { label: 'Plan it in budgets', href: '/budgets' }, when: false,
-        lines: { not_now: 'Fine.', understood: 'You have the idea.', when_prompt: 'When?' },
-      })),
-      http.post('*/api/v1/learnpal/short/:id/finish', () => HttpResponse.json({
-        id: 'non-monthly', title: 'Plan for non-monthly costs', marks: { understood: true, used: false, remembered: false },
-      })),
-    );
+  it('no highlight when nothing is held this week', async () => {
+    serve({ enabled: true, skills });
+    render(<Host week={null} />);
+    await screen.findByText('Your skills');
+    expect(screen.queryByTestId('skill-this-week')).toBeNull();
+  });
+
+  it('each card opens its own short lesson (older server: no `short` field, the written-out map): "Start, 1 min" before understood, "Read why, 1 min" after, named per skill', async () => {
+    serve({ enabled: true, skills });
     render(<Host />);
     await screen.findByText('Your skills');
-    await userEvent.click(within(card('Plan for non-monthly costs')).getByRole('button'));
-    expect(await screen.findByText('$132.00 a year for Car tax is $11.00 a month.')).toBeInTheDocument();
-    for (let i = 0; i < 3; i++) await userEvent.click(screen.getByTestId('short-next'));
-    await waitFor(() => expect(within(card('Plan for non-monthly costs')).getAllByTestId('skill-mark')[0])
-      .toHaveAttribute('data-on', 'true'));
-    expect(within(card('Plan for non-monthly costs')).getByRole('button', { name: /^Read why, 1 min/ })).toBeInTheDocument();
+    expect(within(stop('read-your-month')).getByRole('button', { name: 'Start, 1 min: Read your month' }))
+      .toHaveAttribute('data-short', 'month');
+    expect(within(stop('fixed-costs')).getByRole('button', { name: 'Read why, 1 min: Know your fixed costs' }))
+      .toHaveAttribute('data-short', 'fixed-share');
+    // Used but not understood still starts.
+    expect(within(stop('buffer')).getByRole('button', { name: 'Start, 1 min: Build a buffer' })).toBeInTheDocument();
+    expect(within(stop('pay-down')).getByRole('button')).toHaveAttribute('data-short', 'debt-order');
+  });
+
+  it('the link opens the short lesson panel for that lesson', async () => {
+    serve({ enabled: true, skills });
+    let asked = '';
+    server.use(http.get('*/api/v1/learnpal/short/:id', ({ params }) => {
+      asked = String(params.id);
+      return HttpResponse.json({ success: false }, { status: 404 });
+    }));
+    render(<Host />);
+    await screen.findByText('Your skills');
+    await userEvent.click(within(stop('non-monthly')).getByRole('button'));
+    expect(await screen.findByText("This one doesn't apply to your numbers right now.")).toBeInTheDocument();
+    expect(asked).toBe('non-monthly');
+  });
+
+  it('links only to a lesson the server says applies now (`short`), and none when it is null', async () => {
+    serve({ enabled: true, skills: skills.map((x) => ({ ...x, short: x.id === 'interest' ? 'interest' : null })) });
+    render(<Host />);
+    await screen.findByText('Your skills');
+    expect(screen.getAllByTestId('skill-open')).toHaveLength(1);
+    expect(within(stop('interest')).getByRole('button', { name: 'Start, 1 min: Understand interest' }))
+      .toHaveAttribute('data-short', 'interest');
+    expect(within(stop('buffer')).queryByRole('button')).toBeNull();
+  });
+
+  it('maps every skill the server lists to a short lesson', () => {
+    expect(Object.keys(SHORT_FOR_SKILL).sort()).toEqual(skills.map((s) => s.id).sort());
+  });
+
+  it('links to the Learn page when asked (the Dashboard)', async () => {
+    serve({ enabled: true, skills });
+    render(<Host />);
+    expect(await screen.findByRole('link', { name: 'Open Learn' })).toHaveAttribute('href', '/learnpal');
   });
 
   it('is hidden when learning is off or the fetch fails', async () => {
@@ -139,7 +162,7 @@ describe('SkillsCard: the skills trail', () => {
   });
 
   it('reports loading until the fetch settles, then not loading with or without skills', async () => {
-    serve({ enabled: true, skills: SKILLS });
+    serve({ enabled: true, skills });
     const { unmount } = render(<Host />);
     expect(screen.getByTestId('host')).toHaveAttribute('data-loading', 'true');
     await waitFor(() => expect(screen.getByTestId('host')).toHaveAttribute('data-loading', 'false'));

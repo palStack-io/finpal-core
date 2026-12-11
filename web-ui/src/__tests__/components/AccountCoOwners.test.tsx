@@ -79,6 +79,8 @@ describe('Accounts — a co-owned account reads as Joint', () => {
   it('says attribution has NOT moved, because "co-owner" does not say that', async () => {
     mockAccounts([JOINT]);
     render(<MemoryRouter><Accounts /></MemoryRouter>);
+    // Wave 1 (2026-11-20): the co-owner control lives in the row's ⋯.
+    await userEvent.click(await screen.findByRole('button', { name: /^Options for / }));
     await userEvent.click(await screen.findByRole('button', { name: /Manage co-owners/i }));
 
     expect(
@@ -104,6 +106,8 @@ describe('Accounts — making one joint', () => {
     );
 
     render(<MemoryRouter><Accounts /></MemoryRouter>);
+    // Wave 1 (2026-11-20): the co-owner control lives in the row's ⋯.
+    await userEvent.click(await screen.findByRole('button', { name: /^Options for / }));
     await userEvent.click(await screen.findByRole('button', { name: /Share this account/i }));
     await userEvent.selectOptions(
       screen.getByRole('combobox', { name: /Add a co-owner/i }), 'bob@test.com');
@@ -117,6 +121,8 @@ describe('Accounts — making one joint', () => {
     // The server answers 400 for it, so offering it is an affordance that lies.
     mockAccounts([SOLO]);
     render(<MemoryRouter><Accounts /></MemoryRouter>);
+    // Wave 1 (2026-11-20): the co-owner control lives in the row's ⋯.
+    await userEvent.click(await screen.findByRole('button', { name: /^Options for / }));
     await userEvent.click(await screen.findByRole('button', { name: /Share this account/i }));
 
     const select = screen.getByRole('combobox', { name: /Add a co-owner/i });
@@ -128,6 +134,8 @@ describe('Accounts — making one joint', () => {
   it('never offers someone who is ALREADY a co-owner', async () => {
     mockAccounts([JOINT]);
     render(<MemoryRouter><Accounts /></MemoryRouter>);
+    // Wave 1 (2026-11-20): the co-owner control lives in the row's ⋯.
+    await userEvent.click(await screen.findByRole('button', { name: /^Options for / }));
     await userEvent.click(await screen.findByRole('button', { name: /Manage co-owners/i }));
 
     expect(screen.getByText(/Everyone in your household already owns/i)).toBeInTheDocument();
@@ -154,6 +162,8 @@ describe('Accounts — making one joint', () => {
     );
 
     render(<MemoryRouter><Accounts /></MemoryRouter>);
+    // Wave 1 (2026-11-20): the co-owner control lives in the row's ⋯.
+    await userEvent.click(await screen.findByRole('button', { name: /^Options for / }));
     await userEvent.click(await screen.findByRole('button', { name: /Manage co-owners/i }));
     await userEvent.click(screen.getByRole('button', { name: /Remove Bob as a co-owner/i }));
 

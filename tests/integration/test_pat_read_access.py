@@ -21,6 +21,7 @@ READ_ENDPOINTS = [
     '/api/v1/categories/',
     '/api/v1/budgets/',
     '/api/v1/analytics/networth',
+    '/api/v1/analytics/overview',
     '/api/v1/recurring/',
 ]
 

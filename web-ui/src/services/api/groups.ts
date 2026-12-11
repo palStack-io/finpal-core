@@ -7,6 +7,17 @@ export interface GroupMember {
   name: string;
 }
 
+/** One person on the other side of the caller's balance, in one group. */
+export interface SettlementLine { name: string; user_id: string; amount: number; group_id: number; group_name: string }
+export interface GroupSettlement {
+  you_owe: number;
+  you_are_owed: number;
+  owed_by: SettlementLine[];
+  you_owe_to: SettlementLine[];
+  /** Groups whose lines could not be attributed: named, never partly counted. */
+  unreadable: string[];
+}
+
 export interface Group {
   id: number;
   name: string;
@@ -81,6 +92,13 @@ export const groupsApi = {
   },
 
   // Get all groups
+  /** What the caller owes and is owed, summed on the server (`src/services/group/settlement.py`); one group with `id`. */
+  settlement: async (id?: number): Promise<GroupSettlement> => {
+    const response = await api.get<GroupSettlement>('/api/v1/groups/settlement',
+      { params: id === undefined ? {} : { group_id: id } });
+    return response.data;
+  },
+
   getAll: async (): Promise<GroupsResponse> => {
     const response = await api.get<GroupsResponse>('/api/v1/groups');
     return response.data;

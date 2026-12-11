@@ -122,6 +122,13 @@ const NOT_WALKED: Record<string, string> = {
   '/profile': 'legacy bookmark redirects to /basecamp, which is walked',
   '/onboarding': 'redirects away once the demo user has completed it',
   '/groups/:id': 'a detail page; needs a live id, and groups.spec has no fixture yet',
+  '/learnpal/topic/:id': 'a pattern; its one real topic, /learnpal/topic/core, is walked in MODULE_HEADINGS',
+  // pointsPal redesign (ported 2026-12): Caps, Best card and Redeem folded into the home, so their addresses redirect
+  // to /pointspal, which is walked. A redirect lands elsewhere by design, which the module sweep reads as a broken guard.
+  '/pointspal/caps': 'redirects to /pointspal (folded into the home), which is walked',
+  '/pointspal/recommend': 'redirects to /pointspal (folded into the home), which is walked',
+  '/pointspal/redeem': 'redirects to /pointspal (folded into the home), which is walked',
+  '/pointspal/cards/:id': 'a detail page; needs a card the demo user owns. PointsPalRedesign.test.tsx renders it',
   // *** THE CATCH-ALL IS A PAGE NOW, AND IT IS WALKED — JUST NOT BY ITS PATH.
   // *** `page.goto('/*')` is not a URL a browser resolves, so the literal route
   // string cannot drive the sweep. The dedicated test below opens a URL that
@@ -161,17 +168,16 @@ const MODULE_HEADINGS: Record<string, RegExp> = {
   // Read off the rendered page, not guessed from the route — `/pointspal/redeem`
   // is headed "Redemption Optimizer" and a guessed /Redeem/ only matched it by
   // luck of substring.
-  '/pointspal': /pointsPal/,
-  '/pointspal/caps': /Cap/,
-  '/pointspal/recommend': /Best Card|Recommend/,
-  '/pointspal/cards': /My Cards/,
-  '/pointspal/redeem': /Redemption Optimizer/,
+  '/pointspal': /pointsPal|All cards/,   // the home opens All cards until the first card exists
+  '/pointspal/cards': /All cards/,
   '/learnpal': /^Learn$/, // titled "Learn" since 2026-11-20 (UX audit P1-1)
   // Lowercase 'r': the page is headed "Your range". `/Range/` never matched
   // it, and nobody noticed because learnPal was off in this suite until
   // 2026-09-14 — so this expectation had never once been exercised.
   '/learnpal/range': /Your range/,
   '/learnpal/lessons': /Lesson/,
+  // Learn C's topic page; core serves one topic, Money basics (the route's pattern is listed in NOT_WALKED).
+  '/learnpal/topic/core': /^Money basics$/,
 };
 
 /**

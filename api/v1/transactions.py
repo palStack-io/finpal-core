@@ -13,7 +13,7 @@ from src.services.transaction import balances
 from schemas import transaction_schema, transactions_schema
 from schemas.input_schemas import transaction_input
 from src.utils.validation import validate_request, validation_error_response
-from datetime import datetime
+from datetime import datetime, timedelta
 from sqlalchemy import or_, and_
 import logging
 
@@ -123,8 +123,8 @@ def _may_mutate(transaction, caller_id):
     return can_manage_owned(account.user_id, caller_id, account_id=account.id)
 
 
-def _totals_for(query):
-    """Income and expense totals for a filtered query, as (income, expense).
+def _totals_for(query, code=None):
+    """Income and expense totals for a filtered query, as (income, expense), in the reader's currency `code`.
 
     Aggregated in SQL over the whole query rather than in Python over the
     current page, so the figures describe the same set of rows the caller
@@ -132,26 +132,14 @@ def _totals_for(query):
     between your own accounts is not income and not spending, and counting it
     inflated both totals in the legacy handler.
 
-    Amounts are stored positive with the direction carried by
-    `transaction_type`, so this sums magnitudes and lets the caller subtract.
+    *** CONVERTED, LIKE EVERY OTHER FIGURE PAGE. *** `Expense.amount` is stored in the row's own currency, so the
+    sums are grouped by currency too and each group goes through `RateTable` into `code` (the reader's base
+    currency, as Analytics does). `code=None` keeps the raw sum for a caller with no reader. `.order_by(None)` is
+    applied inside (Postgres rejects an ORDER BY column outside the GROUP BY).
     """
-    from sqlalchemy import func
-
-    # `.order_by(None)` clears any ordering the caller applied. Postgres rejects
-    # an ORDER BY on a column that is not in the GROUP BY, so leaving
-    # `ORDER BY date DESC` in place here works on SQLite and 500s in production.
-    sums = dict(
-        query.order_by(None)
-        .with_entities(
-            Expense.transaction_type,
-            func.coalesce(func.sum(func.abs(Expense.amount)), 0),
-        )
-        .group_by(Expense.transaction_type)
-        .all()
-    )
-    income = float(sums.get('income') or 0)
-    expense = float(sums.get('expense') or 0)
-    return round(income, 2), round(expense, 2)
+    from src.services.transaction.listing import converted_by_type
+    sums = converted_by_type(query, code)
+    return round(sums.get('income', 0.0), 2), round(sums.get('expense', 0.0), 2)
 
 # Create namespace
 ns = Namespace('transactions', description='Transaction operations')
@@ -199,6 +187,10 @@ class TransactionList(Resource):
         search = request.args.get('search', type=str)
         group_id = request.args.get('group_id', type=int)
         member_id = request.args.get('member_id', type=str)
+        # Opt-in (the Transactions page, 2026-12-11 from hosted Wave 1): `window`, `unsorted`, and the `days`
+        # totals (src/services/transaction/listing.py). A request naming none of them answers exactly as before.
+        window_key = request.args.get('window', type=str)
+        unsorted_only = request.args.get('unsorted', type=str) in ('1', 'true')
 
         # Build query. `member_id` narrows the scope rather than filtering the
         # result, so the summary totals — which `_totals_for` computes over the
@@ -207,6 +199,23 @@ class TransactionList(Resource):
         if error:
             return error
         query = _scope_query(scope)
+
+        window = None
+        if window_key:
+            from src.models.user import User
+            from src.services.onboarding.hard_month import local_today
+            from src.services.transaction.listing import resolve_window
+            today = local_today(db.session.get(User, current_user_id))
+            bounds = resolve_window(window_key, today)
+            if bounds is None:
+                return {'success': False, 'error': 'Unknown window'}, 400
+            window_start, window_end = bounds
+            # `all` takes no bound at all, so a future-dated row (a bill entered ahead) is never hidden from it.
+            if window_start is not None:
+                query = query.filter(Expense.date >= datetime.combine(window_start, datetime.min.time()))
+                query = query.filter(Expense.date < datetime.combine(window_end + timedelta(days=1), datetime.min.time()))
+            window = {'key': window_key, 'start': window_start.isoformat() if window_start else None,
+                      'end': window_end.isoformat()}
 
         # Apply filters
         if start_date:
@@ -233,8 +242,16 @@ class TransactionList(Resource):
         if account_id:
             query = query.filter(Expense.account_id == account_id)
 
+        # The "Not sorted (N)" chip counts in the same window and filters, minus the type chip and itself, so its
+        # number stays put while another chip is selected. Taken here, before `type` and `unsorted` narrow the query.
+        unsorted_base = query
+
         if transaction_type:
             query = query.filter(Expense.transaction_type == transaction_type)
+
+        if unsorted_only:
+            from src.services.transaction.listing import not_sorted
+            query = not_sorted(query)
 
         # The note too, not just the description (owner, 2026-10-01): a note is only
         # useful if you can find the transaction by what you wrote in it. A NULL note
@@ -244,6 +261,8 @@ class TransactionList(Resource):
             pattern = f'%{search}%'
             query = query.filter(or_(Expense.description.ilike(pattern),
                                      Expense.notes.ilike(pattern)))
+            unsorted_base = unsorted_base.filter(or_(Expense.description.ilike(pattern),
+                                                     Expense.notes.ilike(pattern)))
 
         # `group_id` was accepted by no one. GroupDetail.tsx has always called
         # `/api/v1/transactions/?group_id=<id>`, and because this handler never
@@ -252,6 +271,7 @@ class TransactionList(Resource):
         # with a plausible-looking list, which is why it went unnoticed.
         if group_id:
             query = query.filter(Expense.group_id == group_id)
+            unsorted_base = unsorted_base.filter(Expense.group_id == group_id)
 
         # Order by date descending
         query = query.order_by(Expense.date.desc())
@@ -261,7 +281,10 @@ class TransactionList(Resource):
         # Income" would be a figure the app never computed, which is the exact
         # class of bug the analytics pass removed. Aggregating in SQL also keeps
         # this cheap as the history grows.
-        income_total, expense_total = _totals_for(query)
+        from src.utils.helpers import get_base_currency
+        from src.models.user import User as _Reader
+        reader_code = get_base_currency(db.session.get(_Reader, current_user_id))['code']
+        income_total, expense_total = _totals_for(query, reader_code)
 
         # Paginate
         pagination = query.paginate(page=page, per_page=per_page, error_out=False)
@@ -270,14 +293,24 @@ class TransactionList(Resource):
         # Serialize
         result = transactions_schema.dump(transactions)
 
+        summary = {
+            'total_income': income_total,
+            'total_expense': expense_total,
+            'net_balance': round(income_total - expense_total, 2),
+        }
+        payload_extra = {}
+        if window is not None:
+            from src.services.transaction.listing import day_totals, not_sorted
+            summary['window'] = window
+            summary['unsorted_count'] = not_sorted(unsorted_base).order_by(None).count()
+            page_days = list(dict.fromkeys(t.date.date().isoformat() for t in transactions if t.date))
+            payload_extra['days'] = day_totals(query, page_days, reader_code)
+
         return {
             'success': True,
             'transactions': result,
-            'summary': {
-                'total_income': income_total,
-                'total_expense': expense_total,
-                'net_balance': round(income_total - expense_total, 2),
-            },
+            'summary': summary,
+            **payload_extra,
             'pagination': {
                 'page': page,
                 'per_page': per_page,
@@ -384,6 +417,10 @@ class TransactionDetail(Resource):
         data = request.get_json() or {}
         if not data:
             return {'success': False, 'error': 'Request body required'}, 400
+
+        from src.utils.category_access import category_refused, refused_response
+        if 'category_id' in data and category_refused(current_user_id, data['category_id']):
+            return refused_response()
 
         try:
             # Taken before any assignment below: the field updates are

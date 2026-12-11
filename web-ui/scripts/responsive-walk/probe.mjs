@@ -39,6 +39,7 @@ const html = `<!doctype html><html><meta charset="utf-8">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'revamp-w34.css')}">
 <link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'core-legacy.css')}">
+<link rel="stylesheet" href="${join(WEB_UI, 'src', 'styles', 'pointspal.css')}">
 <style>html,body{margin:0}</style>
 <body><div style="display:flex;min-height:100vh"><aside class="sidebar"></aside><main class="main-content">${markup}</main></div></body>`;
 
