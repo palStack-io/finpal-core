@@ -188,6 +188,29 @@ class RecurringDetail(Resource):
             if not GroupService().get_group(data['group_id'], current_user_id)[0]:
                 from src.utils.validation import validation_error_response
                 return validation_error_response({'group_id': ['Unknown group, or you are not in it.']})
+        # Who paid and who shares it decide whose list the bill shows in (`split_with_filter`) and who owes whom, so
+        # they get the transaction paths' rule: the household, or the members of the bill's group.
+        if 'paid_by' in data or 'split_with' in data:
+            from src.utils.validation import validation_error_response
+            existing = recurring_service.get_recurring(id, current_user_id)
+            group_id = data['group_id'] if 'group_id' in data else getattr(existing, 'group_id', None)
+            if 'paid_by' in data:
+                from src.services.transaction.creation import TransactionPayloadInvalid, validate_paid_by
+                try:
+                    validate_paid_by(data['paid_by'], group_id, current_user_id)
+                except TransactionPayloadInvalid as refused:
+                    return validation_error_response(refused.errors)
+            if data.get('split_with'):
+                from src.utils.household import visible_user_ids
+                allowed = {str(u) for u in visible_user_ids(current_user_id)}
+                if group_id is not None:
+                    from src.models.group import Group
+                    from src.extensions import db as _db
+                    group = _db.session.get(Group, group_id)
+                    allowed |= {str(m.id) for m in (group.members if group else [])}
+                named = {part.strip() for part in str(data['split_with']).split(',') if part.strip()}
+                if not named <= allowed:
+                    return validation_error_response({'split_with': ['Only people in your household or this group.']})
 
         try:
             success, message = recurring_service.update_recurring(

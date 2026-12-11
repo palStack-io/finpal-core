@@ -104,3 +104,20 @@ def test_a_rule_cannot_file_rows_onto_a_members_account(client, db, auth_headers
                       json={'auto_account_id': theirs.id})
     assert resp.status_code == 400, resp.get_data(as_text=True)[:300]
     assert db.session.get(TransactionRule, rule.id).auto_account_id is None
+
+
+def test_a_recurring_bill_cannot_name_outsiders_as_payer_or_sharer(client, db, auth_headers):
+    """A bill shows in the list of everyone in `split_with`, so a demo caller must not be able to name a member."""
+    from src.models.recurring import RecurringExpense
+    member, demo = UserFactory(), UserFactory(is_demo_user=True)
+    bill = RecurringExpense(user_id=demo.id, description='Gym', amount=30, frequency='monthly',
+                            start_date=datetime(2026, 1, 1), paid_by=demo.id, card_used='Cash', split_method='equal')
+    db.session.add(bill)
+    db.session.commit()
+    for body in ({'paid_by': member.id}, {'split_with': f'{demo.id},{member.id}'}):
+        resp = client.put(f'/api/v1/recurring/{bill.id}', headers=auth_headers(demo), json=body)
+        assert resp.status_code == 400, (body, resp.get_data(as_text=True)[:300])
+    row = db.session.get(RecurringExpense, bill.id)
+    assert row.paid_by == demo.id and member.id not in (row.split_with or '')
+    ok = client.put(f'/api/v1/recurring/{bill.id}', headers=auth_headers(demo), json={'split_with': demo.id})
+    assert ok.status_code == 200, ok.get_data(as_text=True)[:300]
