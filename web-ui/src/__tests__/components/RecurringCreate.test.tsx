@@ -13,6 +13,7 @@
 import React from 'react';
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
@@ -48,7 +49,8 @@ const mountWithCapture = () => {
       return HttpResponse.json({ success: true, recurring: { id: 1 } }, { status: 201 });
     }),
   );
-  render(<RecurringTransactions />);
+  // In a router: the page draws the Transactions tabs, which are links (Navigation A).
+  render(<MemoryRouter><RecurringTransactions /></MemoryRouter>);
   return sent;
 };
 

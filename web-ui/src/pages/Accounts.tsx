@@ -24,6 +24,7 @@ import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, 
 import { apiErrorMessage } from '../utils/apiError';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 
+import { AccountsTabs } from '../components/PageTabs';
 const bodyTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: '14px' };
 const actionBtnStyle: React.CSSProperties = { padding: '10px 16px', background: 'var(--border-light)', border: '1px solid var(--border-medium)', borderRadius: '8px', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.3s' };
 
@@ -404,6 +405,7 @@ export const Accounts = () => {
             },
           ]} />
         </PageHead>
+        <AccountsTabs />
 
         <WhyCard screen="debt" />
 

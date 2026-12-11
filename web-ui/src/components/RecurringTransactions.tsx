@@ -12,6 +12,7 @@ import { monthlyEquivalent, isConvertible, monthlyLabel } from '../utils/recurri
 import { groundHeight } from '../utils/mountainGeometry';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 
+import { TransactionsTabs } from './PageTabs';
 const metaTextStyle: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: '13px' };
 
 /**
@@ -428,6 +429,7 @@ export const RecurringTransactions: React.FC = () => {
           New Recurring
         </button></>}
       />
+      <TransactionsTabs />
 
       {showAddModal && (
         <AddRecurringModal

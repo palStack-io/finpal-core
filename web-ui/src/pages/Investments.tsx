@@ -32,6 +32,7 @@ import { StockDetailModal } from '../components/investment/StockDetailModal';
 import { flexRowGap8, flexRowGap12, flexRowBetween, flexColGap12, flexColGap16, flexColGap20, sectionHeaderStyle, pageContainerStyle, pageMaxWidthStyle, cardStyle, tableStyle } from '../styles/layoutStyles';
 import { useSurfaceCoins } from '../contexts/CoinAwardContext';
 
+import { AccountsTabs } from '../components/PageTabs';
 interface Portfolio {
   id: number;
   name: string;
@@ -372,6 +373,7 @@ export const Investments: React.FC = () => {
               },
             ]} />
           </PageHead>
+          <AccountsTabs />
 
           {/* Prices are free and need no key. Shown once per user. */}
           <FirstVisitCard page="investments" />

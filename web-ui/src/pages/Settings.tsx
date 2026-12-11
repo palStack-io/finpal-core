@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Lock, Bell, Globe, Palette, Database, Shield, Mail, Key, Eye, EyeOff, Check, Save, Zap, Link, AlertCircle, Info, Download, Trash2, X, Users, Home, ArrowLeft } from 'lucide-react';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
+import { User, Lock, Bell, Globe, Palette, Database, Shield, Mail, Key, Eye, EyeOff, Check, Save, Zap, Link, AlertCircle, Info, Download, Trash2, X, Users, Home, ArrowLeft, Tags } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { NUMBER_FORMATS } from '../constants/numberFormats';
 import { Currency } from '../types/user';
@@ -301,6 +301,9 @@ export const Settings: React.FC = () => {
     // settings. `settingsHasNoFeatures.test.ts` fails if any of them comes back.
     { id: 'notifications', label: 'Notifications', icon: <Bell size={18} /> },
     { id: 'preferences', label: 'Preferences', icon: <Palette size={18} /> },
+    // Navigation A (hosted finPal 2026-11-21, core 2026-12-11): Categories and Rules left the menu and are found here.
+    // They stay their own pages (the features-not-settings rule holds): this tab only links to them.
+    { id: 'categories-rules', label: 'Categories and rules', icon: <Tags size={18} /> },
     { id: 'data', label: 'Data & Privacy', icon: <Database size={18} /> },
     { id: 'about', label: 'About', icon: <Info size={18} /> }
   ];
@@ -1237,6 +1240,23 @@ export const Settings: React.FC = () => {
                     <Save size={16} />
                     {isSaving ? 'Saving…' : 'Save changes'}
                   </button>
+                </div>
+              )}
+
+              {activeTab === 'categories-rules' && (
+                <div data-testid="settings-categories-rules">
+                  <h2 style={sectionTitleStyle}>Categories and rules</h2>
+                  <p className="fp-hint" style={{ marginTop: 0 }}>The names your money is sorted by, and the rules that sort new transactions for you.</p>
+                  <div className="fp-settings-cards">
+                    <RouterLink to="/categories" className="fp-settings-card">
+                      <b>Categories</b>
+                      <span>Add, rename or group categories, and choose each one's kind: fixed, flexible or non-monthly.</span>
+                    </RouterLink>
+                    <RouterLink to="/rules" className="fp-settings-card">
+                      <b>Rules</b>
+                      <span>Sort new transactions automatically, by description, amount or account.</span>
+                    </RouterLink>
+                  </div>
                 </div>
               )}
 
