@@ -152,6 +152,8 @@ test('buying gear moves the balance down and leaves the earned total alone',
 
     // *** ASSERTED ON THE RENDERED STATE, NOT ON A STATUS CODE. *** Every bug
     // found across eight sessions in this project returned 200.
+    // Owned pieces fold into "Yours (N)" since the core catch-up (Task 13): open it, then the piece reads as owned.
+    await page.locator('summary', { hasText: /^Yours \(\d+\)$/ }).click();
     await expect(page.getByText('owned').first()).toBeVisible();
   });
 
