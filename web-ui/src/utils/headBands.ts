@@ -63,12 +63,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
     d: 'M0,52 L110,32 L200,52 L320,26 L430,52 L560,34 L680,52 L820,24 L920,52 L1040,36 L1100,52 Z',
     opacity: 0.34,
   },
-  /* Budgets: coverage is its headline, so a broad even ridge rather than a
-     dramatic one. */
-  budgets: {
-    d: 'M0,52 L140,30 L250,52 L380,24 L500,52 L640,30 L760,52 L900,26 L1000,52 L1100,40 L1100,52 Z',
-    opacity: 0.38,
-  },
   /* The dashboard's own band is the quietest of all: the goal range sits
      directly below it and two ranges competing is one too many. */
   /* Groups: shared costs, so an even social ridge rather than a dramatic one. */

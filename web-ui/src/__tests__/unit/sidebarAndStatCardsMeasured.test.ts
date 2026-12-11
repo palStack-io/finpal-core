@@ -70,7 +70,8 @@ const PAGES_USING_STATCARD = [
   'src/pages/Dashboard.tsx',
   // Transactions.tsx left this list on 2026-12-11 (core catch-up, hosted Wave 1): its figures are the page's one
   // answer in the shared PageHero (came in / went out / kept), not a stat row.
-  'src/pages/BudgetsMinimal.tsx',
+  // BudgetsMinimal.tsx left this list on 2026-11-20: Budgets C (Harun's pick) puts its figures in the page's own
+  // deep-green hero (components/budgets/BudgetsHero.tsx, CSS role classes `.fp-bc-*`), not a stat row.
   'src/pages/Accounts.tsx',
   'src/components/CategoryManagement.tsx',
   'src/components/TransactionRules.tsx',

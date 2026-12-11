@@ -1628,12 +1628,11 @@ const cases: Case[] = [
    */
   ['budgets', BudgetsMinimal as React.FC, async () => {
     await screen.findByRole('heading', { level: 2, name: 'Fixed' });
+    // Budgets C: a row's group control lives behind its ⋯, so the walk opens the first one (the popover is measured
+    // too) and focuses the select inside it. Groups no longer collapse.
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Options for / }))[0]);
     const controls = await screen.findAllByLabelText('Spending group');
     controls[0].focus();
-    // Collapse one group so the walk sees a COLLAPSED header too: that is the
-    // state a returning user lands in, and it is styled separately.
-    await userEvent.click(
-      await screen.findByRole('heading', { level: 2, name: 'Non-Monthly' }));
   }],
   /**
    * Captured with a spending-group control FOCUSED. A `<select>` inline beside
@@ -1657,7 +1656,11 @@ const cases: Case[] = [
   // Page guides: the first-open card, then the help button once it is dismissed.
   ['accounts-guide', withGuide(Accounts as React.FC, 'accounts', false), async () => findGuideCard(/Accounts: where/)],
   ['accounts-guide-button', withGuide(Accounts as React.FC, 'accounts', true), async () => findGuideButton()],
-  ['budgets-guide', withGuide(BudgetsMinimal as React.FC, 'budgets', false), async () => findGuideCard(/Budgets: a plan/)],
+  // Budgets C: the tips card opens only when the hero's "?" asks, so the walk asks.
+  ['budgets-guide', withGuide(BudgetsMinimal as React.FC, 'budgets', false), async () => {
+    await userEvent.click(await screen.findByRole('button', { name: /about this page/i }));
+    await findGuideCard(/Budgets: a plan/);
+  }],
   ['budgets-guide-button', withGuide(BudgetsMinimal as React.FC, 'budgets', true), async () => findGuideButton()],
   ['goals-guide', withGuide(Goals as React.FC, 'goals', false), async () => findGuideCard(/Goals: every goal/)],
   ['goals-guide-button', withGuide(Goals as React.FC, 'goals', true), async () => findGuideButton()],

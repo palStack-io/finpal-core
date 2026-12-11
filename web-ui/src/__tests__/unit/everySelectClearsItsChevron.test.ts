@@ -165,8 +165,10 @@ describe('the dropdown chevron has room on every select', () => {
   it('finds the call sites at all', () => {
     // A scan that matches nothing passes vacuously, which is how a guard
     // keyed to a spelling goes blind.
+    // 9 since Budgets C (2026-12 core catch-up): the Budgets form's selects moved to the forms kit's
+    // `fk-row-control` class, which carries no inline padding.
     const sites = selectsWithInlinePadding();
-    expect(sites.length).toBeGreaterThanOrEqual(10);
+    expect(sites.length).toBeGreaterThanOrEqual(9);
   });
 
   it('no select sets an inline padding without clearing the chevron', () => {
