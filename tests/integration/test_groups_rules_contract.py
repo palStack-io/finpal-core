@@ -605,6 +605,8 @@ def test_both_slash_spellings_answer_identically(client, headers, group_id,
 # guard uses. restx spells the collection `/x/` where the blueprint spelled it
 # `/x`, and `strict_slashes = False` makes those one route wearing two spellings.
 CAPTURED_SURFACE = {
+    # Groups settlement (2026-12-11, core catch-up Task 11), read-only, pinned in test_group_settlement.py.
+    ('/api/v1/groups/settlement', 'GET'),
     ('/api/v1/groups', 'GET'),
     ('/api/v1/groups', 'POST'),
     ('/api/v1/groups/<int>', 'GET'),
@@ -736,4 +738,4 @@ def test_the_captured_surface_is_still_the_whole_surface(app):
     assert live == CAPTURED_SURFACE, (
         f'added since capture: {sorted(live - CAPTURED_SURFACE)}; '
         f'gone since capture: {sorted(CAPTURED_SURFACE - live)}')
-    assert len(CAPTURED_SURFACE) == 16
+    assert len(CAPTURED_SURFACE) == 17
