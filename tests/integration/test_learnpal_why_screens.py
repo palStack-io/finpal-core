@@ -12,7 +12,9 @@ import pytest
 from src.extensions import db as _db
 from src.models.recurring import RecurringExpense
 from src.modules.learnpal import routes as learn_routes
-from src.modules.learnpal.learn_skills import LEARN_SKILLS, WHY_FALLBACKS, WHY_SCREENS, skill_by_id
+from src.modules.learnpal.learn_skills import (
+    LEARN_SKILLS, WHY_FALLBACKS, WHY_SCREENS, skill_by_id, teaches_screen,
+)
 from src.modules.learnpal.models import LearnSkillMark
 from tests.factories import AccountFactory, BudgetFactory, CategoryFactory, ExpenseFactory, UserFactory
 from tests.integration.test_learnpal_short_figures import _income, _last_month, _ten_transactions
@@ -29,6 +31,8 @@ OWN = {
     'recurring': {'fixed-costs', 'non-monthly'},
     'goals': {'buffer'},
     'debt': {'interest', 'pay-down'},
+    'rules': {'read-your-month'},
+    'investments': {'interest'},
 }
 
 
@@ -101,6 +105,15 @@ def test_new_user_gets_no_card_on_any_screen(client, h):
         assert _ids(client, h, screen) == [], screen
     assert client.get(f'{BASE}/why?screen=nope', headers=h).status_code == 400
     assert client.get(f'{BASE}/why?screen=accounts', headers=h).status_code == 400
+
+
+def test_rules_and_investments_have_a_lesson_screen(client, h):
+    """Wave 3: sorting is how a month becomes readable (Rules); interest grows for you or against you (Investments)."""
+    assert {'rules', 'investments'} <= set(WHY_SCREENS)
+    assert teaches_screen('read-your-month', 'rules')
+    assert teaches_screen('interest', 'investments')
+    for screen in ('rules', 'investments'):
+        assert client.get(f'{BASE}/why?screen={screen}', headers=h).get_json() == {'enabled': True, 'cards': []}
 
 
 def test_new_pages_show_the_lessons_that_teach_their_figures(client, h, user):
