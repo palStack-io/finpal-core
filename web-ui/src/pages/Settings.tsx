@@ -199,7 +199,7 @@ export const Settings: React.FC = () => {
    * check is one command:
    *   grep -rn --include='*.py' notification_budget_alerts src/ api/
    */
-  const EMAIL_PREF_LABELS = {
+  const NOTIFICATION_LABELS = {
     email: 'Email notifications',
   } as const;
 
@@ -944,7 +944,7 @@ export const Settings: React.FC = () => {
                     }}>
                       <div>
                         <p style={{ color: 'var(--text-primary)', fontWeight: '500', fontSize: '14px', marginBottom: '4px' }}>
-                          {EMAIL_PREF_LABELS[key as keyof typeof EMAIL_PREF_LABELS]}
+                          {NOTIFICATION_LABELS[key as keyof typeof NOTIFICATION_LABELS]}
                         </p>
                         <p style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
                           {key === 'email' && 'Import reviews and your weekly and monthly spending report'}
@@ -960,7 +960,7 @@ export const Settings: React.FC = () => {
                       <label style={{ position: 'relative', display: 'inline-block', width: '48px', height: '24px' }}>
                         <input
                           type="checkbox"
-                          aria-label={EMAIL_PREF_LABELS[key as keyof typeof EMAIL_PREF_LABELS]}
+                          aria-label={NOTIFICATION_LABELS[key as keyof typeof NOTIFICATION_LABELS]}
                           checked={value}
                           onChange={(e) => setEmailPrefs({...emailPrefs, [key]: e.target.checked})}
                           style={{ opacity: 0, width: 0, height: 0 }}
