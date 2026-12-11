@@ -54,10 +54,10 @@ import { authService } from '../services/authService';
 import { useToast } from '../contexts/ToastContext';
 import AuthShell from '../components/auth/AuthShell';
 
-const PAGE = 'linear-gradient(135deg, #0E1711 0%, #16241A 100%)';
-const INK = '#ffffff';
-const SOFT = '#9CB3A3';
-const FIELD_INK = '#e2e8f0';
+const PAGE = 'var(--auth-page)';
+const INK = 'var(--auth-ink)';
+const SOFT = 'var(--auth-muted)';
+const FIELD_INK = 'var(--auth-label)';
 
 export const ForgotPassword: React.FC = () => {
   const { showToast } = useToast();
@@ -114,12 +114,13 @@ export const ForgotPassword: React.FC = () => {
     padding: '0.75rem 1.5rem',
     fontSize: '0.9375rem',
     fontWeight: 600,
-    color: INK,
+    // White on the brand green in BOTH themes (5.02:1); the themed ink is for the card, never for this button.
+    color: '#ffffff',
     background: isLoading ? '#6b7280' : '#15803d',
     border: 'none',
     borderRadius: '10px',
     cursor: isLoading ? 'not-allowed' : 'pointer',
-    transition: 'all 0.2s',
+    transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
     marginTop: label ? '0.25rem' : 0,
   });
 
@@ -132,7 +133,7 @@ export const ForgotPassword: React.FC = () => {
     fontWeight: 600,
     color: SOFT,
     textDecoration: 'none',
-    transition: 'color 0.2s',
+    transition: 'color 0.2s cubic-bezier(0.23, 1, 0.32, 1)',
   };
 
   /**
@@ -163,12 +164,12 @@ export const ForgotPassword: React.FC = () => {
             headings arrived at a password-reset flow with nothing at the top of
             it. `every-page.spec.ts` asserts exactly one h1 per route but skips
             the signed-out pages by name, so it never measured this one. */}
-        <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 700, color: INK }}>
+        <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 600, color: INK }}>
           Check your email
         </h1>
         <p style={{ margin: '0 0 1.125rem', fontSize: '0.8125rem', color: SOFT, lineHeight: 1.6 }}>
           Reset instructions are on their way to{' '}
-          <span style={{ color: '#22c55e', fontWeight: 600 }}>{email}</span>. The link works
+          <span style={{ color: 'var(--auth-link)', fontWeight: 600 }}>{email}</span>. The link works
           once. If it does not arrive, check your spam folder or send another.
         </p>
 
@@ -195,7 +196,7 @@ export const ForgotPassword: React.FC = () => {
       blurb="Only the way in is missing. Nothing about your money has changed."
       short
     >
-      <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 700, color: INK }}>
+      <h1 style={{ margin: '0 0 0.25rem', fontSize: '1.1875rem', fontWeight: 600, color: INK }}>
         Reset your password
       </h1>
       {/* Two sentences, and the second one is the point: a reset link that
@@ -230,21 +231,21 @@ export const ForgotPassword: React.FC = () => {
             padding: '0.6875rem 0.75rem',
             fontSize: '0.9375rem',
             color: INK,
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: `1px solid ${error ? '#f87171' : '#517E60'}`,
+            background: 'var(--auth-input)',
+            border: `1px solid ${error ? 'var(--auth-error)' : 'var(--auth-line)'}`,
             borderRadius: '10px',
             outline: 'none',
-            transition: 'all 0.2s',
+            transition: 'color 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1)',
             boxSizing: 'border-box',
             marginBottom: '0.8125rem',
           }}
-          onFocus={(e) => { e.target.style.borderColor = error ? '#f87171' : '#22c55e'; }}
+          onFocus={(e) => { e.target.style.borderColor = error ? 'var(--auth-error)' : 'var(--auth-link)'; }}
           onBlur={(e) => {
-            e.target.style.borderColor = error ? '#f87171' : '#517E60';
+            e.target.style.borderColor = error ? 'var(--auth-error)' : 'var(--auth-line)';
           }}
         />
         {error && (
-          <p style={{ margin: '-0.375rem 0 0.8125rem', fontSize: '0.8125rem', color: '#f87171' }}>
+          <p style={{ margin: '-0.375rem 0 0.8125rem', fontSize: '0.8125rem', color: 'var(--auth-error)' }}>
             {error}
           </p>
         )}
