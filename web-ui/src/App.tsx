@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { Menu } from 'lucide-react';
 import { ToastProvider } from './contexts/ToastContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { MotionProvider } from './motion';
 import { ToastContainer } from './components/common/Toast';
 import { CoinAwardProvider } from './contexts/CoinAwardContext';
 import { CoinAwardContainer } from './components/coins/CoinAwardContainer';
@@ -147,6 +148,7 @@ function App() {
   const { user, features } = useAuthStore();
   return (
     <ThemeProvider>
+      <MotionProvider>
       <ToastProvider>
         <CoinAwardProvider>
         <BrowserRouter>
@@ -385,6 +387,7 @@ function App() {
         </BrowserRouter>
         </CoinAwardProvider>
       </ToastProvider>
+      </MotionProvider>
     </ThemeProvider>
   );
 }
