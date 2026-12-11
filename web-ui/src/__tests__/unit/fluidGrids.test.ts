@@ -77,9 +77,6 @@ const FIXED_BY_DESIGN: Record<string, string> = {
   // invisible. The staleness check below is what made this diff necessary
   // rather than optional.
   'pages/Landing.tsx|repeat(10, 1fr)': 'decorative 100-glyph wallpaper, opacity 0.05, pointer-events none',
-  // Onboarding has TWO grids with this template: the wallpaper, and the 24-emoji
-  // profile picker below it. Both are exempt, for the two different reasons here.
-  'pages/Onboarding.tsx|repeat(8, 1fr)': 'decorative 64-glyph wallpaper; AND the 24-emoji profile picker — see the fr-track note below',
 
   // ── repeat(N, 1fr) on a grid of small, uniform cells.
   //
