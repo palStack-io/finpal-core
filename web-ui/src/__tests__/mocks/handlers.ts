@@ -417,6 +417,29 @@ export const pointspalHandlers = [
     });
   }),
 
+  // Settings (core catch-up Task 14): what its tabs ask for, in each endpoint's real envelope, empty.
+  http.get(`${BASE}/api/v1/team/invitations`, () => HttpResponse.json([])),
+  http.get(`${BASE}/api/v1/users/api-settings`, () => HttpResponse.json({
+    simplefinEnabled: true, simplefinGloballyEnabled: true, hasSimplefinConnection: false,
+    investmentTrackingEnabled: true, investmentGloballyEnabled: true, fmpApiKey: null,
+  })),
+  http.get(`${BASE}/api/v1/import-sources`, () => HttpResponse.json({ sources: [] })),
+  http.get(`${BASE}/api/v1/access-tokens`, () => HttpResponse.json({ tokens: [] })),
+  http.get(`${BASE}/api/v1/agent-actions`, () => HttpResponse.json({ actions: [] })),
+  http.get(`${BASE}/api/v1/modules/catalog`, () => HttpResponse.json({
+    success: true, modules: [], first_acts: [], first_visit: {},
+    data: {
+      heading: 'Your money stays in your finPal.',
+      lines: ['It is used only to answer your own requests, for your own account.'],
+      operator_note: 'finPal is open source and runs on a server somebody chose.',
+    },
+    orientation: {
+      welcome: { heading: '', lines: [] }, mountains: { heading: '', lines: [], examples: [] },
+      game: { heading: '', panels: [], promises: [] }, modules: { heading: '', lines: [] },
+      base_camp: { heading: '', lines: [] },
+    },
+  })),
+
   http.get(`${BASE}/api/v1/team/members`, () =>
     HttpResponse.json([
       { id: 'u@test.com', name: 'Test', email: 'u@test.com', role: 'owner',
