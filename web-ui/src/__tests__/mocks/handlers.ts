@@ -53,6 +53,9 @@ export const authHandlers = [
     })
   ),
 
+  // The sign-in page asks whether demo mode is on; off by default (a plain self-host).
+  http.get(`${BASE}/api/v1/demo/status`, () => HttpResponse.json({ enabled: false, timeout_minutes: 0 })),
+
   // NOTE: deliberately no handler for /api/v1/users/me — that route does not
   // exist on the backend (only /api/v1/auth/me does). A mock for it previously
   // hid a live 404 in the OIDC callback. Leave it unmocked so any code that
