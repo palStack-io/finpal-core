@@ -98,6 +98,13 @@ group_member_input = ns.model('GroupMemberInput', {
     'email': fields.String(required=True, description='User id / email to add'),
 })
 
+settlement_input = ns.model('GroupSettlementInput', {
+    'from_id': fields.String(required=True, description='User id of the member who paid'),
+    'to_id': fields.String(required=True, description='User id of the member who was paid back'),
+    'amount': fields.Float(required=True, description='More than zero, at most 1,000,000,000'),
+    'description': fields.String(required=False, description='Defaults to "Settlement"; at most 200 characters'),
+})
+
 
 def _member_rows(group, balances=None):
     """`id` and `email` are the same value: `User.id` IS the email address."""
@@ -487,6 +494,7 @@ class GroupExpenseConfirmSplit(Resource):
 @ns.param('group_id', 'Group ID')
 class GroupSettlementRecord(Resource):
     @ns.doc('record_group_settlement', security='Bearer')
+    @ns.expect(settlement_input, validate=False)
     @ns.response(201, 'Recorded: `from_id` paid `to_id` `amount` in this group')
     @ns.response(400, 'Not two different members of this group, or not a real positive amount')
     @ns.response(404, 'No such group, or the caller is not a member')
