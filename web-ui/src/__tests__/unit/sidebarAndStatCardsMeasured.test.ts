@@ -68,7 +68,8 @@ const SHARED_STAT_COMPONENTS = ['StatCard', 'TotalsRow'];
 
 const PAGES_USING_STATCARD = [
   'src/pages/Dashboard.tsx',
-  'src/pages/Transactions.tsx',
+  // Transactions.tsx left this list on 2026-12-11 (core catch-up, hosted Wave 1): its figures are the page's one
+  // answer in the shared PageHero (came in / went out / kept), not a stat row.
   'src/pages/BudgetsMinimal.tsx',
   'src/pages/Accounts.tsx',
   'src/components/CategoryManagement.tsx',

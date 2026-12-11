@@ -76,6 +76,12 @@ export const transactionHandlers = [
     const perPage = Number(url.searchParams.get('per_page') ?? 50);
     const page = Number(url.searchParams.get('page') ?? 1);
     const total = 1;
+    // `window` is opt-in on the server: with it come `summary.window`, `summary.unsorted_count` and `days`.
+    const windowKey = url.searchParams.get('window');
+    const windowed = windowKey ? {
+      window: { key: windowKey, start: windowKey === 'all' ? null : '2026-04-01', end: '2026-04-30' },
+      unsorted_count: 0,
+    } : {};
 
     return HttpResponse.json({
       success: true,
@@ -99,6 +105,7 @@ export const transactionHandlers = [
         total_income: 0,
         total_expense: 4.5,
         net_balance: -4.5,
+        ...windowed,
       },
       pagination: {
         page,
@@ -108,6 +115,7 @@ export const transactionHandlers = [
         has_next: page * perPage < total,
         has_prev: page > 1,
       },
+      ...(windowKey ? { days: [{ date: '2026-04-01', net: -4.5 }] } : {}),
     });
   }),
 

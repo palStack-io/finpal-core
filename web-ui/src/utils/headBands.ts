@@ -38,12 +38,6 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
     d: 'M0,52 L130,24 L230,52 L360,32 L470,52 L600,20 L720,52 L860,30 L960,52 L1100,38 L1100,52 Z',
     opacity: 0.38,
   },
-  /* The quietest band in the set. Transactions is the density test — many rows,
-     and a loud ridge behind the first one competes with them. */
-  transactions: {
-    d: 'M0,52 L100,34 L190,52 L300,28 L410,52 L520,36 L640,52 L780,26 L880,52 L1010,38 L1100,52 Z',
-    opacity: 0.33,
-  },
   /* Goals is the page the range vocabulary comes from, so its ridge is the most
      mountainous of the three. */
   goals: {
