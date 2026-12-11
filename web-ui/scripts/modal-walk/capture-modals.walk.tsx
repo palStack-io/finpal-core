@@ -919,7 +919,7 @@ const cases: Case[] = [
     name: 'modal-add-holding',
     Page: Investments as React.FC,
     open: async () => {
-      const add = await screen.findAllByRole('button', { name: /Add Holding/ }, { timeout: 6000 });
+      const add = await screen.findAllByRole('button', { name: /Add a holding/ }, { timeout: 6000 });
       await userEvent.click(add[0]);
       await userEvent.type(await screen.findByPlaceholderText(/AAPL, MSFT/), 'AAPL');
       await userEvent.click(screen.getByRole('button', { name: /Enter Details Manually/ }));
@@ -940,8 +940,9 @@ const cases: Case[] = [
     name: 'modal-stock-detail',
     Page: Investments as React.FC,
     open: async () => {
-      await screen.findByText('AAPL', undefined, { timeout: 6000 });
-      await userEvent.click(screen.getByText('AAPL'));
+      // A holding is a list row whose title is a real button named "Open <name>", so the drive clicks that button, as a
+      // keyboard or screen-reader user would.
+      await userEvent.click(await screen.findByRole('button', { name: 'Open Apple Inc.' }, { timeout: 6000 }));
       // Anchored on a label that exists ONLY in the modal. "Apple Inc." is in the
       // holdings row too, so `findByText` rejected with "found multiple" — which
       // reads as a broken drive rather than an ambiguous selector.

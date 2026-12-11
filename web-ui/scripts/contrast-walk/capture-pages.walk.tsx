@@ -1285,6 +1285,33 @@ beforeEach(() => {
           cost_basis: 7282, gain_loss: 1993.2, gain_loss_percentage: 27.4,
           last_update: '2026-09-16T04:09:22.702551', portfolio_id: 1 },
       ],
+      /* The server's own sums over the three rows above (`src/services/investment/summary.py`, core catch-up
+         Task 8): 25452 + 13494 + 9275.2 worth, 20664 + 10092 + 7282 put in. Derived from the rows, not invented,
+         so the hero and the pictures are measured with real figures rather than a dash. */
+      totals: { worth_now: 48221.2, put_in: 38038, gain: 10183.2, gain_percent: 26.77, count: 3 },
+      breakdown: {
+        by_holding: [
+          { id: 1, symbol: 'VWRP', name: 'Vanguard FTSE All-World Acc', sector: 'Funds', worth: 25452, put_in: 20664,
+            gain: 4788, gain_percent: 23.17, since: '2024-02-01', today_change: 63, a_year: 8.4, share: 0.5278 },
+          { id: 2, symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology', worth: 13494, put_in: 10092,
+            gain: 3402, gain_percent: 33.71, since: '2024-06-03', today_change: -42.6, a_year: 15.1, share: 0.2798 },
+          { id: 3, symbol: 'MSFT', name: 'Microsoft Corporation', sector: 'Technology', worth: 9275.2, put_in: 7282,
+            gain: 1993.2, gain_percent: 27.37, since: '2025-01-10', today_change: 11, a_year: 21.2, share: 0.1923 },
+        ],
+        by_sector: [{ sector: 'Funds', worth: 25452, share: 0.5278 }, { sector: 'Technology', worth: 22769.2, share: 0.4722 }],
+        held_since: '2024-02-01',
+        today: { change: 31.4, percent: 0.07, counted: 3, of: 3 },
+        a_year: 12.3,
+        notes: [{ kind: 'concentrated', symbol: 'VWRP', share: 0.5278 }, { kind: 'best', symbol: 'AAPL', gain_percent: 33.71 }],
+      },
+    })),
+    http.get('*/api/v1/investments/performance', () => HttpResponse.json({
+      success: true, currency: 'GBP', period: '6mo', missing: [],
+      points: [
+        { date: '2026-06-01', worth: 44120.5 }, { date: '2026-07-01', worth: 45310.2 },
+        { date: '2026-08-03', worth: 44980.7 }, { date: '2026-09-01', worth: 46895.1 },
+        { date: '2026-10-01', worth: 47550.9 }, { date: '2026-11-02', worth: 48221.2 },
+      ],
     })),
     /*
      * *** THE REVIEW PAGE, WITH DELIBERATELY LONG STRINGS. ***

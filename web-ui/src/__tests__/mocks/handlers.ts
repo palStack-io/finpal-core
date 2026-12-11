@@ -490,9 +490,37 @@ export const learnpalHandlers = [
   http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: false, skills: [] })),
 ];
 
+// ── Investments: holdings with the server's totals and pictures, an empty performance line ──
+export const investmentHandlers = [
+  http.get(`${BASE}/api/v1/investments/portfolios`, () =>
+    HttpResponse.json({ success: true, portfolios: [{ id: 1, name: 'My Portfolio', description: '' }] })),
+  http.get(`${BASE}/api/v1/investments/holdings`, () =>
+    HttpResponse.json({
+      success: true,
+      holdings: [{
+        id: 1, portfolio_id: 1, symbol: 'VTI', name: 'Total market index', shares: 9, purchase_price: 200,
+        current_price: 268, cost_basis: 1800, current_value: 2412, gain_loss: 612, gain_loss_percentage: 34,
+        purchase_date: '2026-01-02', notes: '', sector: 'Funds', industry: '', last_update: '2026-11-20T09:30:00',
+        currency_code: 'USD',
+      }],
+      totals: { worth_now: 2412, put_in: 1800, gain: 612, gain_percent: 34, count: 1 },
+      breakdown: {
+        by_holding: [{ id: 1, symbol: 'VTI', name: 'Total market index', sector: 'Funds', worth: 2412, put_in: 1800,
+          gain: 612, gain_percent: 34, since: '2026-01-02', today_change: null, a_year: null, share: 1 }],
+        by_sector: [{ sector: 'Funds', worth: 2412, share: 1 }],
+        held_since: '2026-01-02', today: null, a_year: null, notes: [],
+      },
+    })),
+  http.get(`${BASE}/api/v1/investments/performance`, () =>
+    HttpResponse.json({ success: true, currency: 'USD', period: '6mo', points: [], missing: [] })),
+  http.get(`${BASE}/api/v1/investments/history/:symbol`, () =>
+    HttpResponse.json({ success: true, history: [] })),
+];
+
 // ── Combined ──────────────────────────────────────────────────────────────────
 export const handlers = [
   ...firstVisitHandlers,
+  ...investmentHandlers,
   ...authHandlers,
   ...guideHandlers,
   ...transactionHandlers,
