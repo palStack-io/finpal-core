@@ -47,11 +47,16 @@ const MAP: Record<string, LucideIcon> = {
 
 /** The line icon for a category: its `icon_key` first, then the stored icon (a key, or an emoji from an older
  *  server); null when it is a person's own emoji we have no icon for. */
+/** Own keys only: an icon is text a person can type, and a plain-object lookup would find Object.prototype's
+ *  functions ("constructor", "toString") and try to draw one as an icon. */
+const own = (table: Record<string, LucideIcon>, key: string): LucideIcon | null =>
+  (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null);
+
 export function categoryLucide(icon: string | null | undefined, iconKey?: string | null): LucideIcon | null {
-  if (iconKey && ICON_BY_KEY[iconKey]) return ICON_BY_KEY[iconKey];
-  if (icon && ICON_BY_KEY[icon.trim()]) return ICON_BY_KEY[icon.trim()];
+  const byKey = (iconKey && own(ICON_BY_KEY, iconKey)) || (icon && own(ICON_BY_KEY, icon.trim()));
+  if (byKey) return byKey;
   const value = strip(categoryIcon(icon));
-  return MAP[value] ?? MAP[value.replace(/‍.*$/, '')] ?? null;
+  return own(MAP, value) ?? own(MAP, value.replace(/‍.*$/, '')) ?? null;
 }
 
 export function CategoryGlyph({ icon, iconKey, size = 16, color }: {

@@ -29,4 +29,13 @@ describe('category icon keys', () => {
     expect(categoryLucide('☕')).toBe(ICON_BY_KEY.coffee);
     expect(categoryLucide('🦄')).toBeNull();
   });
+
+  it('never hands back an inherited object method for a name like "constructor"', () => {
+    // A category's icon is text the person can type; a plain-object lookup found Object.prototype's functions and
+    // the page tried to draw one as an icon.
+    for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+      expect(categoryLucide(name), name).toBeNull();
+      expect(categoryLucide(null, name), name).toBe(categoryLucide(null));   // the usual fallback glyph
+    }
+  });
 });
