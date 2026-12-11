@@ -35,6 +35,8 @@ const manifest: ModuleManifest = {
     { path: '/learnpal',         component: lazy(() => import('./pages/Home')) },
     { path: '/learnpal/range',   component: lazy(() => import('./pages/Range')) },
     { path: '/learnpal/lessons', component: lazy(() => import('./pages/Lessons')) },
+    // Redesign W3 (Learn C): one page per topic; 'core' is Money basics (the only topic core serves).
+    { path: '/learnpal/topic/:id', component: lazy(() => import('./pages/TopicPage')) },
   ],
 };
 

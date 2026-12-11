@@ -1,21 +1,24 @@
 /**
- * learnPal's home page — the surface, and the four states it must not collapse.
+ * Learn C (redesign W3, 2026-11-26): the Learn home (Today + topic tiles) and a topic's own page.
  *
- * *** THE ABSENCES ARE ASSERTED, NOT ASSUMED. *** Three things must NOT be on
- * this page and each has a test: a points figure (learnPal has none, so a tile
- * would read 0 for ever — owner decision 2026-09-11), a band for a user who has
- * climbed nothing (no band is not band zero), and the string "None" where a
- * lesson has no goal behind it.
+ * *** THE ABSENCES ARE ASSERTED, NOT ASSUMED. *** Core's Learn lists only its own topic, Money basics: no module
+ * tracks, no Your next dollar, no locked previews of paid modules, and no points figure (learnPal has none, owner
+ * decision 2026-09-11). A brand-new self-host with nothing read must show its empty state with no NaN, undefined,
+ * Infinity or "null". On the topic page, a lesson with no goal behind it never prints "None", and a lock the server
+ * cannot explain says so.
+ *
+ * The hardest-mountain card and the two tallies left Learn with Learn C (the climb belongs to Basecamp).
  */
 import React from 'react';
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import Home from '../../modules/learnpal/pages/Home';
+import TopicPage from '../../modules/learnpal/pages/TopicPage';
 import { ThemeProvider } from '../../contexts/ThemeContext';
 import type { LearnStats } from '../../types/learnpal';
 
@@ -30,7 +33,7 @@ beforeEach(() => {
 });
 
 const EMPTY: LearnStats = {
-  lessons: { read: 0, without_body: 8 },
+  lessons: { read: 0, without_body: 0 },
   gear: { earned: 0 },
   highest: null,
   recent: [],
@@ -41,138 +44,134 @@ const serve = (stats: LearnStats) =>
   server.use(http.get(`${BASE}/api/v1/learnpal/stats`, () =>
     HttpResponse.json({ success: true, stats })));
 
-const draw = () => render(
+const off = { understood: false, used: false, remembered: false };
+const SKILLS = [
+  { id: 'read-your-month', title: 'Read your month', marks: { ...off, understood: true }, short: null,
+    lessons: ['where-your-money-goes', 'income-vs-what-lands'] },
+  { id: 'fixed-costs', title: 'Know your fixed costs', marks: off, short: null, lessons: ['fixed-vs-flexible'] },
+  { id: 'non-monthly', title: 'Plan for non-monthly costs', marks: off, short: null, lessons: ['sinking-funds'] },
+  { id: 'buffer', title: 'Build a buffer', marks: { ...off, understood: true }, short: null,
+    lessons: ['a-starter-buffer', 'why-a-buffer-comes-first', 'how-much-is-enough'] },
+  { id: 'interest', title: 'Understand interest', marks: off, short: null,
+    lessons: ['what-your-apr-costs', 'why-minimums-barely-move-it'] },
+  { id: 'pay-down', title: 'Pay down debt', marks: off, short: null, lessons: ['avalanche-vs-snowball'] },
+];
+const serveSkills = (body: unknown) =>
+  server.use(http.get(`${BASE}/api/v1/learnpal/skills-progress`, () => HttpResponse.json(body as never)));
+
+const drawHome = () => render(
   <MemoryRouter><ThemeProvider><Home /></ThemeProvider></MemoryRouter>
 );
+const draw = (id = 'core') => render(
+  <MemoryRouter initialEntries={[`/learnpal/topic/${id}`]}><ThemeProvider>
+    <Routes><Route path="/learnpal/topic/:id" element={<TopicPage />} /></Routes>
+  </ThemeProvider></MemoryRouter>
+);
 
-describe('the learnPal home', () => {
-  it('shows the skills trail when learning is on, and nothing of it when off', async () => {
-    const skills = ['Read your month', 'Know your fixed costs', 'Plan for non-monthly costs', 'Build a buffer',
-      'Understand interest', 'Pay down debt'].map((title, i) => ({
-      id: `s${i}`, title, short: null, marks: { understood: false, used: i === 3, remembered: false } }));
-    serve(EMPTY);
-    server.use(http.get(`${BASE}/api/v1/learnpal/skills-progress`, () => HttpResponse.json({ enabled: true, skills })));
-    const { unmount } = draw();
-    expect(await screen.findByTestId('skills-card')).toBeInTheDocument();
-    expect(screen.getAllByTestId('skill-waypoint')).toHaveLength(6);
-    unmount();
-    server.use(http.get(`${BASE}/api/v1/learnpal/skills-progress`, () => HttpResponse.json({ enabled: false, skills })));
-    draw();
-    await screen.findByText('Lessons read');
-    await new Promise((r) => setTimeout(r, 30));
-    expect(screen.queryByTestId('skills-card')).toBeNull();
+const noBadFigures = (text: string | null | undefined) => {
+  expect(text).not.toMatch(/NaN|undefined|Infinity|null/);
+};
+
+describe('Learn home C', () => {
+  it('Learn shows only core topics', async () => {
+    // A server that (wrongly, for core) also sent module tracks and previews: the page still lists Money basics only.
+    serveSkills({
+      enabled: true, skills: SKILLS,
+      tracks: [{ id: 'retirement', title: 'Retirement', module: 'retirementpal', skills: SKILLS }],
+      previews: [{ module: 'taxpal', title: 'Taxes', line: 'Locked' }],
+    });
+    drawHome();
+    const core = await screen.findByTestId('topic-core');
+    await waitFor(() => expect(within(core).getByText('2 of 6 understood')).toBeInTheDocument());
+    const tiles = within(screen.getByTestId('learn-topics')).getAllByTestId(/^topic-/);
+    expect(tiles.map((t) => t.getAttribute('data-testid'))).toEqual(['topic-core']);
+    expect(within(core).getByText('Money basics')).toBeInTheDocument();
+    expect(core.closest('a')).toHaveAttribute('href', '/learnpal/topic/core');
+    expect(screen.queryByTestId('topic-next-dollar')).toBeNull();
+    expect(screen.queryByText('Retirement')).toBeNull();
+    expect(screen.queryByText('Taxes')).toBeNull();
+    expect(document.querySelector('.fp-topic.is-locked')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Search all lessons' })).toHaveAttribute('href', '/learnpal/lessons');
   });
 
-  it('SHOWS NO POINTS FIGURE OF ANY KIND', async () => {
-    // Owner decision 2026-09-11: learnPal has no points, so a tile fed by a
-    // figure nothing can increment would read 0 for ever.
-    serve({ ...EMPTY, lessons: { read: 3, without_body: 5 } });
-    const { container } = draw();
-    await screen.findByText('Lessons read');
+  it('has a Learn hero on the learn area, a Today row and the topics', async () => {
+    drawHome();
+    expect(await screen.findByRole('heading', { name: 'Learn', level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('One minute at a time, from your own numbers.')).toBeInTheDocument();
+    expect(screen.getByTestId('learn-today')).toBeInTheDocument();
+    expect(screen.getByTestId('topic-core')).toBeInTheDocument();
+  });
+
+  it('empty state: every handler empty, the tile shows no count, no bar width and no bad figure', async () => {
+    serveSkills({ enabled: true, skills: [] });
+    serve(EMPTY);
+    const { container } = drawHome();
+    const core = await screen.findByTestId('topic-core');
+    await new Promise((r) => setTimeout(r, 30));
+    expect(within(core).queryByText(/understood/)).toBeNull();
+    expect((core.querySelector('.fp-topic__bar i') as HTMLElement).style.width).toBe('0%');
+    noBadFigures(container.textContent);
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
     expect(container.textContent?.toLowerCase()).not.toContain('point');
   });
 
-  it('reports lessons and gear as a COUNT, with NO denominator anywhere', async () => {
-    serve({
-      ...EMPTY,
-      lessons: { read: 3, without_body: 5 },
-      gear: { earned: 2 },
-    });
+  it('shows the recall question in Today when one is due, and nothing beside This week otherwise', async () => {
+    server.use(http.get(`${BASE}/api/v1/learnpal/recall`, () => HttpResponse.json({
+      enabled: true,
+      recall: { id: 7, skill: 'buffer', prompt: 'What is a buffer for?',
+        options: ['Bills', 'The next thing that breaks', 'Holidays'], not_sure_label: 'Not sure yet' },
+    })));
+    drawHome();
+    expect(await screen.findByText('What is a buffer for?')).toBeInTheDocument();
+  });
+
+  it('RENDERS NOTHING BUT A NOTE when the module is not installed', async () => {
+    server.use(http.get(`${BASE}/api/v1/learnpal/stats`, () =>
+      HttpResponse.json({ success: false }, { status: 404 })));
+    drawHome();
+    await screen.findByText(/Learn is not turned on here/);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByTestId('learn-topics')).toBeNull();
+  });
+});
+
+describe('a Learn topic: Money basics', () => {
+  it('shows the skills trail and the longer reads grouped by the skill each teaches', async () => {
+    serveSkills({ enabled: true, skills: SKILLS });
+    server.use(http.get(`${BASE}/api/v1/learnpal/lessons`, () => HttpResponse.json({
+      success: true, read: 1, total: 3,
+      lessons: [
+        { slug: 'a-starter-buffer', title: 'A starter buffer', earned: true, has_body: true },
+        { slug: 'what-your-apr-costs', title: 'What your APR costs', earned: true, has_body: true },
+        { slug: 'avalanche-vs-snowball', title: 'Avalanche or snowball', earned: false, has_body: true },
+      ],
+    })));
     draw();
-    await screen.findByText('Lessons read');
-    expect(screen.getByText('Gear earned')).toBeTruthy();
-    // *** THIS TEST USED TO ASSERT THE OPPOSITE. *** It required `of 8` on both
-    // cards. Nobody chose 8 — finPal did — and design decision 5 permits a
-    // denominator only where the user picked the target. Asserted as an
-    // ABSENCE, over the whole rendered page, because a fraction reappearing
-    // anywhere on this screen is the regression that matters.
-    expect(document.body.textContent).not.toMatch(/\d+\s+of\s+\d+/);
-    expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getByText('2')).toBeTruthy();
-    expect(screen.getByText('5 have no write-up yet')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Money basics', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByTestId('skills-card')).toBeInTheDocument();
+    const reads = within(await screen.findByTestId('learnpal-reads'));
+    expect(await reads.findByRole('heading', { name: 'Build a buffer' })).toBeInTheDocument();
+    expect(reads.getByRole('heading', { name: 'Understand interest' })).toBeInTheDocument();
+    // Only opened lessons are listed.
+    expect(reads.queryByText('Avalanche or snowball')).toBeNull();
+    expect(reads.getByText('2 opened by your numbers')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveAttribute('href', '/learnpal');
   });
 
-  it('DRAWS NO MOUNTAIN AT ALL for a user who has climbed nothing', async () => {
-    /*
-     * *** `highest: null` IS NOT BAND ZERO. *** A user with no goals, or only
-     * paydown goals on cards with no stated rate, has no band — and answering
-     * "Table Mountain" is the molehill the whole design refuses to draw
-     * (parent-spec trap 3, and D-77/D-108 are what it looks like shipped).
-     */
-    serve(EMPTY);
+  it('empty state: nothing read, nothing next, no lessons, no skills', async () => {
     const { container } = draw();
-    await screen.findByText('Nothing yet');
-    expect(screen.queryByTestId('learnpal-highest')).toBeNull();
-    expect(container.textContent).not.toContain('Table Mountain');
-    expect(container.textContent).not.toContain('band 1 of 6');
+    const recent = within(await screen.findByTestId('learnpal-recent'));
+    expect(recent.getByText('Nothing yet. A lesson opens when your own figures reach it.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('0 opened by your numbers')).toBeInTheDocument());
+    expect(screen.getByText('You have everything there is. More lessons are being written.')).toBeInTheDocument();
+    expect(screen.queryByTestId('skills-card')).toBeNull();
+    noBadFigures(container.textContent);
   });
 
-  it('names the hardest mountain and the goal it was, without a band fraction', async () => {
-    serve({
-      ...EMPTY,
-      highest: {
-        band: 3,
-        mountain: {
-          slug: 'mount-rainier', name: 'Mount Rainier', elevation_m: 4392,
-          fact: 'Rainier carries more glacier ice than any other peak in the '
-              + 'lower 48 states.',
-          summit_note: 'You stood on the hardest one you ever faced.',
-        },
-        goal_id: 1, goal_name: 'Pay off the Visa', goal_status: 'active',
-      },
-    });
-    draw();
-    await screen.findByTestId('learnpal-highest');
-    expect(screen.getByText('Mount Rainier')).toBeTruthy();
-    // *** THE BAND FRACTION IS GONE (decision 5). *** This asserted
-    // `band 4 of 6`; nobody chose 6. The elevation stays, because 4,392 m is a
-    // fact about a mountain rather than a score about a user.
-    expect(screen.getByText(/4,392 m/)).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/band\s*\d+\s*of\s*\d+/);
-    // *** AND THE HEADING NO LONGER CLAIMS THE USER REACHED IT. *** A brand-new
-    // goal with a $100,000 target and nothing saved comes back as Everest,
-    // because `hardest_band` reads magnitude and never reads progress. The
-    // figure is right; "Highest you have reached" was not.
-    expect(screen.getByText('The hardest this ever got')).toBeTruthy();
-    expect(screen.queryByText('Highest you have reached')).toBeNull();
-  });
-
-  it('SAYS A FINISHED GOAL IS FINISHED instead of implying it is under way',
-    async () => {
-      /*
-       * The figure deliberately includes archived and achieved goals — a
-       * lifetime statistic that falls when somebody tidies up is the one thing
-       * it must never do — so the sentence has to be honest about which it is.
-       */
-      serve({
-        ...EMPTY,
-        highest: {
-          band: 4,
-          mountain: { slug: 'aconcagua', name: 'Aconcagua', elevation_m: 6961,
-                      fact: null, summit_note: null },
-          goal_id: 7, goal_name: 'Clear the Amex', goal_status: 'archived',
-        },
-      });
-      draw();
-      await screen.findByTestId('learnpal-highest');
-      expect(screen.getByText(/a goal you have since finished/)).toBeTruthy();
-    });
-
-  it('does not claim a finished goal when the goal is still ACTIVE', async () => {
-    // The inverse of the test above, because a sentence appended
-    // unconditionally would pass that one and be wrong every other time.
-    serve({
-      ...EMPTY,
-      highest: {
-        band: 4,
-        mountain: { slug: 'aconcagua', name: 'Aconcagua', elevation_m: 6961,
-                    fact: null, summit_note: null },
-        goal_id: 7, goal_name: 'Clear the Amex', goal_status: 'active',
-      },
-    });
-    const { container } = draw();
-    await screen.findByTestId('learnpal-highest');
-    expect(container.textContent).not.toContain('since finished');
+  it('any other topic id says it was not found', async () => {
+    draw('retirement');
+    expect(await screen.findByTestId('topic-not-found')).toHaveTextContent('That topic was not found.');
+    expect(screen.queryByTestId('learnpal-reads')).toBeNull();
   });
 
   it('NEVER PRINTS "None" for a lesson with no goal behind it', async () => {
@@ -287,37 +286,11 @@ describe('the learnPal home', () => {
   });
 
   it('RENDERS NOTHING BUT A NOTE when the module is not installed', async () => {
-    // A 404 means learnPal is not installed, which is not an error state. A red
-    // banner here would appear on every deployment that simply does not use it.
     server.use(http.get(`${BASE}/api/v1/learnpal/stats`, () =>
       HttpResponse.json({ success: false }, { status: 404 })));
     draw();
     await screen.findByText(/Learn is not turned on here/);
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('renders a bare zero rather than a bar when nothing has been read', async () => {
-      // *** THE BAR THIS ONCE GUARDED IS GONE. *** It drew `read / total`, and
-      // `total: 0` on an unseeded instance made 0/0 = NaN — `width: 'NaN%'` is
-      // invalid CSS, so the DOM dropped it and an assertion on the markup passed
-      // with the bug present (D-107). Removing the denominator removed the
-      // division, so the whole class of bug went with it. What is left to check
-      // is that zero renders as zero and no fraction sneaks back.
-      serve({ ...EMPTY, lessons: { read: 0, without_body: 0 },
-              gear: { earned: 0 } });
-      draw();
-      await screen.findByText('Lessons read');
-      expect(screen.queryByTestId('counter-bar')).toBeNull();
-      expect(document.body.textContent).not.toMatch(/\d+\s+of\s+\d+/);
-    });
-
-  it('links to the range at its NEW path, not at the module root', async () => {
-    // `/learnpal` is the home now. A link left at the old path sends the user
-    // back to the page they are standing on.
-    serve(EMPTY);
-    draw();
-    const link = await screen.findByText('See your whole range');
-    expect(link.getAttribute('href')).toBe('/learnpal/range');
   });
 });
 
@@ -384,10 +357,9 @@ describe('a recently finished lesson opens, which it could not until 2026-09-16'
     draw();
     await screen.findByText(/Where your money actually goes/);
     expect(screen.queryByRole('button', { name: /Read: Where your money/ })).toBeNull();
-    /* Scoped to the section, because the "Lessons read" tally ALSO says
-       "N have no write-up yet" from `stats.lessons.without_body` — an unscoped
-       match found two elements and would have passed on the wrong one the day
-       the row stopped saying it. */
+    /* Scoped to the section: the longer reads list can say "no write-up yet"
+       too, and an unscoped match would pass on the wrong one the day the row
+       stopped saying it. */
     const recent = within(screen.getByTestId('learnpal-recent'));
     expect(recent.getByText(/no write-up yet/)).toBeInTheDocument();
   });

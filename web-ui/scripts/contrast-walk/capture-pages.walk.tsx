@@ -23,6 +23,7 @@ import Goals from '../../src/pages/Goals';
 import { Investments } from '../../src/pages/Investments';
 import Review from '../../src/pages/Review';
 import LearnPalHome from '../../src/modules/learnpal/pages/Home';
+import LearnPalTopic from '../../src/modules/learnpal/pages/TopicPage';
 import LearnPalLessons from '../../src/modules/learnpal/pages/Lessons';
 import LearnPalRange from '../../src/modules/learnpal/pages/Range';
 import PointsPalOverview from '../../src/modules/pointspal/pages/Overview';
@@ -1513,6 +1514,37 @@ type Case = [
   number?,
 ];
 
+/** Learn home with learning on: This week held, a recall question due, six skills. `server.use` runs once, before
+ *  the page's first fetch, and the setup's `resetHandlers` drops it after this capture. */
+const LearnHomeLearning: React.FC = () => {
+  useState(() => {
+    const off = { understood: false, used: false, remembered: false };
+    server.use(
+      http.get('*/api/v1/learnpal/this-week', () => HttpResponse.json({
+        enabled: true,
+        lesson: { id: 'fixed-share', skill: 'fixed-costs', card: 'Some of November is already decided before it starts.',
+          action: { label: 'Sort your budget lines', href: '/budgets' } },
+        week: { start: '2026-11-16', end: '2026-11-22' },
+      })),
+      http.get('*/api/v1/learnpal/recall', () => HttpResponse.json({
+        enabled: true,
+        recall: { id: 7, skill: 'buffer', prompt: 'What is a starter buffer for?',
+          options: ['Paying bills on time', 'The next thing that breaks', 'A holiday'], not_sure_label: 'Not sure yet' },
+      })),
+      http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: true, skills: [
+        { id: 'read-your-month', title: 'Read your month', marks: { ...off, understood: true }, short: null },
+        { id: 'fixed-costs', title: 'Know your fixed costs', marks: off, short: 'fixed-share' },
+        { id: 'non-monthly', title: 'Plan for non-monthly costs', marks: off, short: null },
+        { id: 'buffer', title: 'Build a buffer', marks: { ...off, understood: true }, short: null },
+        { id: 'interest', title: 'Understand interest', marks: off, short: null },
+        { id: 'pay-down', title: 'Pay down debt', marks: off, short: null },
+      ] })),
+    );
+    return true;
+  });
+  return <LearnPalHome />;
+};
+
 const cases: Case[] = [
   /* *** DRIVEN, OR THE PEAK DETAIL IS MEASURED NOWHERE. *** The range's
      captions moved behind hover/focus/tap on 2026-09-19, so the popover — a
@@ -1743,7 +1775,16 @@ const cases: Case[] = [
    * it looks as well as what it means, and doing it inside a capture change
    * would hide a visual edit inside a test-infrastructure one.
    */
-  ['learnpal-home', LearnPalHome as React.FC],
+  /* Learn C (2026-11-26): measured as a learner sees it, with This week held, a recall question due and the six
+     skills (two understood) on the Money basics tile. The page's own fixtures are scoped to this capture. */
+  ['learnpal-home', LearnHomeLearning as React.FC, async () => {
+    await screen.findByText('2 of 6 understood');
+    await screen.findByText(/Some of November is already decided/);
+  }],
+  /** Learn C's topic page (Money basics): recently finished, what opens next, the longer reads. */
+  ['learnpal-topic', LearnPalTopic as React.FC, async () => {
+    await screen.findByTestId('learnpal-recent');
+  }, { pattern: '/learnpal/topic/:id', url: '/learnpal/topic/core' }],
   /**
    * *** DRIVEN, BECAUSE THE FIXTURE ALONE MEASURED NOTHING OF `/recurring/detect`.
    * *** The detected-patterns section only exists after a click on "Detect
