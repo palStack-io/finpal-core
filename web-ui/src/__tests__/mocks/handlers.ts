@@ -391,6 +391,34 @@ export const pointspalHandlers = [
     ],
   })),
 
+  // The rest of what Analytics loads on arrival, at a brand-new self-host's shapes, so the page leaves its spinner.
+  http.get(`${BASE}/api/v1/analytics/cashflow`, () => HttpResponse.json({ success: true, cashflow: [] })),
+  http.get(`${BASE}/api/v1/analytics/networth`, () => HttpResponse.json({ success: true, networth: [] })),
+  http.get(`${BASE}/api/v1/analytics/health`, () => HttpResponse.json({ success: true, health: {
+    totalIncome: 0, totalExpenses: 0, netSavings: 0, savingsRate: 0, debtToIncome: 0, emergencyFundMonths: 0,
+    liquidityRatio: 0, investmentReturn: null,
+  } })),
+
+  // Analytics' Overview for one window (core UI catch-up Task 10): the real envelope, the bars adding up to went_out.
+  http.get(`${BASE}/api/v1/analytics/overview`, ({ request }) => {
+    const key = new URL(request.url).searchParams.get('window') || '30d';
+    const days = key === '3m' ? 91 : key === 'year' ? 365 : 30;
+    return HttpResponse.json({
+      success: true,
+      window: { key, start: '2026-11-12', end: '2026-12-11', days },
+      currency: 'USD',
+      came_in: 4200, went_out: 2083.56, kept: 2116.44, kept_percent: 50,
+      where_it_went: [
+        { name: 'Housing', amount: 1800, share_percent: 86, icon_key: 'house', ids: [1], unsorted: false },
+        { name: 'Groceries', amount: 283.56, share_percent: 14, icon_key: 'shopping-basket', ids: [2], unsorted: false },
+      ],
+      in_and_out: { unit: key === 'year' ? 'month' : 'week', buckets: [
+        { start: '2026-11-12', end: '2026-11-16', came_in: 0, went_out: 1800 },
+        { start: '2026-11-17', end: '2026-12-11', came_in: 4200, went_out: 283.56 },
+      ] },
+    });
+  }),
+
   // The Dashboard's four figures. Zeros and no savings rate (nothing came in): a brand-new self-host.
   http.get(`${BASE}/api/v1/analytics/dashboard`, () => HttpResponse.json({ success: true, data: {
     net_worth: 0, current_month_income: 0, current_month_expenses_only: 0, current_month_savings_rate: null,
