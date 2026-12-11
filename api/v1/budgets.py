@@ -169,6 +169,10 @@ class BudgetDetail(Resource):
         if not data:
             return {'success': False, 'error': 'Request body required'}, 400
 
+        from src.utils.category_access import category_refused, refused_response
+        if 'category_id' in data and category_refused(current_user_id, data['category_id']):
+            return refused_response()
+
         try:
             if 'name' in data:
                 budget.name = data['name']

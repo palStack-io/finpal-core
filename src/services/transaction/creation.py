@@ -271,6 +271,10 @@ def build_transaction(payload, user_id):
     category_splits = _validated_category_splits(
         validated.get('category_splits'), validated.get('amount') or 0, user_id)
 
+    from src.utils.category_access import REFUSED, category_refused
+    if category_refused(user_id, payload.get('category_id')):
+        raise TransactionPayloadInvalid({'category_id': [REFUSED]})
+
     # The rule engine may set category_id and account_id and append to notes.
     transaction_data = {
         'description': payload.get('description', ''),

@@ -68,7 +68,9 @@ export const spendingSummaryApi = {
 
 /** The current calendar month as the endpoint's inclusive ISO range. */
 export function currentMonthRange(now = new Date()): { start_date: string; end_date: string } {
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  // Local calendar parts, never toISOString(): that is UTC, and east of UTC it moved both ends back a day.
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   return {
     start_date: iso(new Date(now.getFullYear(), now.getMonth(), 1)),
     // Day 0 of next month is the last day of this one, and it survives leap
