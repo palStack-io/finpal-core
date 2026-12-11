@@ -54,7 +54,7 @@ describe('the learnPal home', () => {
     server.use(http.get(`${BASE}/api/v1/learnpal/skills-progress`, () => HttpResponse.json({ enabled: true, skills })));
     const { unmount } = draw();
     expect(await screen.findByTestId('skills-card')).toBeInTheDocument();
-    expect(screen.getAllByTestId('skill-card')).toHaveLength(6);
+    expect(screen.getAllByTestId('skill-waypoint')).toHaveLength(6);
     unmount();
     server.use(http.get(`${BASE}/api/v1/learnpal/skills-progress`, () => HttpResponse.json({ enabled: false, skills })));
     draw();

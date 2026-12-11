@@ -72,9 +72,7 @@ const PENDING_CATCH_UP = [
   'fp-bc-plain-row', 'fp-bc-plan', 'fp-bc-plan-caption', 'fp-bc-plan-day', 'fp-bc-plan-mark', 'fp-bc-plan-more',
   'fp-bc-plan-row', 'fp-bc-plan-track', 'fp-bc-primary', 'fp-bc-round', 'fp-bc-row', 'fp-bc-rows', 'fp-bc-secondary',
   'fp-bc-today', 'fp-bc-track', 'fp-bc-tx', 'fp-bc-tx-name', 'fp-bc-tx-row', 'fp-bc-tx-text', 'fp-report-card',
-  'fp-skill-card', 'fp-skill-card__open', 'fp-skill-card__title', 'fp-skill-card__week', 'fp-skill-mark',
-  'fp-skill-marks', 'fp-skills-trail', 'fp-skills-trail__dot', 'fp-skills-trail__list', 'fp-skills-trail__path',
-  'fp-skills-trail__stop', 'fp-why-line', 'fp-why-line__bar', 'fp-why-line__chart', 'fp-why-line__figure',
+  'fp-why-line', 'fp-why-line__bar', 'fp-why-line__chart', 'fp-why-line__figure',
   'fp-why-line__label', 'fp-why-line__open', 'fp-why-line__text',
 ];
 const PENDING_REASON =
