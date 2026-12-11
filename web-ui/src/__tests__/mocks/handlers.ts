@@ -488,6 +488,11 @@ export const learnpalHandlers = [
   http.get('*/api/v1/learnpal/this-week', () => HttpResponse.json({ enabled: false, lesson: null })),
   http.get('*/api/v1/learnpal/recall', () => HttpResponse.json({ enabled: false, recall: null })),
   http.get('*/api/v1/learnpal/skills-progress', () => HttpResponse.json({ enabled: false, skills: [] })),
+  // The Kit page's wallet (and Basecamp's, through CoinAwardContext): a brand-new account, nothing earned or owned.
+  http.get('*/api/v1/coins', () => HttpResponse.json({
+    earned: 0, balance: 0, acts: [], gear: [], badges: [], unseen: [],
+    everest: { altitude_m: 0, summit_m: 8849, at_summit: false },
+  })),
 ];
 
 // ── Combined ──────────────────────────────────────────────────────────────────
