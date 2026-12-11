@@ -889,8 +889,9 @@ const cases: Case[] = [
     name: 'modal-add-category',
     Page: CategoryManagement as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Category/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Category/ }));
+      // The hero's one action since the Wave 2 port (2026-12-11).
+      await screen.findByRole('button', { name: /New category/ }, { timeout: 6000 });
+      await userEvent.click(screen.getByRole('button', { name: /New category/ }));
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },
@@ -900,8 +901,9 @@ const cases: Case[] = [
     name: 'modal-transaction-rule',
     Page: TransactionRules as React.FC,
     open: async () => {
-      await screen.findByRole('button', { name: /Add Rule/ }, { timeout: 6000 });
-      await userEvent.click(screen.getByRole('button', { name: /Add Rule/ }));
+      // The hero's one action since the Wave 3 port (2026-12-11); an empty list offers it again, so take the hero's.
+      await screen.findAllByRole('button', { name: /New rule/ }, { timeout: 6000 });
+      await userEvent.click(screen.getAllByRole('button', { name: /New rule/ })[0]);
       return (await screen.findByRole('dialog')) as HTMLElement;
     },
   },

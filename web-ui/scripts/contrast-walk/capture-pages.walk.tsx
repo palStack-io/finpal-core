@@ -667,14 +667,23 @@ beforeEach(() => {
           auto_notes: 'Set automatically by a rule', priority: 50,
           active: false, match_count: 0, last_matched: null,
           created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
+        { id: 3, name: 'Investment dividends and interest income', pattern: 'dividend',
+          pattern_field: 'description', is_regex: false, case_sensitive: false,
+          amount_min: null, amount_max: null, transaction_type_filter: 'income',
+          auto_category_id: 9, auto_category: 'Investment income',
+          auto_account_id: null, auto_account: null,
+          auto_transaction_type: 'income', auto_tags: [], auto_notes: null,
+          priority: 60, active: true, match_count: 12, last_matched: '2026-09-01T08:00:00',
+          created_at: '2026-09-10T19:11:13', updated_at: '2026-09-10T19:11:13' },
       ],
     })),
     // This month's matches per rule: the server's shape (src/services/transaction_rule/activity.py). The Rules hero
     // and its Working / Paused lists read it.
     http.get('*/api/v1/transaction-rules/activity', () => HttpResponse.json({
-      window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, matched_transactions: 41,
-      counts: { working: 1, waiting: 0, paused: 1 },
-      rules: [{ id: 1, matched: 41, state: 'working' }, { id: 2, matched: 0, state: 'paused' }],
+      window: { key: 'month', start: '2026-11-01', end: '2026-11-20' }, matched_transactions: 44,
+      counts: { working: 2, waiting: 0, paused: 1 },
+      rules: [{ id: 1, matched: 41, state: 'working' }, { id: 3, matched: 3, state: 'working' },
+        { id: 2, matched: 0, state: 'paused' }],
     })),
     http.get('*/api/v1/transaction-rules/stats', () => HttpResponse.json({
       success: true,
