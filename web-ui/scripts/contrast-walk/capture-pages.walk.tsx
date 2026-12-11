@@ -1589,7 +1589,8 @@ const cases: Case[] = [
     // wrong string made this capture fail rather than pass quietly, which is
     // the right direction — but it is the same class of mistake as guessing a
     // heading from a route (MODULE_HEADINGS in every-page.spec.ts).
-    await screen.findByText('Redeem');
+    // pointsPal redesign (ported 2026-12): the module's links are now Overview and All cards (Redeem folded into the home).
+    await screen.findByText('All cards');
     await screen.findByText('Learn');
   }, undefined, 40],
   // Nine elements is this page COMPLETE: a panel, the figure, a heading, a
