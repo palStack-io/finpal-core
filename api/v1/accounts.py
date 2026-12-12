@@ -124,8 +124,10 @@ class AccountList(Resource):
             # accounts, and the detail route below excludes them. Leaving this one
             # wider would put a row in the list that its viewer cannot open — the
             # exact list/detail disagreement D-43 is.
-            accounts = AccountRepository().get_all_for_household(
-                visible_user_ids(current_user_id))
+            # `read_scope`: the same set for a session, the caller alone for a personal access token (D-50; this
+            # list read the household for a token until review 2026-12-11).
+            from src.utils.household import read_scope
+            accounts = AccountRepository().get_all_for_household(read_scope(current_user_id))
 
             # Serialize
             result = accounts_schema.dump(accounts)
