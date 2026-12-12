@@ -590,6 +590,15 @@ class AnalyticsService:
             if category_id is not None and category_id not in bucket['ids']:
                 bucket['ids'].append(category_id)
 
+        # *** ONLY CATEGORIES THE READER MAY SEE ARE NAMED (review 2026-12-11). *** A row written before the category
+        # write check can point at another household's category; it counts as uncategorised here, as it already
+        # does in the spending summary, rather than printing that category's name, colour and icon.
+        from src.utils.household import current_viewer_ids
+        readable_owners = {str(u) for u in current_viewer_ids()}
+
+        def readable(category):
+            return category is not None and str(category.user_id) in readable_owners
+
         for expense in expenses:
             if getattr(expense, 'transaction_type', 'expense') != transaction_type:
                 continue
@@ -608,7 +617,7 @@ class AnalyticsService:
             if expense.category_splits:
                 for split in expense.category_splits:
                     split_amount = rates.convert(split.amount, row_code, display_code)
-                    if split.category:
+                    if readable(split.category):
                         add(split.category.name, split_amount,
                             split.category.color, split.category.icon,
                             split.category.id)
@@ -617,7 +626,7 @@ class AnalyticsService:
                         # made the pie's slices sum to less than the reported
                         # total with no indication anything was missing.
                         add(self.UNCATEGORISED_LABEL, split_amount, None, None)
-            elif expense.category:
+            elif readable(expense.category):
                 add(expense.category.name, row_amount,
                     expense.category.color, expense.category.icon,
                     expense.category.id)

@@ -10,7 +10,7 @@ the name of, a real member's category (the spending summary printed it).
 Each test sends a real member's category from a demo caller and expects the write to be refused with
 nothing changed. The control at the end keeps D-20: a member may still use a housemate's category.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from src.extensions import db as _db
 from src.models.budget import Budget
@@ -153,3 +153,25 @@ def test_a_zero_category_means_none_on_a_transaction_and_is_refused_on_a_budget(
         assert resp.status_code == 400, (bad, resp.status_code)
     assert db.session.get(Budget, b.id).category_id == own.id
 
+
+def test_old_rows_never_name_a_category_the_caller_cannot_read(client, db, auth_headers):
+    """Rows and rules written before the write check can still point at another household's category. The
+    Analytics overview and the Review guesses must not print that category's name (found in review 2026-12-11; the
+    spending summary already had this guard)."""
+    from src.models.transaction_rule import TransactionRule
+    _, theirs, demo, _ = _setup(db)
+    now = datetime.utcnow().replace(hour=9) - timedelta(days=1)
+    db.session.add(Expense(user_id=demo.id, description='Paint', amount=25, date=now, category_id=theirs.id,
+                           transaction_type='expense', split_method='equal', paid_by=demo.id, split_with='',
+                           card_used='Cash'))
+    db.session.add(Expense(user_id=demo.id, description='Paint again', amount=10, date=now, category_id=None,
+                           transaction_type='expense', split_method='equal', paid_by=demo.id, split_with='',
+                           card_used='Cash'))
+    db.session.add(TransactionRule(user_id=demo.id, name='Paint', pattern='paint', auto_category_id=theirs.id))
+    db.session.commit()
+    overview = client.get('/api/v1/analytics/overview', headers=auth_headers(demo), query_string={'window': '30d'})
+    assert overview.status_code == 200, overview.get_data(as_text=True)[:300]
+    assert 'Member private' not in overview.get_data(as_text=True)
+    review = client.get('/api/v1/review/', headers=auth_headers(demo))
+    assert review.status_code == 200, review.get_data(as_text=True)[:300]
+    assert 'Member private' not in review.get_data(as_text=True)

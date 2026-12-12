@@ -67,8 +67,10 @@ def guesses_for(rows, user_ids):
                 picks[r.id] = {'category_id': rule.auto_category_id, 'basis': 'rule', 'pattern': rule.pattern}
                 break
 
-    cats = {c.id: c for c in Category.query.filter(Category.id.in_({p['category_id'] for p in picks.values()})).all()} \
-        if picks else {}
+    # Only categories the reader may see (review 2026-12-11): a rule written before the write check can name another
+    # household's category, and the guess must not print it.
+    cats = {c.id: c for c in Category.query.filter(Category.id.in_({p['category_id'] for p in picks.values()}),
+                                                   Category.user_id.in_(user_ids)).all()} if picks else {}
     out = {}
     for expense_id, pick in picks.items():
         cat = cats.get(pick['category_id'])
