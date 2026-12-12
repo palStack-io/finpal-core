@@ -76,8 +76,22 @@
 ### Fixed
 
 - A category id sent to a write route is checked: a category from outside your household is refused.
-- The month figures start and end on your own calendar day, in every time zone.
+- An account id sent to a write route is checked the same way (transactions, repeating bills, rules).
+- Editing a repeating bill changes only the fields a person edits; the payer and the people sharing it must be in your
+  household or the bill's group.
+- A personal access token lists only its owner's accounts and budgets, as Settings > Agent access promises.
+- A pointsPal card link counts only its owner's purchases.
+- Budgets: a past month with income opens; a split purchase counts once, through its parts; a card with a manual rate
+  and a cap opens its page.
+- The web page's month range starts and ends on your own calendar day.
 - Opening a goal's Details no longer opens the goal editor on top of it.
+
+### Known limitations
+
+- Some monthly figures are cut at UTC midnight, not at your own midnight, so a purchase in the last or first hours
+  of a month can count in the next or previous one.
+- A household holding more than one currency: some budget and pointsPal sums add amounts without converting them
+  first.
 
 - **Number format preference** ([#132]) — choose `1,234.56`, `1.234,56`, `1 234,56` or
   `1'234.56`. Set during onboarding beside currency and timezone, and changeable any time
