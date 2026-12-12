@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="license: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-458C38"></a>
+  <a href="LICENSE"><img alt="license: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-458C38"></a>
   <a href="docs/install.md"><img alt="self-hosted: Docker" src="https://img.shields.io/badge/self--hosted-Docker-555"></a>
   <a href="https://github.com/orgs/palStack-io/packages"><img alt="images: ghcr.io" src="https://img.shields.io/badge/images-ghcr.io-555"></a>
   <a href="https://discord.gg/mcgcp7RdYs"><img alt="chat: Discord" src="https://img.shields.io/badge/chat-Discord-555"></a>
@@ -154,11 +154,11 @@ you do not host yourself; the difference is that you can read every line of this
 | **[Testing](docs/testing.md)** | Running the suites |
 | **[Contributing](CONTRIBUTING.md)** | How to propose a change |
 | **[About](docs/about.md)** | Where finPal came from, and what is next |
-| **[Licensing](docs/licensing.md)** | AGPL-3.0, and what is hosted only |
+| **[Licensing](docs/licensing.md)** | AGPL-3.0-only, the commercial licence, and what is hosted only |
 
 ## Contributing
 
-We have paused code contributions while we work out how to review AI-assisted changes well. Bug reports, ideas and
+We are not taking code contributions for now; see [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports, ideas and
 questions are very welcome: open an [issue](https://github.com/palStack-io/finpal-core/issues) or join us on
 [Discord](https://discord.gg/mcgcp7RdYs). For a bug, the most useful thing you can include is what you expected the
 number to be, and what it actually said.
@@ -167,11 +167,15 @@ Found a security problem? Please report it privately; see [SECURITY.md](https://
 
 ## Licence
 
-**AGPL-3.0.** Use it, change it, self-host it. If you run a modified version as a network service, you must publish
-your changes under the same licence. See [LICENSE](LICENSE) and [docs/licensing.md](docs/licensing.md).
+finPal Core is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
+You can use it for any purpose, change it and self-host it. If you run a modified version as a network service, you
+must offer its users the source code of your version under the same licence. More detail, and what is hosted only:
+[docs/licensing.md](docs/licensing.md).
 
-finPal is built for personal and household use. To run it commercially, or as a service without the AGPL's
-obligations, contact **support@palstack.io** about a commercial licence.
+If you cannot meet the AGPL's terms, palStack LLC offers a commercial licence: see [COMMERCIAL.md](COMMERCIAL.md).
+The names and logos are not covered by the code licence: see [TRADEMARKS.md](TRADEMARKS.md).
+
+Copyright (c) 2025-2026 palStack LLC.
 
 ## Contact
 

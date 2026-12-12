@@ -1,9 +1,18 @@
 # Contributing to finPal Core
 
 > [!IMPORTANT]
-> **Code contributions are paused** while we work out how to review AI-assisted changes well. Bug reports, ideas
-> and questions are very welcome: open an [issue](https://github.com/palStack-io/finpal-core/issues) or join us on
-> [Discord](https://discord.gg/mcgcp7RdYs). The setup notes below stay for anyone running finPal from source.
+> **We are not taking code contributions for now.** We are still setting up how we review, test and build outside
+> changes. Pull requests will be closed with a link to this page. This is not a judgement on your work.
+>
+> What helps a lot, and is very welcome:
+>
+> - **Bug reports:** open an [issue](https://github.com/palStack-io/finpal-core/issues) with the steps, what you
+>   expected and what happened.
+> - **Ideas and questions:** open an issue or join us on [Discord](https://discord.gg/mcgcp7RdYs).
+> - **Security problems:** please report them privately; see
+>   [SECURITY.md](https://github.com/palStack-io/.github/blob/main/SECURITY.md).
+>
+> The setup notes below stay for anyone running finPal from source.
 
 finPal Core is the open-source, self-hostable edition of finPal: a Python/Flask
 REST API plus a React/TypeScript web UI, packaged with Docker.
@@ -163,5 +172,7 @@ app.url_map.bind('localhost').match('/api/v1/auth/login', method='POST')
 
 ## Licence
 
-finPal Core is AGPL-3.0. By contributing you agree your work is licensed under
-the same terms. See [`LICENSE`](LICENSE).
+finPal Core is licensed under the AGPL-3.0-only (see [`LICENSE`](LICENSE)).
+
+When we open contributions, we will ask contributors to sign a short contributor agreement first. It lets palStack
+LLC keep offering the code under both the AGPL and a commercial licence. This page will say how.
