@@ -46,3 +46,28 @@ def test_a_token_lists_only_its_owners_budgets(client, db, auth_headers):
     assert {b['user_id'] for b in body['budgets']} == {alice.id}
     session = client.get('/api/v1/budgets/', headers=auth_headers(alice)).get_json()['budgets']
     assert {b['user_id'] for b in session} == {alice.id, bob.id}
+
+
+def test_a_budgets_spent_through_a_token_is_its_owners_spending_only(client, db, auth_headers):
+    """The list was narrowed, but `spent` comes from `calculate_spent_amount`, which scoped by `current_viewer_ids`:
+    a housemate's spending in the same category still showed through the token."""
+    from src.models.transaction import Expense
+    alice, bob, token = _household(db)
+    shared = Category(user_id=alice.id, name='Shared groceries')
+    db.session.add(shared)
+    db.session.flush()
+    db.session.add(Budget(user_id=alice.id, category_id=shared.id, name='Shared groceries', amount=Decimal('500'),
+                          period='monthly', active=True, start_date=datetime(2026, 1, 1)))
+    now = datetime.utcnow().replace(day=1, hour=9)
+    for who, amount in ((alice, 30), (bob, 70)):
+        db.session.add(Expense(description='shop', amount=Decimal(amount), date=now, card_used='card',
+                               split_method='equal', paid_by=who.id, user_id=who.id, category_id=shared.id,
+                               transaction_type='expense'))
+    db.session.commit()
+
+    def spent(headers):
+        rows = client.get('/api/v1/budgets/', headers=headers).get_json()['budgets']
+        return float(next(b for b in rows if b['name'] == 'Shared groceries')['spent'])
+
+    assert spent({'X-API-Key': token}) == 30.0
+    assert spent(auth_headers(alice)) == 100.0  # a session still counts the household
