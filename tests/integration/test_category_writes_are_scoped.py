@@ -133,3 +133,23 @@ def test_a_category_id_that_is_not_a_whole_number_is_refused(client, db, auth_he
     ok = client.post('/api/v1/transaction-rules/', headers=auth_headers(demo), json={
         'name': 'Paint', 'pattern': 'paint', 'auto_category_id': str(own.id)})
     assert ok.status_code in (200, 201), ok.get_data(as_text=True)[:200]
+
+
+def test_a_zero_category_means_none_on_a_transaction_and_is_refused_on_a_budget(client, db, auth_headers):
+    """`category_refused` lets 0 through as "no category". Written as 0 it broke the foreign key at commit on Postgres
+    (a 500; found in review 2026-12-11). A transaction stores no category; a budget, which must have one, says so."""
+    _, _, demo, own = _setup(db)
+    exp = Expense(user_id=demo.id, description='Paint', amount=25, date=datetime(2026, 3, 3), category_id=own.id,
+                  transaction_type='expense', split_method='equal', paid_by=demo.id, split_with='', card_used='Cash')
+    b = Budget(user_id=demo.id, category_id=own.id, amount=100, period='monthly', start_date=datetime(2026, 1, 1),
+               active=True)
+    db.session.add_all([exp, b])
+    db.session.commit()
+    resp = client.put(f'/api/v1/transactions/{exp.id}', headers=auth_headers(demo), json={'category_id': 0})
+    assert resp.status_code == 200, resp.get_data(as_text=True)[:300]
+    assert db.session.get(Expense, exp.id).category_id is None
+    for bad in (0, None, ''):
+        resp = client.put(f'/api/v1/budgets/{b.id}', headers=auth_headers(demo), json={'category_id': bad})
+        assert resp.status_code == 400, (bad, resp.status_code)
+    assert db.session.get(Budget, b.id).category_id == own.id
+
