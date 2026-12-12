@@ -83,3 +83,39 @@ def test_income_and_accountless_expenses_are_ignored(db):
 
     assert Expense.query.filter_by(description='Salary').first() is not None
     assert Expense.query.filter_by(description='Cash spend').first() is not None
+
+
+
+def test_a_link_counts_only_the_spending_of_the_person_who_made_it(db):
+    """Found in review 2026-12-11. The bridge joined a link to any account with the same SimpleFin id, so someone who
+    made a link with another person's id had that person's purchases counted on their own card, and read their
+    spending back. A link counts only for its maker's own account and card. (The upsert after this lookup uses
+    Postgres SQL, so the lookup is tested on its own.)"""
+    from decimal import Decimal
+    from src.models.account import Account
+    from src.modules.pointspal.models import PointsProgram, SimpleFinCardLink, UserCard
+    from src.modules.pointspal.simplefin_bridge import linked_card_for_account
+    owner, other = UserFactory(), UserFactory()
+    acct = Account(user_id=owner.id, name='Owner card', type='credit', balance=Decimal('0'), external_id='SF-OWNER-1')
+    db.session.add(acct)
+    if not PointsProgram.query.filter_by(program_id='t_link').first():
+        db.session.add(PointsProgram(program_id='t_link', program_name='Link', issuer='Bank', tpg_cpp=1.0, base_cpp=1.0,
+                                     annual_fee=0.0, currency_name='Points'))
+    db.session.commit()
+    their_card = UserCard(user_id=other.id, program_id='t_link', card_nickname='Not yours')
+    db.session.add(their_card)
+    db.session.commit()
+    db.session.add(SimpleFinCardLink(user_id=other.id, user_card_id=their_card.id, simplefin_account_id='SF-OWNER-1',
+                                     match_source='manual', match_confidence=1.0))
+    db.session.commit()
+    with db.engine.connect() as conn:
+        assert linked_card_for_account(conn, acct.id) is None
+
+    own_card = UserCard(user_id=owner.id, program_id='t_link', card_nickname='Mine')
+    db.session.add(own_card)
+    db.session.commit()
+    db.session.add(SimpleFinCardLink(user_id=owner.id, user_card_id=own_card.id, simplefin_account_id='SF-OWNER-1',
+                                     match_source='manual', match_confidence=1.0))
+    db.session.commit()
+    with db.engine.connect() as conn:
+        assert linked_card_for_account(conn, acct.id) == own_card.id

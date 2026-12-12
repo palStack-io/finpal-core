@@ -202,3 +202,26 @@ def test_deleting_account_data_takes_the_visit_mark_and_dismissals_with_it(clien
     _db.session.expire_all()
     assert _db.session.get(VisitMark, user.id) is None
     assert TeachingSeen.query.filter_by(user_id=user.id).count() == 0
+
+
+def test_someone_elses_month_never_opens_it(client, db, auth_headers, at):
+    """Found in review 2026-12-11: the check read every user's budgets (`get_all_user_ids`), so a demo visitor, or
+    anyone outside the household, was told their last month went off plan because of a stranger's spending."""
+    member = UserFactory()
+    _budget(member, amount=100, spent=150)
+    demo = UserFactory(is_demo_user=True)
+    assert _get(client, auth_headers(demo)) is None
+    # Control: the member's own check still opens.
+    assert _get(client, auth_headers(member))['state'] == 'off_plan'
+
+
+def test_the_budget_list_behind_it_is_the_callers_own_household(db):
+    """The opening stayed shut above only because spending is counted in the viewer's scope; the list it walks must
+    not hold a stranger's budgets either."""
+    from src.services.budget.service import BudgetService
+    member, demo = UserFactory(), UserFactory(is_demo_user=True)
+    theirs = _budget(member, amount=100)
+    mine = _budget(demo, amount=50)
+    rows, _, _ = BudgetService().get_all_budgets(demo.id, year=2026, month=9)
+    assert [r['budget'].id for r in rows] == [mine.id]
+    assert theirs.id in [r['budget'].id for r in BudgetService().get_all_budgets(member.id, year=2026, month=9)[0]]

@@ -78,7 +78,11 @@ account needed.
 | Ask (plain questions answered from your budget, no AI), Your next dollar, the Analytics report | No | Yes |
 | Module tracks and their mountains (Cards and points, and the paid modules) | No | Yes |
 | Paid modules: retirementPal, investmentPal, taxPal, businessTaxPal | No | Coming with paid plans |
-| Phone app (iOS and Android) | One-time purchase, from January 2027 | Included |
+| Phone and tablet app (iOS, iPadOS and Android) | In the works: a one-time fee, from January 2027 | Included |
+
+**The app for Core.** We are building the finPal app for Android, iPhone and tablets (iPad and Android tablets) for
+people who run Core on their own server. It will connect to your server, not ours, and it will be a one-time fee, not a
+subscription.
 
 Everything in Core stays open source and complete. The hosted edition funds this work; it takes nothing away from
 it. Licence details: **[docs/licensing.md](docs/licensing.md)**.

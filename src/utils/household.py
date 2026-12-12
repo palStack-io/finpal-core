@@ -164,7 +164,12 @@ def current_viewer_ids():
         caller = get_jwt_identity()
     except Exception:
         caller = None
-    return visible_user_ids(caller) if caller else household_user_ids()
+    if not caller:
+        return household_user_ids()
+    # A personal access token reads only its owner's data (D-50), so the arithmetic behind a list narrowed by
+    # `read_scope` must narrow the same way: a budget's `spent` showed a housemate's spending through a token
+    # until review 2026-12-11.
+    return read_scope(caller)
 
 
 def is_admin(user_id):

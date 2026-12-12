@@ -429,13 +429,13 @@ def test_free_text_notes_reach_a_read_token_unfiltered(client, db):
     assert '5555666677778888' in wire['notes']
 
 
-def test_accounts_are_instance_wide_not_token_owner_scoped(client, db):
-    """A read token's blast radius is every user on the instance.
+def test_a_token_reads_only_its_owners_accounts(client, db):
+    """A read token's reach is its owner's own accounts (D-50; Settings > Agent access: "A token reads only your
+    own data").
 
-    get_all_user_ids() (src/utils/household.py) returns every row in `users`,
-    so one member's read token exposes another member's accounts — including
-    the last four digits in their account names. Transactions differ: they are
-    filtered to the owner plus split_with.
+    This test used to pin the opposite: the list read the household, so one member's read token exposed a
+    housemate's accounts, including the last four digits in their names. It asked to be turned around once
+    scoping went per-user, which it did in review 2026-12-11 (`read_scope`).
     """
     owner = _seed_everything()
     housemate = UserFactory(id='housemate@example.com', name='House Mate')
@@ -448,6 +448,5 @@ def test_accounts_are_instance_wide_not_token_owner_scoped(client, db):
     names = [a['name']
              for a in _get(client, owner, '/api/v1/accounts')
              .get_json()['accounts']]
-    assert 'Housemate Amex ...9876' in names, (
-        'Scoping changed to per-user — good, but the MCP design notes assume '
-        'instance-wide reads; update docs/MCP_DESIGN.md.')
+    assert names, 'the owner sees nothing: the check below would be vacuous'
+    assert 'Housemate Amex ...9876' not in names

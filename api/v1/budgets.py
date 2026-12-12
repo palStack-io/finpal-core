@@ -45,14 +45,15 @@ class BudgetList(Resource):
         # `visible_user_ids(caller)`, NOT `get_all_user_ids()` — the latter includes
         # demo accounts by its own docstring, and pairing it with a detail route built
         # from a narrower helper is D-43/D-66: a row on screen its viewer cannot open.
-        from src.utils.household import visible_user_ids
         current_user_id = get_jwt_identity()
 
         try:
             # Every budget this caller may see — the household for a member, itself
             # alone for a demo account.
-            budgets = Budget.query.filter(
-                Budget.user_id.in_(visible_user_ids(current_user_id))).all()
+            # `read_scope`: the household for a session, the caller alone for a personal access token (D-50; this
+            # list read the household for a token until review 2026-12-11).
+            from src.utils.household import read_scope
+            budgets = Budget.query.filter(Budget.user_id.in_(read_scope(current_user_id))).all()
 
             # Serialize
             result = budgets_schema.dump(budgets)
