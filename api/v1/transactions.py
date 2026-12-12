@@ -444,7 +444,9 @@ class TransactionDetail(Resource):
             if 'card_used' in data:
                 transaction.card_used = data['card_used']
             if 'category_id' in data:
-                transaction.category_id = data['category_id']
+                # 0 passes the category check as "no category" (review 2026-12-11), so store it as none: written as
+                # 0 it broke the foreign key at commit on Postgres (a 500).
+                transaction.category_id = data['category_id'] or None
             if 'account_id' in data:
                 transaction.account_id = data['account_id']
             if 'transaction_type' in data:

@@ -105,7 +105,8 @@ def overview(user_id, key, today, scope_ids):
     keys = {}
     ids = [i for c in categories for i in c['ids']]
     if ids:
-        keys = {c.id: c.icon_key for c in Category.query.filter(Category.id.in_(ids)).all()}
+        keys = {c.id: c.icon_key for c in Category.query.filter(Category.id.in_(ids),
+                                                                Category.user_id.in_(scope_ids)).all()}
     bars = []
     for c in categories[:TOP_BARS]:
         bars.append({

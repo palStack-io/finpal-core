@@ -171,6 +171,10 @@ class BudgetDetail(Resource):
             return {'success': False, 'error': 'Request body required'}, 400
 
         from src.utils.category_access import category_refused, refused_response
+        if 'category_id' in data and not data['category_id']:
+            # A budget always has a category: 0, '' or null would break the foreign key at commit (review 2026-12-11).
+            from src.utils.validation import validation_error_response
+            return validation_error_response({'category_id': ['A budget needs a category.']})
         if 'category_id' in data and category_refused(current_user_id, data['category_id']):
             return refused_response()
 
