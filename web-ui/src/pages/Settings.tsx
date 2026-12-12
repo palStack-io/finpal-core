@@ -33,6 +33,9 @@ import { GuideButton } from '../components/guide/GuideButton';
 import { localISODate } from '../utils/localDate';
 import { AvatarPicker } from '../components/settings/AvatarPicker';
 
+// Where users can get this deployment's source (AGPL-3.0 s.13). Forks that change the code must point it at their own source.
+const SOURCE_URL = import.meta.env.VITE_SOURCE_URL || 'https://github.com/palStack-io/finpal-core';
+
 // ---------------------------------------------------------------------------
 // ModuleCard — per-module hide/show toggle card for Settings > Modules tab
 // ---------------------------------------------------------------------------
@@ -1398,14 +1401,15 @@ export const Settings: React.FC = () => {
                         rel="noreferrer"
                         style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}
                       >
-                        AGPL-3.0
+                        GNU Affero General Public License, version 3 only
                       </a>
                       {'. '}
                       {/* AGPL-3.0 section 13: a program users interact with over a
                           network must offer them its source. finPal is served over
-                          HTTP, so this link is a licence obligation, not a courtesy. */}
+                          HTTP, so this link is a licence obligation, not a courtesy.
+                          A fork that changes the code sets VITE_SOURCE_URL to its own source. */}
                       <a
-                        href="https://github.com/palStack-io/finpal-core"
+                        href={SOURCE_URL}
                         target="_blank"
                         rel="noreferrer"
                         style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}
