@@ -1,37 +1,31 @@
 # Licensing in full
 
-finPal Core is AGPL-3.0. The summary in the README is deliberately short; this is the detail,
-including what the Premium split means in practice.
+The summary in the README is deliberately short; this is the detail, including what the Premium split means in
+practice.
 
-## License
+## finPal Core: AGPL-3.0-only
 
-**Copyright (C) 2026 palStack-io**
+Copyright (c) 2025-2026 palStack LLC.
 
-finPal Core is free software: you can redistribute it and/or modify it under the
-terms of the GNU Affero General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version.
+finPal Core is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General
+Public License as published by the Free Software Foundation, **version 3 only** (`AGPL-3.0-only`). The full text is
+in [LICENSE](../LICENSE).
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.
 
-You should have received a copy of the GNU Affero General Public License along
-with this program. If not, see <https://www.gnu.org/licenses/>.
+In plain words:
 
-**Dual Licensed: Open Source Core + Proprietary Premium**
-
-### finPal Core (AGPL-3.0) - This Repository
-
-The self-hosted version is **free and open source** under AGPL-3.0:
-- ✅ **Free for personal use** - No cost, ever
-- ✅ **Free for commercial use** - Use in your business
-- ✅ **All core features included** - Nothing held back
-- ✅ **Modify and distribute freely** - Fork it, customize it
-- ⚠️ **Must share modifications** - AGPL copyleft requirement
-- ⚠️ **Network use counts as distribution** - Must provide source to users
+- You may use it for any purpose, at home or in a business, at no cost.
+- You may change it and share it.
+- If you change it and let people use your changed version over a network, you must offer them the source code of
+  your version under the same licence. A self-hosted copy that you have not changed needs nothing extra.
+- Settings, About in the app links to the source code. If you run a changed copy, point that link at your own source
+  with `VITE_SOURCE_URL` when you build the web app.
 
 **What's included in Core:**
+
 - All expense tracking and categorization
 - Budgeting with alerts
 - Bill splitting and group management
@@ -41,7 +35,17 @@ The self-hosted version is **free and open source** under AGPL-3.0:
 - OIDC/SSO authentication
 - All current features you see in this repository
 
-### finPal Premium (Proprietary) - hosted finPal only
+## A commercial licence
+
+If you cannot meet the AGPL's terms, for example because you want to run a modified copy as a service without
+publishing your changes, or ship it inside a closed product, palStack LLC offers a commercial licence. See
+[COMMERCIAL.md](../COMMERCIAL.md).
+
+## Names and logos
+
+The code licence does not cover the finPal and palStack names and logos. See [TRADEMARKS.md](../TRADEMARKS.md).
+
+## finPal Premium: proprietary, hosted finPal only
 
 The hosted edition at [palstack.io/finpal](https://palstack.io/finpal) adds proprietary features on top of Core
 (updated 2026-11-23):
@@ -53,23 +57,16 @@ The hosted edition at [palstack.io/finpal](https://palstack.io/finpal) adds prop
 - **Paid modules**: retirementPal, investmentPal, taxPal and businessTaxPal, coming with paid plans.
 - **The phone and tablet app** (iOS, iPadOS and Android), included with hosted finPal. For the finPal you self-host we are building it as a one-time fee, not a subscription (see the README).
 
-**Premium features are:**
-- Available **only** on hosted finPal
-- **Not open source** (proprietary code)
-- Used to fund development of the free Core
-- Not taken from Core: what is in this repository stays here and stays complete
+Premium features are:
 
-### Why Dual Licensing?
+- available only on hosted finPal;
+- not open source (proprietary code);
+- what funds the work on the free Core;
+- not taken from Core: what is in this repository stays here and stays complete.
 
-We believe in **both** open source **and** sustainable business:
+## Why two editions
 
-**Self-hosters get:** Powerful financial tools, free forever, full control
-**Managed subscribers get:** Extra convenience features + support our work
-**Everyone wins:** Premium revenue funds Core development
+Self-hosters get the whole of Core, free, with full control. Hosted subscribers get extra features and support the
+work. The hosted edition funds Core; it takes nothing away from it.
 
-**Full License:** See [LICENSE](../LICENSE) file for complete terms.
-
-**Questions, or a commercial licence?** Email support@palstack.io
-
----
-
+Licence questions, or a commercial licence: **licensing@palstack.io**.

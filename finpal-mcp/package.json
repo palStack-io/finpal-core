@@ -2,7 +2,7 @@
   "name": "finpal-mcp",
   "version": "0.1.0",
   "description": "MCP server for finPal — ask an LLM about your own finances",
-  "license": "AGPL-3.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "bin": { "finpal-mcp": "./dist/index.js" },
   "files": ["dist", "README.md"],

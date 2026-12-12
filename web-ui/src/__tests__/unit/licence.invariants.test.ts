@@ -41,6 +41,8 @@ describe('AGPL obligations in the UI', () => {
     expect(source).toMatch(/github\.com\/palStack-io\/finpal-core/);
     // The link has to be findable by a user, not just present in the markup.
     expect(source).toMatch(/Get the source code/);
+    // A fork that changes the code must be able to point the link at its own source.
+    expect(source).toMatch(/import\.meta\.env\.VITE_SOURCE_URL \|\| 'https:\/\/github\.com\/palStack-io\/finpal-core'/);
   });
 
   it('says finPal Core, not finPal, is the free software', () => {
