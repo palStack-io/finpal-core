@@ -49,19 +49,9 @@ def handle_new_transaction(connection, expense) -> None:
         from sqlalchemy import text
 
         # 1. Find a SimpleFin card link for this account
-        row = connection.execute(text("""
-            SELECT scl.user_card_id
-            FROM simplefin_card_links scl
-            JOIN accounts a ON a.external_id = scl.simplefin_account_id
-            WHERE a.id = :account_id
-              AND scl.user_card_id IS NOT NULL
-            LIMIT 1
-        """), {"account_id": expense.account_id}).fetchone()
-
-        if not row:
+        user_card_id = linked_card_for_account(connection, expense.account_id)
+        if user_card_id is None:
             return
-
-        user_card_id = row[0]
 
         # 2. Resolve finPal category name → pointsPal slug
         category_name = None
@@ -102,6 +92,26 @@ def handle_new_transaction(connection, expense) -> None:
 
     except Exception as e:
         logger.warning(f"pointsPal bridge error (non-fatal): {e}")
+
+
+def linked_card_for_account(connection, account_id):
+    """The card a SimpleFin link puts this account's purchases on, or None.
+
+    *** ONLY A LINK MADE BY THE ACCOUNT'S OWNER COUNTS (review 2026-12-11). *** The join used to match any link with
+    the same SimpleFin id, so a person who made a link with someone else's id, or gave their own account that
+    external_id, had that person's purchases counted on their own card and read their spending back.
+    """
+    from sqlalchemy import text
+    row = connection.execute(text("""
+        SELECT scl.user_card_id
+        FROM simplefin_card_links scl
+        JOIN accounts a ON a.external_id = scl.simplefin_account_id AND a.user_id = scl.user_id
+        JOIN user_cards uc ON uc.id = scl.user_card_id AND uc.user_id = scl.user_id
+        WHERE a.id = :account_id
+        ORDER BY scl.id
+        LIMIT 1
+    """), {"account_id": account_id}).fetchone()
+    return row[0] if row else None
 
 
 def _get_earn_rates(connection, user_card_id, category):
