@@ -22,7 +22,6 @@ class BudgetService:
     def get_all_budgets(self, user_id, year=None, month=None):
         """Get all budgets for the household with calculated data for a specific month"""
         from datetime import datetime
-        from src.utils.household import get_all_user_ids
 
         # If no year/month provided, use current month
         if not year or not month:
@@ -30,7 +29,11 @@ class BudgetService:
             year = now.year
             month = now.month
 
-        budgets = Budget.query.filter(Budget.user_id.in_(get_all_user_ids())).order_by(Budget.created_at.desc()).all()
+        # The caller's household (the caller alone for a demo account), never every user on the instance (review
+        # 2026-12-11: `get_all_user_ids` includes demo accounts and strangers).
+        from src.utils.household import visible_user_ids
+        budgets = (Budget.query.filter(Budget.user_id.in_(visible_user_ids(user_id)))
+                   .order_by(Budget.created_at.desc()).all())
 
         budget_data = []
         total_month_budget = 0
@@ -363,9 +366,9 @@ class BudgetService:
         Get budget trends data for charts
         Returns spending trends over time
         """
-        from src.utils.household import get_all_user_ids
+        from src.utils.household import visible_user_ids
         from dateutil.relativedelta import relativedelta
-        budgets = Budget.query.filter(Budget.user_id.in_(get_all_user_ids()), Budget.active == True).all()
+        budgets = Budget.query.filter(Budget.user_id.in_(visible_user_ids(user_id)), Budget.active == True).all()
 
         today = datetime.utcnow()
 
@@ -394,8 +397,8 @@ class BudgetService:
         Get budget summary data for overview
         Returns aggregate budget statistics
         """
-        from src.utils.household import get_all_user_ids
-        budgets = Budget.query.filter(Budget.user_id.in_(get_all_user_ids()), Budget.active == True).all()
+        from src.utils.household import visible_user_ids
+        budgets = Budget.query.filter(Budget.user_id.in_(visible_user_ids(user_id)), Budget.active == True).all()
 
         total_budgeted = 0
         total_spent = 0
