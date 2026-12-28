@@ -18,6 +18,36 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def _refuse_holding_change(portfolio, caller_id):
+    """A 403 unless the caller may change this portfolio's holdings: its owner or an admin, as for the portfolio (D-47)."""
+    if can_manage_owned(portfolio.user_id, caller_id):
+        return None
+    return {
+        'success': False,
+        'error': 'Only the portfolio owner or a household admin can change these investments',
+    }, 403
+
+
+def _refuse_account_link(account_id, caller_id):
+    """A 404 or 403 unless the caller may change the account a portfolio is about to be linked to.
+
+    A link lets the holdings write that account's balance. Ask about the CALLER, never the member a portfolio is made for."""
+    if account_id is None:
+        return None
+    from src.models.account import Account
+    account = Account.query.filter(
+        Account.id == account_id, Account.user_id.in_(visible_user_ids(caller_id))).first()
+    if not account:
+        return {'success': False, 'error': 'Account not found'}, 404
+    if not can_manage_owned(account.user_id, caller_id, account_id=account.id):
+        return {
+            'success': False,
+            'error': 'Only the account owner or a household admin can link investments to this account',
+        }, 403
+    return None
+
+
 def _investments_required():
     """Return a 503 error dict if Investments module is disabled, else None."""
     if not current_app.config.get('INVESTMENT_TRACKING_ENABLED', False):
@@ -98,6 +128,10 @@ class PortfolioList(Resource):
             return err
         current_user_id = get_jwt_identity()
         data = request.get_json()
+
+        refused = _refuse_account_link((data or {}).get('account_id'), current_user_id)
+        if refused:
+            return refused
 
         # Investments are assignable to a member exactly as accounts are; the settled
         # model names them in the same breath. Refused for a non-member so a demo
@@ -195,6 +229,12 @@ class PortfolioDetail(Resource):
                 'success': False,
                 'error': 'Only the portfolio owner or a household admin can change this portfolio',
             }, 403
+
+        # Only a NEW link is checked: clients send the whole form back.
+        if data.get('account_id', portfolio.account_id) != portfolio.account_id:
+            refused = _refuse_account_link(data.get('account_id'), current_user_id)
+            if refused:
+                return refused
 
         try:
             portfolio.name = data.get('name', portfolio.name)
@@ -346,6 +386,9 @@ class InvestmentList(Resource):
 
         if not portfolio:
             return {'success': False, 'error': 'Portfolio not found'}, 404
+        refused = _refuse_holding_change(portfolio, current_user_id)
+        if refused:
+            return refused
 
         # *** D-257: OMITTING THIS SILENTLY BECAME A ZERO AND THEN REPORTED THE
         # WHOLE MARKET VALUE AS PROFIT. *** `purchase_price` is
@@ -534,6 +577,10 @@ class InvestmentDetail(Resource):
         if not investment:
             return {'success': False, 'error': 'Holding not found'}, 404
 
+        refused = _refuse_holding_change(investment.portfolio, current_user_id)
+        if refused:
+            return refused
+
         try:
             investment.shares = data.get('shares', investment.shares)
             investment.purchase_price = data.get('purchase_price', investment.purchase_price)
@@ -576,6 +623,10 @@ class InvestmentDetail(Resource):
 
         if not investment:
             return {'success': False, 'error': 'Holding not found'}, 404
+
+        refused = _refuse_holding_change(investment.portfolio, current_user_id)
+        if refused:
+            return refused
 
         try:
             db.session.delete(investment)
@@ -649,6 +700,10 @@ class TransactionList(Resource):
 
         if not investment:
             return {'success': False, 'error': 'Investment not found'}, 404
+
+        refused = _refuse_holding_change(investment.portfolio, current_user_id)
+        if refused:
+            return refused
 
         try:
             new_transaction = InvestmentTransaction(
