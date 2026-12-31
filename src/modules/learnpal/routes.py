@@ -114,7 +114,9 @@ class LearnLessons(Resource):
                 'applies_to_direction': m.applies_to_direction,
                 'unlock_at_progress': (float(m.unlock_at_progress)
                                        if m.unlock_at_progress is not None else None),
+                # `earned` decides the kit and nothing else: every lesson with text opens (2026-12-31).
                 'earned': m.slug in earned,
+                'open': bool(m.body_md),
                 'has_body': bool(m.body_md),
             } for m in rows],
             'read': len([m for m in rows if m.slug in earned]),
@@ -128,11 +130,9 @@ class LearnLesson(Resource):
     def get(self, slug):
         """One lesson, with its body.
 
-        *** A LOCKED LESSON ANSWERS 200 WITH NO BODY, NOT 403. *** Knowing a
-        lesson EXISTS is the point of the list -- it is what the user is working
-        towards. Refusing the whole row would make the list and the reader
-        disagree about what exists, and hiding a title nobody can read yet
-        removes the reason to keep going.
+        *** EVERY LESSON OPENS (2026-12-31). *** Until then a lesson not yet earned answered with a title and no text.
+        `earned` still comes only from the person's own figures and decides the kit; reading gives none. `locked` stays
+        for older phone apps and is always False.
         """
         user_id = get_jwt_identity()
         m = LearnMilestone.query.filter_by(slug=slug).first()
@@ -149,9 +149,9 @@ class LearnLesson(Resource):
                 'gear_slug': m.gear_slug,
                 'surface': m.surface,
                 'earned': earned,
-                'body_md': m.body_md if earned else None,
-                'locked': not earned,
-                # Phase 5d: the quick check and the lesson's one action, only once the lesson is yours.
+                'body_md': m.body_md,
+                'locked': False,
+                # Phase 5d: the quick check and the lesson's one action stay with an earned lesson.
                 'quiz': quiz_for(m.slug) if earned else None,
             },
         }, 200

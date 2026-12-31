@@ -17,7 +17,7 @@ const manifest: ModuleManifest = {
   label: 'Learn',
   icon: '⛰',
   description:
-    'Your goals as a range of mountains, with a lesson unlocked by your own '
+    'Your goals as a range of mountains, with short lessons that use your own '
     + 'figures rather than by a schedule.',
   // *** `/learnpal` IS THE HOME AND THE RANGE MOVED TO `/learnpal/range`. ***
   // The module's landing page used to BE the range, which made the one screen

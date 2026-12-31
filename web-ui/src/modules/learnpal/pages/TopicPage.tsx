@@ -4,7 +4,7 @@ import { PageHero } from '../../../components/PageHero';
 import { Surface } from '../../../components/common/Surface';
 import { ListRow } from '../../../components/list/ListRow';
 import { Link, useParams } from 'react-router-dom';
-import { BookOpen, Loader2, Lock } from 'lucide-react';
+import { BookOpen, Loader2 } from 'lucide-react';
 import { BadgeIcon } from '../../../components/BadgeIcon';
 import { useLessonReader, type LessonReaderApi } from '../LessonReader';
 import { SkillsCard, useSkillsProgress } from '../SkillsCard';
@@ -84,8 +84,8 @@ const RecentRow: React.FC<{
             FK is `ondelete='SET NULL'` so a lesson unlocked by a goal the user
             has since deleted keeps the unlock and loses the attribution. */}
         {row.goal_name
-          ? <>Unlocked by <strong style={{ color: 'var(--text-primary)' }}>{row.goal_name}</strong></>
-          : 'Unlocked'}
+          ? <>Kit earned on <strong style={{ color: 'var(--text-primary)' }}>{row.goal_name}</strong></>
+          : 'Kit earned'}
         {row.unlocked_at && <> · {new Date(row.unlocked_at).toLocaleDateString()}</>}
         {/* Said plainly rather than hidden: eleven approved drafts are not
             seeded and four are deliberately unwritten, so an earned lesson
@@ -144,7 +144,6 @@ const NextRow: React.FC<{ row: StatsNext }> = ({ row }) => (
         fontSize: 14, fontWeight: 600, color: 'var(--text-primary)',
         display: 'flex', alignItems: 'center', gap: 6,
       }}>
-        <Lock size={13} aria-hidden="true" style={{ color: 'var(--text-secondary)' }} />
         <ServerCopy>{row.title}</ServerCopy>
       </div>
       {/* *** THE SERVER RETURNS `null` WHEN IT CANNOT EXPLAIN A LOCK, AND THAT
@@ -153,7 +152,7 @@ const NextRow: React.FC<{ row: StatsNext }> = ({ row }) => (
           `run_check` refuses to unlock one. A plausible sentence about a
           condition nothing tests is worse than saying nothing. */}
       <div style={mutedStyle}>
-        {row.reason ? <ServerCopy>{row.reason}</ServerCopy> : 'Opens on its own; we cannot say what moves it yet'}
+        {row.reason ? <ServerCopy>{row.reason}</ServerCopy> : 'Comes on its own; we cannot say what moves it yet'}
       </div>
     </div>
     {row.goal_progress !== null && (
@@ -217,17 +216,13 @@ export const TopicPage: React.FC = () => {
 
   const isCore = id === 'core';
   const { groups, other } = groupReads(lessons ?? [], learnSkills.skills);
-  const recentSlugs = new Set(stats.recent.map((r) => r.slug));
   const readRow = (row: LessonRow, i: number) => {
     const openable = reader.canOpen(row);
     return (
       <ListRow key={row.slug} index={i} data-testid={`read-${row.slug}`}
         icon={<BookOpen size={19} strokeWidth={1.75} />}
         title={<ServerCopy>{row.title}</ServerCopy>}
-        amount={<span className={recentSlugs.has(row.slug) ? 'fp-read-meta' : 'fp-read-meta is-new'}>
-          {!row.has_body ? 'no write-up yet'
-            : recentSlugs.has(row.slug) ? 'Read' : 'New'}
-        </span>}
+        amount={row.has_body ? undefined : <span className="fp-read-meta">{'no write-up yet'}</span>}
         onOpen={openable ? () => reader.open(row) : undefined}
         openLabel={openable ? `Read: ${row.title}` : undefined}
       />
@@ -256,10 +251,9 @@ export const TopicPage: React.FC = () => {
         )}
 
         {isCore && (<div className="fp-learn-grid">
-          <Surface title={'Longer reads'} titleId="longer-reads" data-testid="learnpal-reads"
-            meta={lessons ? `${lessons.filter((l) => l.earned).length} opened by your numbers` : undefined}>
+          <Surface title={'Longer reads'} titleId="longer-reads" data-testid="learnpal-reads">
             {lessons === null ? null : groups.length === 0 && other.length === 0 ? (
-              <p className="fp-empty-line">{'Nothing yet. A lesson opens when your own figures reach it.'}</p>
+              <p className="fp-empty-line">{'No text written yet'}</p>
             ) : (
               <>
                 {groups.map((g) => (
@@ -276,11 +270,11 @@ export const TopicPage: React.FC = () => {
                 )}
               </>
             )}
-            {/* What opens next, folded: each lock's reason is the SERVER's, never derived here. */}
+            {/* What earns more kit, folded: each one's reason is the SERVER's, never derived here. */}
             <details className="fp-read-next" data-testid="learnpal-next">
               <summary>{stats.next.length > 0
-                ? (stats.next.length === 1 ? 'One more opens as you go' : `${stats.next.length} more open as you go`)
-                : 'You have everything there is. More lessons are being written.'}</summary>
+                ? (stats.next.length === 1 ? 'One more piece of kit to come' : `${stats.next.length} more pieces of kit to come`)
+                : 'You have all the kit there is.'}</summary>
               {stats.next.length > 0 && (
                 <ul style={{ listStyle: 'none', margin: '4px 0 0', padding: 0 }}>
                   {stats.next.map((row) => <NextRow key={row.slug} row={row} />)}
@@ -291,9 +285,9 @@ export const TopicPage: React.FC = () => {
           </Surface>
 
           <div className="fp-learn-side">
-            <Surface title={'Recently finished'} titleId="recently-finished" data-testid="learnpal-recent">
+            <Surface title={'Kit you earned'} titleId="recently-finished" data-testid="learnpal-recent">
               {stats.recent.length === 0 ? (
-                <p className="fp-empty-line" style={{ padding: '8px 0', textAlign: 'left' }}>{'Nothing yet. A lesson opens when your own figures reach it.'}</p>
+                <p className="fp-empty-line" style={{ padding: '8px 0', textAlign: 'left' }}>{'Nothing yet. Kit comes when your own figures reach it.'}</p>
               ) : (
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   {stats.recent.slice(0, 4).map((row) => <RecentRow key={row.slug} row={row} reader={reader} />)}
