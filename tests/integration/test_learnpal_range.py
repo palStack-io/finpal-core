@@ -257,18 +257,16 @@ def test_the_lesson_list_does_NOT_ship_every_body(learn, client, auth_headers):
         assert 'has_body' in row
 
 
-def test_A_LOCKED_LESSON_ANSWERS_200_WITH_NO_BODY_NOT_403(learn, client, auth_headers):
-    """Knowing a lesson EXISTS is the point of the list -- it is what the user is
-    working towards. Refusing the row would make the list and the reader disagree
-    about what exists."""
+def test_a_lesson_not_yet_earned_opens_with_its_text(learn, client, auth_headers):
+    """Reading is open to everyone; the kit still waits for the person's own figures."""
     user = UserFactory(password_plain='testpassword')
     r = client.get('/api/v1/learnpal/lessons/avalanche-vs-snowball',
                    headers=auth_headers(user))
     assert r.status_code == 200
     lesson = r.get_json()['lesson']
-    assert lesson['locked'] is True
-    assert lesson['body_md'] is None
-    assert lesson['title'], 'the title is what the user is working towards'
+    assert lesson['earned'] is False
+    assert lesson['locked'] is False
+    assert lesson['body_md'], 'a link to this lesson must not land on nothing'
 
 
 def test_A_CLIENT_CANNOT_AWARD_ITSELF_A_LESSON(learn, client, auth_headers):
