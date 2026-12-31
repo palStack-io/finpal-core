@@ -196,7 +196,7 @@ export const Range: React.FC = () => {
 
           The `learnpal` band is a STAIRCASE rather than a range — see
           `headBands.ts`. Every other ridge is peaks at whatever heights suit the
-          page; this module is about lessons that unlock from your own figures,
+          page; this module is about lessons that use your own figures,
           so the ridge steps up in even increments and reads as progress instead
           of scenery. */}
       <PageHead guide="learnpal-range"

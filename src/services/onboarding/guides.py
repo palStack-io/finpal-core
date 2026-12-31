@@ -462,14 +462,14 @@ PAGE_GUIDES = {
             'en': {
                 'heading': 'learnPal: lessons from your own figures',
                 'lines': [
-                    'Short lessons that unlock from your own figures: what your debt costs, where your money goes and what a month of yours looks like.',
+                    'Short lessons that use your own figures: what your debt costs, where your money goes and what a month of yours looks like.',
                     "Start with one lesson when you're ready.",
                 ],
             },
             'es': {
                 'heading': 'learnPal: lecciones a partir de tus propias cifras',
                 'lines': [
-                    'Lecciones cortas que se desbloquean con tus propias cifras: lo que cuesta tu deuda, a dónde va tu dinero y cómo es un mes tuyo.',
+                    'Lecciones cortas que usan tus propias cifras: lo que cuesta tu deuda, a dónde va tu dinero y cómo es un mes tuyo.',
                     'Empieza con una lección cuando quieras.',
                 ],
             },
@@ -480,17 +480,17 @@ PAGE_GUIDES = {
         'pose': 'camp',
         'copy': {
             'en': {
-                'heading': 'Lessons: read what has unlocked',
+                'heading': 'Lessons: read any of them',
                 'lines': [
-                    'A lesson unlocks when your own figures make it relevant, not on a schedule.',
-                    'Each one is short and uses your own numbers.',
+                    'Every lesson is open. Kit is separate: it comes when your own figures reach it.',
+                    'Each one is short, in any order you like.',
                 ],
             },
             'es': {
-                'heading': 'Lecciones: lee lo que se ha desbloqueado',
+                'heading': 'Lecciones: lee la que quieras',
                 'lines': [
-                    'Una lección se desbloquea cuando tus propias cifras la hacen relevante, no según un calendario.',
-                    'Cada una es corta y usa tus propios números.',
+                    'Todas las lecciones están abiertas. El equipo va aparte: llega cuando tus propias cifras lo alcanzan.',
+                    'Cada una es corta y puedes leerlas en el orden que quieras.',
                 ],
             },
         },

@@ -63,7 +63,7 @@ MODULE_COPY = {
     'learnpal': {
         'name': 'learnPal',
         'intro': (
-            "Short lessons that unlock from your own figures: what your debt costs, where your money goes and what a month of yours looks like. Start with one when you're ready."
+            "Short lessons that use your own figures: what your debt costs, where your money goes and what a month of yours looks like. Start with one when you're ready."
         ),
         'gives': 'badges',
     },
