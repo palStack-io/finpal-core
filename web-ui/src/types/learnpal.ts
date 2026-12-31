@@ -91,6 +91,7 @@ export interface LessonRow {
   surface: string;
   applies_to_direction: string | null;
   unlock_at_progress: number | null;
+  /** The kit is theirs. It does not decide whether the lesson opens: every one with text does. */
   earned: boolean;
   /**
    * Whether there is prose to open. Eleven approved lessons are not seeded and

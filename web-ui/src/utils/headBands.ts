@@ -37,7 +37,7 @@ export const HEAD_BANDS: Record<string, HeadBand> = {
      directly below it and two ranges competing is one too many. */
   /* *** learnPal's BAND IS A STAIRCASE, AND THAT IS THE ONE THING ITS PAGES
      ARE ABOUT. *** Every other ridge here is a range: peaks at whatever heights
-     the page's character suggests. learnPal is lessons that unlock from your own
+     the page's character suggests. learnPal is lessons that use your own
      figures rather than on a schedule, and its own design doc calls the sequence
      a climb — so the ridge steps UP in even increments (46, 40, 34, 28, 22, 16,
      10) instead of wandering. It reads as progress rather than as scenery, which

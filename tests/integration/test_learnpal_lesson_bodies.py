@@ -92,7 +92,7 @@ def test_a_fresh_database_gets_the_prose_at_insert(db):
     assert apply_bodies() == 0
 
 
-def test_the_lesson_reader_serves_the_body_to_whoever_earned_it(db, client, auth_headers):
+def test_the_lesson_reader_serves_the_body_earned_or_not(db, client, auth_headers):
     """End to end, because a filled column nobody can read is not the item."""
     from src.modules.learnpal.models import LearnCompletion
     from tests.factories import UserFactory
@@ -115,11 +115,16 @@ def test_the_lesson_reader_serves_the_body_to_whoever_earned_it(db, client, auth
                      headers=headers).get_json()['lesson']
     assert got['body_md'] == BODIES['a-starter-buffer']
 
-    # And an unearned one still answers 200 with no body — not 403.
-    locked = client.get('/api/v1/learnpal/lessons/sinking-funds',
+    # One not earned opens too; `earned` decides the kit, so reading must not award it.
+    other = client.get('/api/v1/learnpal/lessons/sinking-funds',
                         headers=headers)
-    assert locked.status_code == 200
-    assert locked.get_json()['lesson']['body_md'] is None
+    assert other.status_code == 200
+    lesson = other.get_json()['lesson']
+    assert lesson['body_md'] == BODIES['sinking-funds']
+    assert lesson['locked'] is False
+    assert lesson['earned'] is False and lesson['quiz'] is None
+    assert all(r['open'] for r in rows.values())
+    assert LearnCompletion.query.filter_by(user_id=user.id, milestone_slug='sinking-funds').first() is None
 
 
 @pytest.mark.parametrize('slug', SLUGS)

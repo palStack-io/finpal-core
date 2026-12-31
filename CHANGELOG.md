@@ -34,6 +34,10 @@
 > docker exec finpal-backend python scripts/schema_drift.py
 > ```
 
+### Changed
+
+- **Every lesson opens.** Until now a lesson your figures had not reached showed its title and no text. Reading is open to everyone; the kit still comes from your own figures.
+
 ### Fixed — reported by self-hosters
 
 - **A recurring transaction marked Income was saved as an Expense** ([#133]) — on *every*

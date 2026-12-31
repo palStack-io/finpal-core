@@ -108,7 +108,7 @@ def test_spending_older_than_the_window_is_not_counted(db):
     user = UserFactory()
     account = AccountFactory(user_id=user.id)
     annual = _category(user.id, 'Car tax', 'non_monthly')
-    _spend(user, account, annual, 300, days_ago=30)     # inside
+    _spend(user, account, annual, 300, days_ago=45)     # inside, on any day of a month (30 back from a 31st is still this month)
     _spend(user, account, annual, 999, days_ago=800)    # two years ago
 
     assert sinking_picture(user.id)['annual'] == 300.0

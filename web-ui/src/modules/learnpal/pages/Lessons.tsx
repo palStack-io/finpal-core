@@ -12,10 +12,8 @@ import type { LessonRow } from '../../../types/learnpal';
 /**
  * Every lesson — the "place where they can see all the lessons".
  *
- * *** A LOCKED LESSON IS SHOWN, NOT HIDDEN. *** Knowing a lesson exists is the
- * point of this screen: it is what the user is working towards. The server
- * answers 200 with no body for a locked one rather than 403, so the title is
- * always available and only the prose is withheld.
+ * *** EVERY LESSON WITH TEXT OPENS (2026-12-31). *** `earned` comes from the person's own figures and decides the KIT
+ * only: the row shows the piece faint until then and says when it comes.
  *
  * *** "NO BODY YET" IS A REAL STATE AND IS SAID PLAINLY. *** Since C1d all
  * nineteen seeded lessons carry their approved prose, so on a booted stack
@@ -48,12 +46,6 @@ const linkButtonStyle: React.CSSProperties = {
 
 export const Lessons: React.FC = () => {
   const [rows, setRows] = useState<LessonRow[] | null>(null);
-  /* *** A COUNT, NOT A FRACTION (decision 5). *** This held `{read, total}` and
-     the page printed "0 of 19". Nobody chose 19 — finPal did. Found on
-     2026-09-14 by the e2e no-denominator walk, which was the SEVENTH instance:
-     the other six had already been fixed by reading the components, and this
-     one survived because nobody thought to look at this page. */
-  const [counts, setCounts] = useState<{ read: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   /* The reader is shared with `Home`, which lists recently-finished lessons and
@@ -69,7 +61,6 @@ export const Lessons: React.FC = () => {
     try {
       const data = await learnpalService.getLessons();
       setRows(data?.lessons ?? null);
-      setCounts(data ? { read: data.read } : null);
       setError(null);
     } catch (err) {
       setError(apiErrorMessage(err, "We couldn't load the lessons. Try again in a moment."));
@@ -85,7 +76,7 @@ export const Lessons: React.FC = () => {
     if (!wanted || !rows || deepLinked.current) return;
     deepLinked.current = true;
     const row = rows.find((r) => r.slug === wanted);
-    if (row && row.earned && canOpen(row)) openLesson(row);
+    if (row && canOpen(row)) openLesson(row);
   }, [wanted, rows, openLesson, canOpen]);
 
 
@@ -120,26 +111,11 @@ export const Lessons: React.FC = () => {
           `className="page-title"` rather than inventing their own title scale;
           what they lacked is the head — a hand-rolled `h1` plus `p.fp-hint` in a
           margin wrapper, the exact shape `PageHead` replaced on eleven core
-          pages.
-
-          *** THE SUBTITLE STAYS JSX HERE, AND THAT IS WHY `subtitle` IS A
-          ReactNode. *** This one carries a live count, so flattening it to a
-          template string would freeze "0 lessons read" into the markup. The
-          other two learnPal pages pass plain strings because they say the same
-          thing to everybody. */}
+          pages. */}
       <PageHead guide="learnpal-lessons"
         band="learnpal"
         title="Lessons"
-        subtitle={<>
-          {counts
-            /* The count is UNLOCKED lessons (the server's `read`), so it says so in the rows'
-               own words: "17 lessons read" above rows that each said "Yours to read" made read
-               and unread look the same (UX audit 2026-11-20 P1-6). */
-            ? `${counts.read} ${counts.read === 1 ? 'lesson is' : 'lessons are'} yours to read.`
-            : null}{' '}
-          A lesson opens when your own figures make it relevant — not on a
-          schedule, and never because you clicked something.
-        </>}
+        subtitle="Every lesson is open. Read them in any order. Kit is separate: it comes when your own figures reach it."
       />
 
       {error && <div role="alert" style={{ color: 'var(--danger-text)' }}>{error}</div>}
@@ -155,15 +131,15 @@ export const Lessons: React.FC = () => {
                 {row.title}
               </div>
               <div style={mutedStyle}>
-                {row.earned
-                  ? (row.has_body ? 'Yours to read' : 'Earned — no text written yet')
-                  : row.unlock_at_progress !== null
-                    ? `Opens at ${Math.round(row.unlock_at_progress * 100)}%`
-                    : 'Opens when your data makes it relevant'}
+                {!row.has_body ? 'No text written yet'
+                  : row.earned || !row.gear_slug ? 'Yours to read'
+                    : row.unlock_at_progress
+                      ? `Yours to read. Its kit comes at ${Math.round(row.unlock_at_progress * 100)}% of a goal`
+                      : 'Yours to read. Its kit comes when your figures reach it'}
               </div>
             </div>
-            {/* Only offered when there is something to open: earned AND written. */}
-            {row.earned && reader.canOpen(row) && (
+            {/* Only offered when there is something to open. */}
+            {reader.canOpen(row) && (
               <button
                 type="button"
                 style={linkButtonStyle}

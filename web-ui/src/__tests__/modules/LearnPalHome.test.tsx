@@ -152,18 +152,16 @@ describe('a Learn topic: Money basics', () => {
     const reads = within(await screen.findByTestId('learnpal-reads'));
     expect(await reads.findByRole('heading', { name: 'Build a buffer' })).toBeInTheDocument();
     expect(reads.getByRole('heading', { name: 'Understand interest' })).toBeInTheDocument();
-    // Only opened lessons are listed.
-    expect(reads.queryByText('Avalanche or snowball')).toBeNull();
-    expect(reads.getByText('2 opened by your numbers')).toBeInTheDocument();
+    // Every lesson with text opens; `earned` decides the kit alone (2026-12-31).
+    expect(reads.getByRole('button', { name: 'Read: Avalanche or snowball' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Learn' })).toHaveAttribute('href', '/learnpal');
   });
 
   it('empty state: nothing read, nothing next, no lessons, no skills', async () => {
     const { container } = draw();
     const recent = within(await screen.findByTestId('learnpal-recent'));
-    expect(recent.getByText('Nothing yet. A lesson opens when your own figures reach it.')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText('0 opened by your numbers')).toBeInTheDocument());
-    expect(screen.getByText('You have everything there is. More lessons are being written.')).toBeInTheDocument();
+    expect(recent.getByText('Nothing yet. Kit comes when your own figures reach it.')).toBeInTheDocument();
+    expect(screen.getByText('You have all the kit there is.')).toBeInTheDocument();
     expect(screen.queryByTestId('skills-card')).toBeNull();
     noBadFigures(container.textContent);
   });
@@ -196,17 +194,17 @@ describe('a Learn topic: Money basics', () => {
      * SABOTAGE PROVED IT. *** It checked for "None", which is what the DEFECT
      * is called and not what it would print. Rendering `{row.goal_name}`
      * unconditionally emits nothing for null, so the real failure is a dangling
-     * preposition — "Unlocked by " with no name — and `String(null)` gives
+     * preposition — "Kit earned on " with no name — and `String(null)` gives
      * "null". Both are asserted now, and the dangling "by" is the one that
      * would actually ship.
      */
-    expect(container.textContent).not.toContain('Unlocked by');
+    expect(container.textContent).not.toContain('Kit earned on');
     expect(container.textContent).not.toContain('None');
     expect(container.textContent).not.toContain('null');
     expect(container.textContent).not.toContain('undefined');
     // The label and the date share one element, so this matches the rendered
-    // run rather than an element whose whole text is "Unlocked".
-    expect(container.textContent).toMatch(/Unlocked\s*·/);
+    // run rather than an element whose whole text is "Kit earned".
+    expect(container.textContent).toMatch(/Kit earned\s*·/);
   });
 
   it('names the goal that unlocked a lesson when there is one', async () => {
